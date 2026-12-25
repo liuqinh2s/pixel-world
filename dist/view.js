@@ -4,6 +4,31 @@ import {hero,spectre,rabbit} from './actors.js'
 import {sprite} from './objects.js'
 import {project,unproject,hash,key,at,pass,clamp,treeTypes,R} from './world.js'
 import {DUSK,NIGHT,DAY} from './game.js'
+const smallTargets=new Set(['stone','twig','flower','mush','berry','grass','reed','stump','ripe'])
+const edgeSamples=[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]]
+
+// Sample the exact pixels displayed, including the wind offset of the crown.
+// A small exposed object gets a narrow margin at foliage edges. Trunks and
+// completely covered objects keep their normal front-to-back order.
+export function pickSprite(items,u,v){
+ function visibleAt(a,b){
+  for(let i=items.length-1;i>=0;i--){
+   const it=items[i]
+   if(!it.art||it.fade)continue
+   const x=a-it.x,y=b-it.y
+   if(Math.abs(x)>40||y>13||y< -86)continue
+   const shift=y<it.split?it.shift:0
+   if(it.art.opaque(x-shift,y))return it
+  }
+ }
+ const front=visibleAt(u,v)
+ if(!front?.big||front.y-v<15)return front?.obj
+ for(const [dx,dy] of edgeSamples){
+  const other=visibleAt(u+dx,v+dy)
+  if(other&&smallTargets.has(other.obj.t))return other.obj
+ }
+ return front.obj
+}
 export function createView(canvas,sim){
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],motes=[],animals=[],hit={},pointer,mode='hand',reduce=false
@@ -16,9 +41,9 @@ export function createView(canvas,sim){
   veil.canvas.width=W;veil.canvas.height=H
  }
  function pick(u,v,tool=mode){
-  if(tool==='hand')for(let i=items.length-1;i>=0;i--){
-   const {x,y,obj,art,fade}=items[i];if(!art||fade)continue
-   if(art.opaque(u-x,v-y))return obj
+  if(tool==='hand'){
+   const picked=pickSprite(items,u,v)
+   if(picked)return picked
   }
   let [x,y]=unproject(u-offset[0],v-offset[1]);x=Math.round(x);y=Math.round(y)
   return (tool==='hand'&&at(w,x,y))||{x,y}
@@ -92,9 +117,11 @@ export function createView(canvas,sim){
    if(it.fade)c.globalAlpha=.36
    const img=art.img,ax=x-art.cx,ay=y-art.cy
    if(o===focus&&!it.fade&&mode==='hand')c.filter='brightness(1.28) saturate(1.1)'
-   if(sway||dx){
-    const h=art.cy-(big?15:4)
-    c.drawImage(img,0,0,img.width,h,ax+sway+dx,ay,img.width,h)
+   it.split=big?-15:-4
+   it.shift=sway+dx
+   if(it.shift){
+    const h=art.cy+it.split
+    c.drawImage(img,0,0,img.width,h,ax+it.shift,ay,img.width,h)
     c.drawImage(img,0,h,img.width,img.height-h,ax,ay+h,img.width,img.height-h)
    }else c.drawImage(img,ax,ay)
    c.globalAlpha=1;if(o===focus)c.filter='none'
