@@ -1,0 +1,128 @@
+import {hash,noise,cell,key,project,clamp,treeTypes} from './world.js'
+import {paint,surface} from './pixels.js'
+const colors=[
+ '215681 216992 2384a5 31a4b9 43c1c6 6ddacc baf1ce',
+ '649b4b 7bb34a 8abc4b 99c64e abd050 bbd85d d8e570',
+ '32634b 3d7851 498756 529653 65a856 83b653 b0d565',
+ 'b06332 bf7835 d48b37 df9e40 eab144 f4c655 f5da74',
+ '356f60 428970 57a073 64b279 78bf79 9acd76 bad578',
+ '656579 787888 898799 9895a0 aaa6a4 bcb8ac d5cfb4',
+ 'c38c56 d9a969 e3b971 f3ca7d f4d688 f5df9b ffe9bb',
+ '753b2c 8a4d30 9e5e38 ac6e40 bd7c45 d58c4f df9959',
+ '542e2e 713f30 995433 ae6437 c17b46 d89754 efb56b'
+].map(s=>s.split(' ').map(x=>'#'+x))
+const rgb=colors.map(row=>row.map(x=>parseInt(x.slice(1),16)))
+const soil=[0x332c38,0x563738,0x784439,0x9a5737,0xb97544,0xe39c52]
+const W=160,H=120
+function bake(w,bx,by){
+ const c=surface(W,H),{box,dot,line}=paint(c),img=c.createImageData(W,H),data=img.data
+ const ox=bx*W,oy=by*H,s=w.seed,water=[],brush=[]
+ const ww=W+36,hh=H+54,biomes=new Uint8Array(ww*hh),elev=new Uint8Array(ww*hh)
+ for(let v=0;v<hh;v++)for(let u=0;u<ww;u++){
+  const k=u+v*ww,i=u+ox-18,j=v+oy-27,x=i/48+j/24,y=j/24-i/48
+  const g=cell(w,x,y)
+  // Soften natural edges but keep cultivated tiles aligned to the tool.
+  const a=x+(noise(i/14,j/12,s)-.5)*.54+(hash(i,j,20)-.5)*.11
+  const b=y+(noise(i/9,j/9,s+1)-.5)*.44+(hash(i,j,90)-.5)*.1
+  const n=cell(w,a,b)
+  biomes[k]=g===n||g>=7||n>=7||w.edits[key(x,y)]!==undefined||w.edits[key(a,b)]!==undefined?g:n
+  elev[k]=biomes[k]!==0&&biomes[k]!==8?1:0
+ }
+ for(let v=0;v<H;v++)for(let u=0;u<W;u++){
+  const k=u+18+(v+27)*ww,i=u+ox,j=v+oy,p=(u+v*W)*4
+  const g=biomes[k],a=hash(i,j,s),l=noise(i/32,j/19,s+4),m=noise(i/12,j/7,s-7),h=noise(i/5,j/3,s+24)
+  let col,shade=clamp(Math.floor(l*2.8+m*2.1+h*1.1+a*.36+.06),0,6)
+  if(!g){
+   let dep=1
+   while(dep<10&&!elev[k-dep*ww])dep++
+   if(dep<=7){
+    const t=noise(i/5,j/12,s),streak=hash(Math.floor(i/2),Math.floor(j/4),s)
+    col=dep===1?rgb[biomes[k-ww]][0]:dep===2&&a<.5?soil[1]:soil[clamp(Math.floor(1.15+t*2+streak*1.7+a*.51-dep*.18),0,5)]
+   }else{
+    const near=elev[k+ww*3]||elev[k-ww*11]||elev[k+5-5*ww]||elev[k-5-5*ww]
+    const mid=near||elev[k+ww*9]||elev[k-ww*18]||elev[k+13-8*ww]||elev[k-13-8*ww]
+    col=rgb[0][clamp(Math.floor((near?3.48:mid?2.65:1.04)+noise(i/15,j/2,s+88)*.94+l*1.56+h*.24),0,6)]
+    if((dep===8||elev[k+ww])&&a>.12)col=0xc0fff0
+    else if((dep===9||elev[k+2*ww])&&a>.44)col=rgb[0][6]
+    if(a<.006)water.push([u,v,hash(i,j,s+1),near])
+   }
+  }else if(g===8){
+   const z=((i+2*j)%8+8)%8
+   col=rgb[8][z<1?0:z<2?6:noise(i/10,j/5,s)>.6?4:3]
+  }else{
+   if(g===7){
+    if(biomes[k-ww]!==7||biomes[k-ww*2]!==7)shade=0
+    if(biomes[k+ww]!==7)shade=5
+   }else if(!elev[k+ww])shade=5
+   else if(!elev[k-ww]||!elev[k-ww*2])shade=g===6?2:1
+   else if(biomes[k-ww]!==g&&g!==6)shade=Math.max(0,shade-1)
+   col=rgb[g][shade]
+   if(a<.023&&biomes[k+ww]===g&&biomes[k-ww*2]===g&&biomes[k-3]===g&&biomes[k+3]===g)brush.push([u,v,g,shade,hash(i,j,s+735)])
+  }
+  data[p]=col>>16;data[p+1]=col>>8&255;data[p+2]=col&255;data[p+3]=255
+ }
+ c.putImageData(img,0,0)
+ for(let [u,v,g,n,b] of brush){
+  const p=colors[g],low=p[Math.max(0,n-2)],hi=p[Math.min(n+2,6)],r=hash(u+ox,v+oy,78)
+  if(g>=5||b<.64){box(u,v,r>.8?3:2,1,b<.45?hi:low);if(r>.6)dot(u+2,v-1,hi)}
+  else if(b<.955){
+   line(u-2,v-1,u-1,v,low);line(u,v,u+1,v-2,low);box(u-1,v-2,1,2,hi);dot(u+2,v-3,hi)
+   if(r>.7){dot(u+2,v,low);box(u+4,v-1,1,2,hi)}
+  }else{
+   box(u,v-2,1,3,p[0]);box(u+1,v-1,1,1,p[1])
+   const a=g===3?'#e54c27':g===2?'#d5dafa':g===4?'#f7a8ca':r<.4?'#fff0a2':'#fffbe1'
+   box(u-1,v-3,3,1,a);box(u,v-4,1,3,a);dot(u,v-3,'#f4a12f')
+   if(r<.48){dot(u+3,v+1,a);dot(u+5,v-1,'#fce379')}
+  }
+ }
+ return {img:c.canvas,water}
+}
+export function terrain(){
+ const cache=new Map()
+ function reset(o){
+  if(!o)return cache.clear()
+  let [x,y]=project(o.x,o.y)
+  for(let i=Math.floor((x-50)/W);i<=Math.floor((x+50)/W);i++)for(let j=Math.floor((y-48)/H);j<=Math.floor((y+48)/H);j++)cache.delete(i+','+j)
+ }
+ function draw(c,w,cx,cy,t){
+  const {box,ellipse}=paint(c),chunks=[]
+  for(let i=Math.floor(-cx/W);i<=Math.floor((c.canvas.width-cx)/W);i++)
+  for(let j=Math.floor(-cy/H);j<=Math.floor((c.canvas.height-cy)/H);j++){
+   let id=i+','+j,chunk=cache.get(id)
+   if(!chunk){chunk=bake(w,i,j);if(cache.size>=120)cache.delete(cache.keys().next().value)}
+   else cache.delete(id)
+   cache.set(id,chunk)
+   const x=cx+i*W,y=cy+j*H;c.drawImage(chunk.img,x,y);chunks.push([x,y,chunk])
+  }
+  for(let [x,y,chunk] of chunks)for(let [u,v,b,near] of chunk.water){
+   let a=x+u,f=y+v,phase=t*1.9+b*93
+   if(near&&b<.058){
+    ellipse(a,f+1,4,2,'#297872');ellipse(a,f,4,2,'#90bf4e');box(a+2,f,3,1,'#45997d');box(a-2,f-1,3,1,'#cbea71')
+    if(b<.024){box(a-2,f-3,4,2,'#ef75a0');box(a-1,f-4,2,2,'#fff2ec')}
+   }else if(Math.sin(phase)>.25){
+    const r=Math.floor(Math.sin(phase)*4)
+    box(a+Math.sin(phase*.7)*2-r,f,r*2,1,b<.31?'#bafae6':'#68d4d2')
+    if(b<.25&&r>=3)box(a+2,f+2,3,1,'#e3fff7')
+   }
+  }
+ }
+ return {draw,reset}
+}
+export function shadow(g,x,y,t){
+ const {ellipse,c}=g,big=treeTypes.includes(t)
+ const size=big?9:({tent:22,fire:12,bed:16,rock:12,berry:10,reed:8,hero:8,bush:10,grass:7,twig:7})[t]||5
+ c.globalAlpha=.29
+ if(big){
+  const h=t==='pine'?21:17
+  g.line(x-1,y-2,x+h,y+6,'#082f36',4)
+  ellipse(x+h,y+6,t==='birch'?10:17,7,'#103934')
+  ellipse(x+h+8,y+9,9,4,'#103934');ellipse(x+h+4,y+2,10,4,'#103934')
+ }
+ ellipse(x+2,y+1,size+1,Math.max(2,Math.round(size*.37)),'#14303c')
+ c.globalAlpha=.38;ellipse(x,y,Math.max(3,size-2),Math.max(1,Math.round(size*.23)),'#192534');c.globalAlpha=1
+}
+export function diamond(c,x,y,col,fill=false){
+ const {line,box}=paint(c,x,y)
+ if(fill){for(let i=-11;i<=11;i++){let w=24-2*Math.abs(i);box(-w,i,w*2,1,col)}}
+ else for(let a of [-1,1])for(let b of [-1,1])line(a*24,0,0,b*12,col)
+}
