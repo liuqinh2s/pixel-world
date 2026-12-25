@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#283633">
+<title>荒野拾光 · Pixel World</title>
+<link rel="stylesheet" href="./game.css">
+</head>
+<body>
+<main id="game">
+ <canvas id="world" aria-label="像素荒野。点击地面移动，点击树木、石块和植物采集。"></canvas>
+ <header id="top">
+  <div class="left">
+   <div id="vitals" class="frame"></div>
+   <div id="stores" class="strip"></div>
+  </div>
+  <div class="right">
+   <div id="clock" class="frame"><img class="icon" id="sky" alt=""><div><b id="day"></b><span id="hour"></span></div></div>
+   <div class="quick"><button id="mapBtn" aria-label="地图 M"></button><button id="pauseBtn" aria-label="暂停 Esc"></button></div>
+   <div id="region" class="strip"></div>
+  </div>
+ </header>
+ <div id="floater" class="strip"></div>
+ <div id="message" class="strip" role="status"></div>
+ <div id="tip" class="strip"></div>
+ <div id="stick"><div></div></div>
+ <div id="foot">
+  <div id="guide" class="strip"></div>
+  <div id="active" class="strip"></div>
+  <nav id="dock"></nav>
+ </div>
+ <img id="finger" alt="" hidden draggable="false">
+ <div id="overlay" hidden>
+  <section id="panel" class="frame" role="dialog" aria-modal="true" aria-labelledby="paneltitle">
+   <div class="panelhead"><h2 id="paneltitle"></h2><button id="close" aria-label="关闭">×</button></div>
+   <div id="content"></div>
+  </section>
+ </div>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
