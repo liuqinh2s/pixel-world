@@ -1,5 +1,5 @@
-import {key,xy,at,cell,groundNames,mapColors,treeTypes,clamp} from './world.js'
-import {newGame,session,saveData,loadData,clock,name,food,itemOrder,recipes} from './game.js'
+import {key,xy,at,cell,pathTo,groundNames,mapColors,treeTypes,clamp} from './world.js'
+import {newGame,session,advance,saveData,loadData,clock,name,food,itemOrder,recipes} from './game.js'
 import {createView} from './view.js'
 import {icon,pic} from './icons.js'
 import {paint} from './pixels.js'
@@ -11,7 +11,7 @@ let pref={sound:true,reduced:false,zoom:1},warn='',badSave=false
 let seed=new URL(location.href).searchParams.get('seed')
 let data,sim,view,mode='hand',last=performance.now(),lastSave=0,dirty=true,stamp='',gainTime=0,notes=0,menu='',orient=false
 const pressed=new Set(),pts=new Map()
-let gesture,joy,drag,startDist,zoom0,guideId,guidePos
+let gesture,joy,drag,startDist,zoom0,guideId,guidePos,guideTile
 try{
  Object.assign(pref,JSON.parse(localStorage.getItem(settings)||'{}'))
  for(let k of [STORE,STORE+'.bak']){
@@ -198,12 +198,13 @@ function helpStep(){
  if(data.guide===9||mode!=='hand')return ''
  const active=(k,text)=>{guideId=k;return text}
  function point(types,text){
-  let best=null,d=10
+  const candidates=[]
   for(let o of Object.values(w.nodes))if(types.includes(o.t)){
-   const dr=Math.hypot(o.x-p.x,o.y-p.y)+(treeTypes.includes(o.t)?1.2:0)
-   if(dr<d){d=dr;best=o}
+   const d=Math.hypot(o.x-p.x,o.y-p.y)+(treeTypes.includes(o.t)||o.t==='rock'?1.2:0)
+   if(d<10)candidates.push({o,d})
   }
-  if(best)guidePos=best
+  candidates.sort((a,b)=>a.d-b.d)
+  guidePos=candidates.find(({o})=>pathTo(w,p,o.x,o.y,true))?.o
   return text
  }
  if(!stats.eaten){
@@ -246,6 +247,9 @@ function hud(){
  if($('sky').dataset.sky!==sky){$('sky').src=icon(sky);$('sky').dataset.sky=sky}
  let r=groundNames[here]+(p.torch>0?' · 火把 '+Math.ceil(p.torch)+'s':sim.dark()?sim.lit?' · 安全':' · 黑暗':'')
  if($('region').textContent!==r)$('region').textContent=r
+ if(data.guide!==9&&guideTile!==key(p.x,p.y)&&!sim.target){
+  guideTile=key(p.x,p.y);dirty=true
+ }
  if(!dirty)return
  dirty=false
  for(let id of ['wood','fiber','stone'])$(id).textContent=inv[id]||0
@@ -317,9 +321,19 @@ canvas.onpointermove=e=>{
   const f=Math.min(1,32/(d||1));stick.firstElementChild.style.transform='translate('+a*f+'px,'+b*f+'px)'
  }
 }
+function tappedObject(e){
+ // A guide marker can cover a small resource, or sit on a foreground tree.
+ // Only prioritize its own target while that marker is actually visible.
+ if(mode==='hand'&&guidePos&&!$('finger').hidden){
+  const [x,y]=coords(e.clientX,e.clientY)
+  const [a,b]=toCss(...view.screen(guidePos.x,guidePos.y))
+  if(Math.abs(x-a)<25&&y>b-28&&y<b+30)return guidePos
+ }
+ return view.pick(...local(e.clientX,e.clientY),mode)
+}
 canvas.onpointerup=e=>{
  if(!pts.has(e.pointerId))return
- if(gesture==='tap'&&!menu){const a=view.pick(...local(e.clientX,e.clientY),mode);sim.order(a.x,a.y,mode)}
+ if(gesture==='tap'&&!menu){const a=tappedObject(e);sim.order(a.x,a.y,mode)}
  if(gesture==='pinch')savePref()
  pts.delete(e.pointerId)
  if(!pts.size){gesture=null;drag=null;joy=null;$('stick').style.display='none'}
@@ -335,10 +349,9 @@ window.addEventListener('pagehide',save)
 window.addEventListener('pageshow',()=>{last=performance.now();resize()})
 canvas.addEventListener('contextrestored',()=>{view.reset();resize()})
 function frame(now){
- let dt=Math.min(.084,Math.max(0,(now-last)/1000));last=now
+ const seconds=(now-last)/1000;last=now
  if(!document.hidden&&!menu){
-  const input=direction()
-  for(let t=dt;t>0&&!menu;t-=.02)sim.tick(Math.min(t,.02),input)
+  const dt=advance(sim,seconds,direction(),()=>!!menu)
   view.frame(dt,mode,pref.reduced)
   hud();guide();showTooltip()
   if(notes>0&&(notes-=dt)<=0)$('message').textContent=''
@@ -348,7 +361,7 @@ function frame(now){
    else{let [x,y]=toCss(...view.screen(data.p.x,data.p.y));$('floater').style.cssText='left:'+x+'px;top:'+(y-35*size()[1]/canvas.height-21*(1.4-gainTime))+'px;opacity:'+Math.min(1,gainTime*2)}
   }
   if(data.time-lastSave>7)save()
-  if(!menu&&sim.byFire&&document.hasFocus())audio('fire');else sounds.fire?.pause()
+  if(!menu&&sim.byFire&&document.hasFocus())audio('fire');else if(sounds.fire&&!sounds.fire.paused)sounds.fire.pause()
  }
  requestAnimationFrame(frame)
 }

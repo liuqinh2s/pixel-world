@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {cell,at,pass,project,unproject,pathTo} from '../dist/world.js'
-import {newGame,saveData,loadData,session,NIGHT} from '../dist/game.js'
+import {newGame,saveData,loadData,session,NIGHT,advance} from '../dist/game.js'
 
 function run(s,seconds){for(let i=0;i<seconds*50;i++)s.tick(.02)}
 function act(s,x,y,m='hand'){
@@ -64,4 +64,33 @@ test('bridge and night torch unlock movement',()=>{
  Object.assign(d.inv,{wood:5,fiber:2});d.w.tiles[46*93+47]=0
  act(s,1,0,'bridge');assert.equal(cell(d.w,1,0),8);act(s,1,0);assert.equal(d.p.x,1)
  d.time=NIGHT;s.lightTorch();run(s,19);assert.equal(d.p.hp,100);assert.ok(s.lit)
+})
+test('low frame rate does not slow down harvesting or skip movement collisions',()=>{
+ const fast=newGame(5235),slow=newGame(5235),a=session(fast),b=session(slow)
+ a.order(-1,1);b.order(-1,1)
+ for(let i=0;i<100;i++)advance(a,.02)
+ for(let i=0;i<4;i++)advance(b,.5)
+ assert.deepEqual(fast,slow)
+ assert.equal(slow.inv.fruit,3)
+ // A stalled frame cannot walk through a rock or simulate a full offline day.
+ fast.p.x=0;fast.p.y=1.8
+ assert.equal(advance(a,210,[0,1]),.5)
+ assert.ok(fast.p.y<2.5)
+ const time=fast.time
+ assert.equal(advance(a,.5,[1,0],()=>true),0)
+ assert.equal(fast.time,time)
+})
+test('dig in two biomes, exchange turf, reload and farm on transplanted meadow',()=>{
+ const d=newGame(1010),s=session(d)
+ d.w.tiles[46*93+47]=4
+ act(s,0,1,'dig');act(s,1,0,'dig')
+ assert.equal(d.inv.sod1,1);assert.equal(d.inv.sod4,1)
+ act(s,1,0,'sod1');act(s,0,1,'sod4')
+ const e=loadData(saveData(d)),a=session(e)
+ assert.equal(cell(e.w,1,0),1);assert.equal(cell(e.w,0,1),4)
+ assert.equal(e.inv.sod1+e.inv.sod4,0)
+ Object.assign(e.inv,{wood:2,fiber:2,fruit:1})
+ assert.ok(a.check(0,1,'bed'))
+ act(a,1,0,'bed')
+ assert.equal(at(e.w,1,0).t,'bed')
 })

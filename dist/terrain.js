@@ -108,7 +108,19 @@ export function terrain(){
  }
  return {draw,reset}
 }
+// Reuse the same translucent pixels for trees of the same species.
+const shadows=new Map()
 export function shadow(g,x,y,t){
+ let img=shadows.get(t)
+ if(!img){
+  const ctx=surface(80,32)
+  paintShadow(paint(ctx),28,13,t)
+  img=ctx.canvas
+  shadows.set(t,img)
+ }
+ g.c.drawImage(img,x-28,y-13)
+}
+function paintShadow(g,x,y,t){
  const {ellipse,c}=g,big=treeTypes.includes(t)
  const size=big?9:({tent:22,fire:12,bed:16,rock:12,berry:10,reed:8,hero:8,bush:10,grass:7,twig:7})[t]||5
  c.globalAlpha=.29
@@ -121,8 +133,18 @@ export function shadow(g,x,y,t){
  ellipse(x+2,y+1,size+1,Math.max(2,Math.round(size*.37)),'#14303c')
  c.globalAlpha=.38;ellipse(x,y,Math.max(3,size-2),Math.max(1,Math.round(size*.23)),'#192534');c.globalAlpha=1
 }
+const diamonds=new Map()
 export function diamond(c,x,y,col,fill=false){
- const {line,box}=paint(c,x,y)
+ const id=col+(fill?'solid':'edge')
+ if(!diamonds.has(id)){
+  const ctx=surface(50,26)
+  paintDiamond(ctx,col,fill)
+  diamonds.set(id,ctx.canvas)
+ }
+ c.drawImage(diamonds.get(id),x-25,y-13)
+}
+function paintDiamond(c,col,fill){
+ const {line,box}=paint(c,25,13)
  if(fill){for(let i=-11;i<=11;i++){let w=24-2*Math.abs(i);box(-w,i,w*2,1,col)}}
  else for(let a of [-1,1])for(let b of [-1,1])line(a*24,0,0,b*12,col)
 }

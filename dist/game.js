@@ -20,6 +20,15 @@ const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const full=v=>clamp(v,0,100)
 export const itemOrder=['meal','veg','fruit','mush','herb','wood','fiber','stone']
 export const clock=s=>Math.floor((s/DAY*24+6)%24).toString().padStart(2,'0')+':'+Math.floor((s/DAY*1440)%60).toString().padStart(2,'0')
+// Bound catch-up after a stalled frame. Keep collision and action steps under 20 ms.
+export function advance(sim,seconds,input,paused){
+ const elapsed=clamp(seconds,0,.5),steps=Math.ceil(elapsed*50)
+ for(let i=0;i<steps;i++){
+  if(paused?.())return elapsed*i/steps
+  sim.tick(elapsed/steps,input)
+ }
+ return elapsed
+}
 export function newGame(seed){
  const w=generate(seed),p={x:0,y:0,hp:100,hunger:76,mind:92,torch:0,face:0,step:0,flip:false,walking:false}
  reveal(w,p)
