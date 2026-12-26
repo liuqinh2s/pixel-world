@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cell,at,pass,project,unproject,pathTo} from '../dist/world.js'
+import {cell,at,pass,project,unproject,pathTo,setProjection,axes} from '../dist/world.js'
 import {newGame,saveData,loadData,session,NIGHT,advance} from '../dist/game.js'
 
 function run(s,seconds){for(let i=0;i<seconds*50;i++)s.tick(.02)}
@@ -9,8 +9,16 @@ function act(s,x,y,m='hand'){
  for(let i=0;s.target&&i<2500;i++)s.tick(.02)
  assert.ok(!s.target)
 }
-test('isometric projection and deterministic seeds',()=>{
- assert.deepEqual(unproject(...project(2,-12)),[2,-12])
+test('orthographic default and optional isometric projection share world coordinates',()=>{
+ assert.deepEqual(project(1,0),[28,0]);assert.deepEqual(axes(1,0),[1,0])
+ try{
+  for(const iso of [true,false]){
+   setProjection(iso)
+   assert.deepEqual(project(1,0),iso?[24,12]:[28,0])
+   assert.deepEqual(unproject(...project(2,-12)),[2,-12])
+   assert.equal(project(...axes(1,0))[1],0)
+  }
+ }finally{setProjection(false)}
  let a=newGame(5);assert.deepEqual(a.w,newGame(5).w)
  assert.notDeepEqual(a.w.tiles,newGame(7).w.tiles)
 })
@@ -19,7 +27,7 @@ test('reachable starting resources and six habitats across 64 seeds',()=>{
   const {w,p}=newGame(seed*4591)
   assert.equal(new Set(w.tiles).size,7)
   assert.ok(pass(w,0,0))
-  for(let [x,y,t] of [[-1,1,'berry'],[0,-1,'grass'],[2,0,'twig'],[0,-2,'stone'],[-2,-1,'oak']]){
+  for(let [x,y,t] of [[-1,1,'berry'],[1,-1,'grass'],[2,0,'twig'],[0,-2,'stone'],[-2,-1,'oak']]){
    assert.equal(at(w,x,y)?.t,t);assert.ok(pathTo(w,p,x,y,true))
   }
  }
@@ -27,11 +35,13 @@ test('reachable starting resources and six habitats across 64 seeds',()=>{
 test('food, campsite, lighting, cooking, sleep, save',()=>{
  let d=newGame(731),s=session(d),{inv,w,p}=d
  act(s,-1,1);assert.equal(inv.fruit,3);s.eat();assert.ok(p.hunger>86)
- act(s,2,0);act(s,0,-1);act(s,0,-2)
- assert.deepEqual(inv,{fruit:2,wood:2,stone:2,fiber:3})
+ act(s,2,0);act(s,1,-1);act(s,0,-2)
+ assert.deepEqual(inv,{fruit:2,wood:2,stone:2,fiber:3,carrotSeed:2,tomatoSeed:1})
  act(s,0,0,'fire');assert.equal(at(w,0,0).t,'fire');assert.ok(s.lit)
  s.cook();assert.equal(inv.meal,1);assert.equal(inv.fruit,1)
- act(s,-2,-1);assert.equal(inv.wood,4);act(s,-2,-1,'dig');assert.equal(inv.wood,5)
+ act(s,-2,-1);assert.equal(inv.wood,0);assert.equal(d.falls.length,1)
+ run(s,1.6);assert.equal(d.loot.length,5);s.collect(d.loot[2]);run(s,2)
+ assert.equal(inv.acorn,1);assert.equal(inv.wood,4);act(s,-2,-1,'dig');assert.equal(inv.wood,5)
  act(s,1,3);act(s,1,0,'tent');assert.equal(at(w,1,0)?.t,'tent');assert.ok(pass(w,p.x,p.y))
  d.time=NIGHT;run(s,5);assert.equal(s.shades.length,0)
  s.sleep();assert.equal(s.day(),2);assert.ok(p.hp>90)
@@ -48,8 +58,9 @@ test('transplanting conserves turf and never targets occupied tiles',()=>{
 test('occupied ground, delayed harvest and recovery',()=>{
  let d=newGame(144),s=session(d),w=d.w
  Object.assign(d.inv,{fruit:2,fiber:3,wood:4});act(s,1,0,'bed');assert.equal(at(w,1,0).t,'bed')
- assert.ok(s.check(1,0,'dig'));run(s,97);assert.equal(at(w,1,0).t,'ripe');act(s,1,0);assert.equal(d.inv.veg,3)
- d.time=NIGHT;run(s,50);assert.ok(d.dead);let before=d.inv.veg
+ assert.ok(s.check(1,0,'dig'));s.plant(at(w,1,0),'veg');run(s,97);assert.equal(at(w,1,0).t,'ripe');act(s,1,0);assert.equal(d.inv.veg,3)
+ assert.equal(at(w,1,0).t,'bed');s.plant(at(w,1,0),'veg');s.water(at(w,1,0))
+ run(s,NIGHT-d.time+50);assert.ok(d.dead);let before=d.inv.veg
  s.revive();assert.ok(!d.dead&&d.p.hp>0&&d.inv.veg===before);assert.equal(at(w,1,0).t,'ripe')
  assert.throws(()=>loadData('{"v":1}'))
 })

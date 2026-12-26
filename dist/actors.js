@@ -1,106 +1,173 @@
 import {paint,bark as B,tan as T,slate as R,dark} from './pixels.js'
-const pal={k:'#221d30',b:'#442538',c:'#753732',h:'#ae522d',p:'#fea264',s:'#ffce8b',l:'#fff1bc',m:'#df6244',v:'#752036',r:'#c53027',o:'#ef4521',f:'#ff7128',y:'#ffbe51',w:'#fff5d6',a:'#175059',t:'#27827a',u:'#53b894',g:'#ffdd6d'}
+// One grid pixel is one world pixel. Faces, hands and boot poses share the hip anchor.
+const pal={
+ k:'#291e32',b:'#482639',d:'#693337',c:'#914334',h:'#c36a39',j:'#ec9650',
+ a:'#a75239',m:'#dc7452',p:'#f29f68',s:'#ffca8b',l:'#ffe1aa',w:'#fff5d5',
+ v:'#7b253c',r:'#bf3232',o:'#f25a2c',f:'#ff9040',y:'#ffc253',g:'#ffe98a',
+ i:'#263043',n:'#25495d',t:'#256878',u:'#34999a',q:'#73c9a2',e:'#c6e781'
+}
 const hat=[
- '......kkk........',
- '.....kwwlk.......',
- '.....kwllkkk.....',
- '....kloyffork....',
- '...kyfffooorrk...',
- '..koffooooorrvk..',
- '..kffoooroorvvk..',
- '.krorrorrorrvvvk.',
- '.koyyyyffffooork.',
- 'kofyfffofococorvk',
- 'krroooooooorrrvvk',
- '.krrrvvvvvvvvvvk.']
-const face=[
- '.kccccchccccccbk.',
- '.kchhhcccchcccbk.',
- 'kbhhcccbbcbbbcbkk',
- 'kchccpssbbbsspbbk',
- 'kcbcsssssssssspbk',
- '.kbbsskssssksspbk',
- '.kppsskssssksspk.',
- '..kcmmslssslmmk..',
- '...kbpsssssspbk..',
- '....kkcppppckk...']
-const side=[
- '..kccchcccccccbk.',
- '.kchhccchhccccbk.',
- '.kchcccbbccccccbk',
- '.kcccbbppbbpsbcbk',
- 'kbcbbpspssssssbbk',
- 'kbbbcplpssssskpk.',
- '.kbbccppsssssksk.',
- '..kbbbcpmmsllspk.',
- '...kbcbppsssspk..',
- '....kkbcpppckk...']
-const back=[
- '.kccchccchccbcck.',
- '.kchccccchccccbk.',
- 'kchccccbcccbbccbk',
- 'kcccbcccbbccbbcbk',
- 'kcbcbbbbccbcbbbbk',
- 'kbbbbbcbbcbbcbbbk',
- '.kbbbcbbbbcbbbbk.',
- '..kbckbbkbbkkbk..',
- '...kkkbbkkbkkk...',
- '......kk..kk.....']
-const torso=['.krrrrroffk.','kvyoooorrovk','kavvvvrvvvak','katuuaattatk','kattuatgatak','kaattattatak','.kcbbyybbck.','.kaaaaaaaak.','..kkk..kkk..']
-const pack=['.kkkkkkkk.','kcyyyyyyck','khyhhhhhhk','kcchggccck','kbcbhhbcbk','kchcccccbk','khbyyyybhk','kcbhhhhcbk','kbbbbbbbbk','.kkkkkkkk.']
-const boots=['.kkkk.','.kaak.','kchhbk','kbbcck','kkkkkk']
+ '..............kk..kk..',
+ '.............kqekkeqk.',
+ '.......kkkkkkkteqqtk..',
+ '.....kkggyyyyykutkk...',
+ '....kgyyyfyyyyftok....',
+ '...kgyyfyyyyfyffak....',
+ '...kyyyyyyfyfffaak....',
+ '...kfooorrrrovvvbk....',
+ '.kkkyfforrrvvvbaakkk..',
+ 'kgggyyyyfffffyyyyffak.',
+ 'kyyyyyyffffaaaaaaaabk.',
+ '.kkkaaaabbbbbbbbkkk...',
+ '....kkkkkkkkkkkk......']
+const front=[
+ '...kchhhccccccdbk...',
+ '..kchcccddccdcdcbk..',
+ '.kchccdbpsbdssbcck..',
+ '.kccdpssllpsssspbk..',
+ '.kdbpskkllsskkssbk..',
+ '.kbpsswkllsswkssbk..',
+ 'kdpmslkksspskkssmpk.',
+ 'kbpppmmsllllssmmppk.',
+ '.kbkpsssspmsssspbk..',
+ '..kbkdppssssppadbk..',
+ '...kkkbbddddbbkkk...']
+const profile=[
+ '..kccccchhhhcccbk...',
+ '.kccccchhccddcccbk..',
+ '.kchcccccdbppbdcbk..',
+ 'kchccdcdbpsssspdbk..',
+ 'kccddbpppssskksbk...',
+ 'kdbbdpmbpssswkspk...',
+ '.kbccpsdpssskksspk..',
+ 'kbbdbbppssmmssspk...',
+ '.kbbbddbpssspspk....',
+ '..kbkbbdappppak.....',
+ '...kkkbbdddbbk......']
+const rear=[
+ '..kcccccccccccdbk...',
+ '.kchhchhcccccccdbk..',
+ 'kcccchccchccdccdcbk.',
+ 'kchcdchcccdcdccdbbk.',
+ 'kccccccccdddcdccdbk.',
+ '.kdccdccdcdddcdddbk.',
+ '.kddddcdddbdbdddbk..',
+ 'kbbdddbddbbdbbddbbk.',
+ '.kbbdbbbdbbbbdbbbk..',
+ '..kbkkbbbbbbbbkbk...',
+ '...k..kkbkkkbk.k....']
+const torso=['..krrrrrrookk.','.kvoooooooovk.','kntvvrrrovvntk','ktchytrruttctk','ktahuqqyutthnk','knahtuqyutthnk','.kahttuyutthk.','.kbbbdggdddbk.','..kniigginnk..','..kkkkkkkkkk..']
+const pack=['..kkkkkkkk..','.kayyyyyyak.','kahhhhhhhaak','kcyyyyyyyhbk','kcaaaaggaabk','khbcchhhabbk','khayyyyyycbk','khaahhhhaabk','kbcchhhhccbk','.kbbbbbbbbk.','..kkkkkkkk..']
+const boot=['.kiink.','.kccdk.','kchhhbk','kdddcbk','kkkkkkk']
+const stride=[0,1,3,4,4,3,2,1,0,-1,-3,-4,-4,-3,-2,-1]
 export function hero({c},x,y,p,time,job){
- const walk=p.walking?Math.floor(p.step*2.1)%8:0,away=p.face===2,profile=p.face===1
- const str=[0,1,2,1,0,-1,-2,-1][walk],bounce=p.walking?Math.abs(str)===1?-1:0:Math.sin(time*2.15)>.7?-1:0
- const swing=job?Math.sin(Math.PI*job.progress):0
- const lean=job?Math.round(Math.max(0,job.progress-.31)*swing*5):0
+ const frame=p.walking?Math.floor(p.step*6.4)%16:0,side=p.face===1,away=p.face===2
+ const phase=job?.progress||0,raise=clamp01(phase/.32)
+ const impact=clamp01((phase-.32)/.29),relax=clamp01((phase-.70)/.30)
+ const swing=impact*impact*(1-relax*relax),prep=raise*(1-impact)
+ const lean=Math.round((side?4:1)*swing-1.5*prep),bend=Math.round(swing*(away?0:job?.tool?3:5)-prep)
+ const str=stride[frame],bounce=p.walking?([0,0,-1,-1,-2,-1,-1,0][frame%8]):Math.sin(time*2.7)>.58?-1:0
  c.save();c.translate(Math.round(x),Math.round(y));if(p.flip)c.scale(-1,1)
- const {grid,box,line,ellipse,poly}=paint(c)
+ const {grid,box,line,ellipse,poly,dot}=paint(c)
  for(let i of [-1,1]){
-  let a=i*str,b=profile?i*2+a*1.65:i*3
-  box(b-2,-7,4,5,dark);grid(Math.round(b)-3,-4-Math.max(0,a),boots,pal,i<0)
+  const a=i*str,lift=p.walking&&((frame>=8)===(i<0))?Math.max(0,3-Math.abs(a-2)):0
+  let foot=side?i*1.6+a+(i>0?2:0)*swing:i*3.4
+  const v=-5-lift+(!side?Math.round(a*.4):0)
+  line(i*2-2,-8,foot-2,v+1,pal.k,4);line(i*2-1,-8,foot-1,v+1,pal.n,3)
+  grid(Math.round(foot)-3,v,boot,pal,!side&&i<0)
  }
- c.translate(lean,bounce+lean)
- if(!away)grid(profile?-10:-7,-14,pack,pal)
- let tail=Math.sin(time*6)+str*.45
- line(-3,-13,-10,-10+tail,pal.v,3);line(-4,-13,-11,-11+tail,pal.o,2);box(-11,-11+tail,1,2,pal.y)
- grid(-6,-14,torso,pal)
- function hand(a,b){
-  line(a>0?5:-6,-11,a-1,b,dark,3);line(a>0?5:-6,-11,a,b,pal.t,2)
-  ellipse(a,b,2,2,dark);box(a-1,b-1,3,3,pal.p);box(a-1,b-1,2,1,pal.l)
- }
- if(!profile||job)hand(6-str,-8-str*.5)
- grid(-8,-22,away?back:profile?side:face,pal)
- if(!away&&time%4.9>4.74){
-  for(let a of (profile?[5]:[-2,3])){box(a,-17,1,2,pal.s);box(a-1,-16,2,1,pal.b)}
- }
- grid(-8,-30,hat,pal)
- if(away)grid(-5,-13,pack,pal)
- if(job){
-  let angle=-1.8+Math.max(0,Math.min(1,(job.progress-.19)*2.3))*2.4
-  let hx=7+Math.round(swing*2),hy=-11+Math.round(4*Math.sin(angle))
-  let a=hx+Math.round(Math.cos(angle)*8),b=hy+Math.round(Math.sin(angle)*9)
-  if(job.tool){
-   line(hx-1,hy,a,b,dark,3);line(hx,hy,a,b,T[3],2);line(hx,hy,a,b,T[5])
-   if(job.tool==='axe'||job.tool==='hammer'){
-    poly([a-3,b-2,a+3,b-3,a+4,b+2,a+2,b+4,a-2,b+2],R[2],dark)
-    line(a+3,b-2,a+4,b+1,R[6]);box(a,b-2,2,2,R[4])
-   }else{ellipse(a,b,3,3,dark);ellipse(a,b,2,2,R[4]);box(a,b,3,1,R[6])}
+ c.translate(lean,bounce+bend)
+ function hand(hx,hy,elbow,fore=false){
+  const sx=fore?-4:4,ex=elbow??(sx+hx)*.5
+  const ey=Math.min(-7,(hy-12)*.5+2)
+  for(let [col,w] of [[pal.k,5],[pal.t,3]]){
+   const r=Math.floor(w/2)
+   line(sx-r,-12-r,ex-r,ey-r,col,w);line(ex-r,ey-r,hx-r,hy-r,col,w)
   }
-  hand(hx,hy)
- }else hand(profile?-2+str*1.3:-7+str,-8+str*.5)
- if(p.torch>0){line(7,-6,9,-18,B[1],2);ellipse(10,-19,2,4,'#fb6223');ellipse(10,-19+Math.sin(time*19),1,2,'#fff58d')}
+  line(sx-1,-13,ex-1,ey-1,pal.u,2)
+  ellipse(hx,hy,2.5,2.5,pal.k);box(hx-1,hy-1,3,3,pal.p);box(hx-1,hy-1,2,2,pal.l)
+ }
+ function work(){
+  const dx=Math.abs(job.dx),dy=job.dy,contactX=dx?Math.max(4,dx-(job.tool==='pick'?7:4)):2
+  const contactY=dy-(job.tool==='axe'?7:job.tool==='pick'?8:2)
+  const restX=15-12*prep,restY=-15-14*prep
+  const tx=restX+(contactX-restX)*swing+Math.sin(impact*Math.PI)*10
+  const ty=restY+(contactY-restY)*swing-lean*0.5
+  const a=Math.round(tx-lean),b=Math.round(ty-bend-bounce)
+  const hx=Math.round(5+(a-5)*.40),hy=Math.round(-12+(b+12)*.44)
+  if(job.tool){
+   const angle=Math.atan2(b-hy,a-hx),u=Math.cos(angle),v=Math.sin(angle)
+   const X=(l,r)=>a+u*l-v*r,Y=(l,r)=>b+v*l+u*r
+   line(hx-3*u-1,hy-3*v-1,a-1,b-1,dark,4)
+   line(hx-3*u,hy-3*v,a,b,T[2],2);line(hx-2*u,hy-2*v,a,b,T[4])
+   function shape(points,color){poly(points.flatMap(([l,r])=>[X(l,r),Y(l,r)]),color,dark)}
+   if(job.tool==='pick'){
+    shape([[-3,-6],[0,-4],[2,0],[1,4],[-4,8],[-2,3],[-2,-3]],R[3]);line(X(1,0),Y(1,0),X(-3,7),Y(-3,7),R[6])
+   }else if(job.tool==='axe'){
+    shape([[-3,-3],[1,-3],[1,-1],[4,1],[4,5],[1,6],[-4,5],[-2,1]],R[3])
+    line(X(3,1),Y(3,1),X(3,4),Y(3,4),R[6]);line(X(3,4),Y(3,4),X(-1,5),Y(-1,5),R[5])
+   }else if(job.tool==='hammer'){
+    shape([[-3,-5],[2,-5],[2,4],[-3,4]],R[3]);line(X(1,-4),Y(1,-4),X(1,3),Y(1,3),R[6])
+   }else{shape([[-4,-3],[1,-3],[4,0],[1,3],[-4,3]],R[3]);line(X(-3,-2),Y(-3,-2),X(2,0),Y(2,0),R[5])}
+   box(a-1,b-1,2,2,T[4])
+   hand(hx,hy,side?2:6)
+  }else hand(hx,hy+1)
+ }
+ if(away&&job)work()
+ if(!away)grid(side?-12:-7,-16,pack,pal)
+ let tail=Math.round(Math.sin(time*6)+str*.45)
+ line(-4,-15,-12,-12+tail,pal.k,3);line(-4,-15,-12,-12+tail,pal.r,2)
+ line(-5,-15,-11,-13+tail,pal.o);box(-13,-12+tail,2,2,pal.o)
+ if(!job&&!side)hand(7+Math.round(str*.3),-8+str*.5)
+ grid(-7,-17,torso,pal)
+ grid(-10,-26,away?rear:side?profile:front,pal)
+ if(!away&&(time%4.3>4.15||phase>.58&&phase<.66)){
+  for(let a of (side?[2]:[-4,2])){box(a,-22,2,3,pal.s);box(a,-21,2,1,pal.b)}
+ }
+ grid(-11, -36,hat,pal,away)
+ if(away)grid(-6,-16,pack,pal)
+ if(job&&!away)work()
+ if(!job)hand(side?-1-str*1.15:-7,-8-str*.45,side?-3:-7,true)
+ else if(!away)hand(side?5:0,-10+3*swing,-4,true)
+ if(p.torch>0){
+  line(8,-8,10,-18,B[1],2);ellipse(11,-20,3,4,'#fb6223');ellipse(11,-19+Math.sin(time*19),1,2,'#fff58d')
+ }
  c.restore()
 }
+const clamp01=n=>Math.max(0,Math.min(1,n))
+const fur={k:'#352334',b:'#835053',t:'#b47965',a:'#db9868',p:'#ffafa1',s:'#f6d6b2',w:'#fff5de',h:'#fffef1'}
+const haunch=[
+ '....kkkkkk....','..kkhwwwwwkk..','.khwwwwwhwwk..','khwwwwwwwwwwk.','kwwwsswwwwswk.',
+ 'kwwtsswsswssk.','kwsssssssstk..','.ktsssttttk...','..kkkkkkkk....']
+const bunnyHead=[
+ '..kkkkkk...','.khhhwwsk..','khwwwwwwwk.','kwsswwwkwk.','kwsawwkkwwk','ktwwwwkkwhb',
+ '.kswwpwwwwk','..ktsswwsk.','...kkkkkk..']
+const ear=['.kk.','khwk','kspk','kwpk','kwpk','kwsk','kswk','.kk.']
 export function rabbit({c},x,y,b,tm){
  c.save();c.translate(x,y);if(b.left)c.scale(-1,1)
- let up=b.running?Math.max(0,Math.sin(tm*16)):0
- c.translate(0,-Math.round(up*4))
- const {ellipse,line,box,dot}=paint(c)
- for(let s of [-1,1]){let a=3+s*2;line(a,-8,a+s*(up?3:1),-14+up*3,dark,3);line(a+1,-8,a+s*(up?3:1)+1,-14+up*3,'#ffdbac')}
- ellipse(0,-4,7,4,dark);ellipse(0,-4,6,3,'#ceb698');ellipse(-1,-5,5,3,'#fff2d4')
- ellipse(4,-6,4,4,dark);ellipse(4,-6,3,3,'#fff6dd');box(5,-7,1,2,dark);dot(7,-5,'#c96854')
- box(-4-2*up,-2,4,2,'#ecd4b1');box(2+2*up,-2,3,2,'#fff1cd');ellipse(-7,-5,1,1,'#fffce9');c.restore()
+ const {grid,box,line,dot,ellipse}=paint(c)
+ const u=b.running?b.hop:0,z=Math.round(Math.sin(u*Math.PI)*7)
+ const stretch=z>3,crouch=b.running&&!stretch,nibble=!b.running&&Math.sin(tm*2+b.seed)>0.42
+ c.translate(0,-z+(crouch?1:0))
+ const a=stretch?3:0,head=a+1,base=-14+(nibble?3:0)+(crouch?1:0)
+ for(let i of [-1,1]){
+  const r= i<0?-4-a:5+a,dy=stretch?i<0?-4:-2:-2
+  line(r-i*2-1,-6,r-1,dy,'#352334',3);box(r-2,dy-1,6,3,fur.k);box(r-1,dy,4,1,fur.w)
+ }
+ ellipse(-8-a,-7,3,3,fur.k);ellipse(-8-a,-7,2,2,fur.w);dot(-9-a,-8,fur.h)
+ grid(-9-a,-11,haunch,fur)
+ if(stretch){box(-5,-10,11,6,fur.w);box(-5,-5,11,2,fur.s)}
+ for(let i=0;i<2;i++){
+  const pos=head-1+i*4
+  let drift=stretch?-7+i*2:(i?1:-2)+(Math.sin(tm*5+b.seed+i*.4)>.86?-2:0)
+  for(let j=0;j<8;j++)grid(pos+Math.round(drift*(1-j/7)),base-6+j+(stretch?2:0),[ear[j]],fur)
+ }
+ grid(head-2,base,bunnyHead,fur)
+ dot(head+4,base+4,fur.h)
+ if(tm%4.7>4.55){box(head+4,base+3,2,3,fur.w);box(head+4,base+5,2,1,fur.k)}
+ dot(head+8,base+5+(nibble&&Math.sin(tm*18)>0?1:0),fur.p)
+ if(nibble)line(head+7,-4,head+10,-2+Math.sin(tm*10),'#70963e')
+ c.restore()
 }
 export function spectre({line,ellipse,box},x,y,t){
  for(let i=-2;i<=2;i++)line(x+i*3,y-8,x+i*3+Math.sin(t*6+i)*3,y+Math.cos(i+t*4)*3,'#2b1a48',3)

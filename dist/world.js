@@ -1,11 +1,14 @@
-// 2:1 isometric projection. Tile centres have integral world coordinates.
-export const R=46,N=93,X=24,Y=12
+// The save, collision grid and pathfinding always use world coordinates.
+export const R=46,N=93,TILE=28
+export let iso=false
+export function setProjection(value){iso=!!value}
 export const key=(x,y)=>(Math.round(y)+R)*N+Math.round(x)+R
 export const xy=k=>[k%N-R,Math.floor(k/N)-R]
-export const project=(x,y)=>[(x-y)*X,(x+y)*Y]
-export const unproject=(u,v)=>[u/48+v/24,v/24-u/48]
+export const project=(x,y)=>iso?[(x-y)*24,(x+y)*12]:[x*TILE,y*TILE]
+export const unproject=(u,v)=>iso?[u/48+v/24,v/24-u/48]:[u/TILE,v/TILE]
+export const axes=(x,y)=>iso?[x+y,y-x]:[x,y]
 export const clamp=(x,l,h)=>Math.min(h,Math.max(l,x))
-export const groundNames=['水域','春草甸','冷杉林','金枫坡','芦苇湿地','碎石岭','沙滩','裸土','栈桥']
+export const groundNames=['水域','草甸','冷杉林','金枫坡','芦苇湿地','碎石岭','沙滩','裸土','栈桥']
 export const mapColors=['#377e92','#9ec761','#39765b','#dd953e','#62a89a','#969299','#efd197','#975d44','#bc7d4a']
 export const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
 export function hash(x,y,s=0){
@@ -20,7 +23,7 @@ export function noise(x,y,s){
  return (hash(a,b,s)*(1-u)+hash(a+1,b,s)*u)*(1-v)+(hash(a,b+1,s)*(1-u)+hash(a+1,b+1,s)*u)*v
 }
 export const treeTypes=['oak','pine','maple','birch']
-export const solid=t=>treeTypes.includes(t)||['rock','tent','fire','bed','ripe','lamp'].includes(t)
+export const solid=t=>treeTypes.includes(t)||['rock','tent','fire','bed','ripe','lamp','pot'].includes(t)
 export const cell=(w,x,y)=>Math.abs(x)>R+.49||Math.abs(y)>R+.49?0:w.tiles[key(x,y)]
 export const at=(w,x,y)=>w.nodes[key(x,y)]
 export const pass=(w,x,y)=>!!cell(w,x,y)&&!solid(at(w,x,y)?.t)
@@ -55,10 +58,12 @@ export function generate(seed){
   if(!g||d<3.6||b>1&&b<=6&&Math.abs(a)<=3)continue
   let type=grow(g,hash(x,y,seed+150),hash(x,y,seed-27))
   if(d<6&&Math.abs(a)<1.6&&b>0&&treeTypes.includes(type))continue
-  if(type)put(w,x,y,type)
+  // Leave traversable meadows between stands. This stream is independent of terrain.
+  const keep=treeTypes.includes(type)?.74:type==='twig'||type==='stone'?.38:.63
+  if(type&&hash(x,y,seed+706)<keep)put(w,x,y,type)
  }
  // A small accessible starting clearing. The surrounding island varies with the seed.
- const grove=[[-1,1,'berry'],[0,-1,'grass'],[2,0,'twig'],[0,-2,'stone'],[-2,-1,'oak'],[-3,0,'birch'],[1,3,'grass'],[0,3,'rock'],[0,4,'reed'],[1,4,'berry'],[-2,2,'reed'],[3,1,'flower'],[3,-1,'oak'],[4,0,'maple'],[4,-1,'berry'],[1,-3,'oak'],[2,-4,'pine'],[0,-4,'pine'],[-1,-4,'pine'],[-2,-4,'rock'],[-4,-2,'pine'],[-2,0,'flower'],[2,5,'maple'],[4,3,'twig'],[4,2,'stone'],[3,-2,'rock'],[-1,-2,'mush'],[-3,-1,'twig']]
+ const grove=[[-1,1,'berry'],[1,-1,'grass'],[2,0,'twig'],[0,-2,'stone'],[-2,-1,'oak'],[1,3,'grass'],[0,3,'rock'],[0,4,'reed'],[1,4,'berry'],[-2,2,'reed'],[3,-1,'oak'],[4,1,'maple'],[1,-3,'oak'],[2,-4,'pine'],[-1,-4,'pine'],[-2,-4,'rock'],[-4,-2,'pine'],[-2,0,'flower'],[2,5,'maple'],[3,-2,'rock'],[-1,-2,'mush']]
  for(const [x,y,t] of grove)if(cell(w,x,y))put(w,x,y,t)
  return w
 }

@@ -1,17 +1,21 @@
-import {key,xy,at,cell,pathTo,groundNames,mapColors,treeTypes,clamp} from './world.js'
+import {key,xy,at,cell,pathTo,groundNames,mapColors,treeTypes,clamp,axes,iso,setProjection} from './world.js'
 import {newGame,session,advance,saveData,loadData,clock,name,food,itemOrder,recipes} from './game.js'
 import {createView} from './view.js'
 import {icon,pic} from './icons.js'
 import {paint} from './pixels.js'
+import {gestures,coordinates} from './controls.js'
+import {campUI} from './camp.js'
+import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('world'),overlay=$('overlay')
 const STORE='pixelworld.v1',settings=STORE+'.preferences'
 const newSeed=()=>Math.floor(Math.random()*99999999)+1
-let pref={sound:true,reduced:false,zoom:1},warn='',badSave=false
+let gains=new Map(),camp,landscape=false,orientationChoice=null
+let pref={iso:false,sound:true,reduced:false,zoom:1},warn='',badSave=false
 let seed=new URL(location.href).searchParams.get('seed')
 let data,sim,view,mode='hand',last=performance.now(),lastSave=0,dirty=true,stamp='',gainTime=0,notes=0,menu='',orient=false
-const pressed=new Set(),pts=new Map()
-let gesture,joy,drag,startDist,zoom0,guideId,guidePos,guideTile
+const pressed=new Set()
+let joy,guideId,guidePos,guideTile
 try{
  Object.assign(pref,JSON.parse(localStorage.getItem(settings)||'{}'))
  for(let k of [STORE,STORE+'.bak']){
@@ -21,13 +25,16 @@ try{
  }
 }catch{warn='此浏览器无法保存进度'}
 if(data)badSave=false
+setProjection(pref.iso)
 const sounds={};let unlocked=false
+for(let id of ['creak','earth','snap','chop','chop2','rock'])sounds[id]=new Audio('./sounds/'+id+'.mp3')
 function audio(id){
  if(!pref.sound||!unlocked||document.hidden)return
  let s=sounds[id]??=new Audio('./sounds/'+id+'.mp3')
- if(id==='fire'&&!s.paused)return
- s.volume=id.startsWith('step')?.13:id==='fire'?.19:id==='hammer'||id==='rock'?.24:.49
- s.loop=id==='fire';if(!s.loop)s.currentTime=0;s.play().catch(()=>{})
+ const loop=id==='fire'||id==='rain'
+ if(loop&&!s.paused)return
+ s.volume=({rain:.23,thunder:.28,creak:.64,step:.12,step2:.12,fire:.19,hammer:.21,rock:.32})[id]??.47
+ s.loop=loop;if(!s.loop)s.currentTime=0;s.play().catch(()=>{})
 }
 function quiet(){for(let s of Object.values(sounds))s.pause()}
 function save(){
@@ -41,11 +48,17 @@ function save(){
 function savePref(){try{localStorage.setItem(settings,JSON.stringify(pref))}catch{}}
 function note(text){$('message').textContent=text;notes=2.6}
 function handle(type,o){
- if(type!=='sound')dirty=true
+ if(type!=='sound'&&type!=='burst'&&type!=='note')dirty=true
  switch(type){
  case 'note':note(o.text);break
  case 'sound':audio(o.id);break
- case 'gain':$('floater').innerHTML=pic(o.id)+'+'+o.n+' '+name(o.id);gainTime=1.4;break
+ case 'gain':{
+  let n=$('floater')
+  if(gainTime<.95)gains.clear()
+  gains.set(o.id,(gains.get(o.id)||0)+o.n)
+  n.innerHTML=[...gains].slice(-3).map(([id,count])=>'<span class="item">'+pic(id)+'+'+count+' '+name(id)+'</span>').join('')
+  gainTime=1.4;break
+ }
  case 'terrain':view.reset(o);break
  case 'burst':view.burst(o);break
  case 'save':save();break
@@ -56,20 +69,58 @@ function handle(type,o){
 }
 function init(d){
  data=d;sim=session(data,handle);view=createView(canvas,sim);lastSave=d.time
+ camp=campUI({sim,button,dialog,close,choice,cost,on,build,setMode,bag})
+ $('floater').textContent='';$('message').textContent='';gains.clear();gainTime=0;notes=0
  mode='hand';dirty=true;stamp='';resize();hud()
  if(d.dead)death()
 }
 function size(){return orient?[innerHeight,innerWidth]:[innerWidth,innerHeight]}
+function updateScreen(){
+ const full=!!(document.fullscreenElement||document.webkitFullscreenElement||landscape)
+ const id=full?'shrink':'expand',button=$('fullBtn')
+ if(button.dataset.kind!==id){
+  button.dataset.kind=id;button.innerHTML=pic(id)
+  button.title=full?'退出全屏':'横屏全屏';button.setAttribute('aria-label',button.title)
+ }
+}
 function resize(){
+ orient=landscape?innerHeight>innerWidth:orientationChoice===null?false:orientationChoice!==(innerWidth>innerHeight)
+ game.classList.toggle('rotated',orient);updateScreen()
  let [w,h]=size()
  game.style.cssText=orient?'width:'+w+'px;height:'+h+'px;transform-origin:top left;transform:translateX('+h+'px) rotate(90deg)':''
  release();view.resize(w,h,pref.zoom);view.frame(0,mode,pref.reduced)
 }
-function coords(x,y){return orient?[y,innerWidth-x]:[x,y]}
+async function fullScreen(){
+ const root=document.documentElement
+ const active=!!(document.fullscreenElement||document.webkitFullscreenElement)
+ if(active||landscape){
+  landscape=false;orientationChoice=null
+  try{screen.orientation?.unlock?.()}catch{}
+  if(active)try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch{}
+  resize();return
+ }
+ landscape=true;orientationChoice=null
+ try{
+  const request=root.requestFullscreen||root.webkitRequestFullscreen
+  await request.call(root,{navigationUI:'hide'})
+  try{await screen.orientation?.lock('landscape')}catch{}
+ }catch{note('浏览器限制全屏，已切到横屏布局')}
+ resize()
+}
+function fullscreenChanged(){
+ if(!document.fullscreenElement&&!document.webkitFullscreenElement){
+  landscape=false;orientationChoice=null
+  try{screen.orientation?.unlock?.()}catch{}
+ }
+ resize()
+}
+document.addEventListener('fullscreenchange',fullscreenChanged)
+document.addEventListener('webkitfullscreenchange',fullscreenChanged)
+function coords(x,y){return coordinates(x,y,innerWidth,orient)}
 function local(a,b){let [x,y]=coords(a,b),[w,h]=size();return [x*canvas.width/w,y*canvas.height/h]}
 function toCss(x,y){let [w,h]=size();return [w*x/canvas.width,h*y/canvas.height]}
 function release(){
- pressed.clear();pts.clear();joy=null;gesture=null;drag=null
+ pressed.clear();touch.reset()
  $('stick').style.display='none';$('tip').textContent='';view?.hover(null)
 }
 function close(){
@@ -85,19 +136,31 @@ function on(id,f){$(id).onclick=f}
 on('close',close);overlay.onpointerdown=e=>{if(e.target===overlay)close()}
 function death(){
  dialog('第 '+sim.day()+' 天 · '+data.dead,'<p>次日清晨醒来时，背包、地图和营地都会保留。有帐篷时会回到帐篷旁。</p><div class="row">'+button('重新醒来','revive',true)+'</div>','death',true)
- on('revive',()=>{sim.revive();mode='hand';close()})
+ on('revive',()=>{sim.revive();mode='hand';close();note('第 '+sim.day()+' 天 · 清晨醒来')})
 }
 function pause(){
  const ok=save()
  dialog('暂停','<p>世界种子 '+data.w.seed+'　'+(ok?'已保存在此浏览器':'进度暂未保存')+'</p><div class="choices">'+
- button('继续游戏','resume',true)+'<div class="row">'+button('音效 '+(pref.sound?'开':'关'),'sound')+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+'</div><div class="row">'+button('生存手册','help')+button('切换横竖屏','rotate')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div></div>','pause')
+ button('继续游戏','resume',true)+'<div class="row">'+button('音效 '+(pref.sound?'开':'关'),'sound')+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+'</div><div class="row">'+button('生存手册','help')+button('切换横竖屏','rotate')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div></div>','pause')
  on('resume',close);on('sound',()=>{pref.sound=!pref.sound;savePref();pause()})
  on('motion',()=>{pref.reduced=!pref.reduced;savePref();pause()})
- on('rotate',()=>{orient=!orient;resize();close()})
+ on('rotate',async()=>{
+  const dest=size()[0]<size()[1]
+  if(landscape)await fullScreen()
+  orientationChoice=dest;resize();close()
+ })
+ on('projection',()=>{
+  sim.stop();setProjection(!iso);pref.iso=iso;savePref();view.recenter();resize();close()
+  note(iso?'菱形视角':'正交俯视')
+ })
+ on('full',()=>{close();fullScreen()})
  on('help',manual);on('again',()=>{data.guide=0;setMode('hand');manual()});on('new',newWorld)
 }
 function manual(){
- dialog('生存手册','<p>点击地面移动，或拖动空地控制方向。点击物体会自动走近并使用工具，移动可中断。双指或滚轮缩放。</p>'+
+ dialog('生存手册','<p>点击地面移动，或拖动空地控制方向。点击物体会自动走近并使用工具，移动可中断。再按采集可操作附近物品。双指或滚轮缩放。</p>'+
+ '<p>砍树或敲岩石要三下。走近拾取掉落物，也可点木材或树种前往。背包里的树种可以种在空地上。铲树桩多得一块木材。</p>'+
+ '<p>割草、摘浆果、割芦苇、采花和蘑菇分别能得到五种种子。点空菜圃播种，点岸边的水装满水壶。雨天不用浇水。</p>'+
+ '<p>烹饪锅放四份食材，另加一块木材。菜谱可一键配料。点右上角时钟看天气，冬季生火取暖，夏日到树下乘凉。</p>'+
  '<p>电脑用 WASD 或方向键移动，空格采集附近物品。Q 铲地，T 铺地，F 进食，B 建造，I 背包，M 地图，Esc 返回。</p>'+
  '<p>先采浆果，捡木枝和碎石，割干草。石灶需要 2 木材、1 干草和 1 碎石。靠近火光能恢复精神，饱食超过 55 时还能回血。点击石灶烤食物或添柴。</p>'+
  '<p>20 点前后日落，23 点多入夜，6 点天亮。夜魇怕火。没赶回家时可以做火把，或在黄昏后进帐篷过夜。饱食和精神耗尽都会损血，花瓣能安神。</p>'+
@@ -106,11 +169,11 @@ function manual(){
  on('back',pause)
 }
 function newWorld(){
- dialog('新世界','<p>这会替换当前世界和背包。相同种子可以重现原始地形。</p><label>世界种子<input type="text" inputmode="numeric" id="seed" value="'+newSeed()+'" maxlength="9"></label><div class="row">'+button('取消','cancel')+button('确认新建','start',true)+'</div>')
+ dialog('新世界','<p>这会替换当前世界和背包。相同种子可以重现原始地形。</p><label>世界种子<input type="text" inputmode="numeric" id="seed" value="'+newSeed()+'" maxlength="9"></label><label>起始季节<select id="season"><option value="0">春季</option><option value="1">夏季</option><option value="2">秋季</option><option value="3">冬季</option></select></label><div class="row">'+button('取消','cancel')+button('确认新建','start',true)+'</div>')
  on('cancel',pause)
  on('start',()=>{
   if(!/^[1-9]\d{0,8}$/.test($('seed').value)){$('seed').value=newSeed();return}
-  init(newGame(+$('seed').value));save();close()
+  init(newGame(+$('seed').value,+$('season').value));save();close()
  })
 }
 function cost(o){
@@ -143,28 +206,24 @@ function sod(){
  if(list.length===1)return setMode(list[0])
  choices('选择地皮',list.map(k=>choice(k,name(k)+' × '+data.inv[k],'铺在裸土上')).join(''),k=>{close();setMode(k)},'sod')
 }
-const info={wood:'建造、搭桥或给石灶添柴。',fiber:'用来生火和制作帐篷。',stone:'用来建石灶或萤灯。'}
-function bag(){
- let list=[...itemOrder,...sods()].filter(k=>data.inv[k])
- if(!list.length){dialog('背包','<p>背包空空。点地上的浆果丛、枯枝和碎石就能收集。</p>','bag');return}
- let html=list.map(k=>choice(k,name(k)+' × '+data.inv[k],k.startsWith('sod')?'点击铺地':info[k]||'食用　'+food[k].map((x,i)=>x?['饱食','生命','精神'][i]+(x>0?'+':'')+x:'').filter(Boolean).join('　'))).join('')
- choices('背包',html,k=>{close();if(food[k])sim.eat(k);else if(k.startsWith('sod'))setMode(k);else build()},'bag')
-}
+function bag(){camp.inventory([...itemOrder,...sods()].filter(k=>data.inv[k]))}
 function openBuilding(o){
- const fire=o.t==='fire',tent=o.t==='tent',desc=fire?(o.fuel>0?'还可燃烧 '+Math.ceil(o.fuel)+' 秒':'火已熄灭')+'。木材 × '+(data.inv.wood||0)+'。烤食依次使用蘑菇、胡萝卜或浆果。':tent?'黄昏后可睡到清晨，消耗 20 饱食，恢复 35 生命和 55 精神。':o.t==='bed'?'距离收获还有 '+Math.ceil(o.ready-data.time)+' 秒。':'萤灯整夜照亮周围。'
+ if(o.t==='bed')return camp.fields(o)
+ if(o.t==='pot')return camp.kitchen(o)
+ const fire=o.t==='fire',tent=o.t==='tent',desc=fire?(o.fuel>0?'还可燃烧 '+Math.ceil(o.fuel)+' 秒':'火已熄灭')+'。木材 × '+(data.inv.wood||0)+'。烤食优先消耗蘑菇，其次是蔬果。':tent?'黄昏后可睡到清晨，消耗 20 饱食，恢复 35 生命和 55 精神。':'萤灯整夜照亮周围。'
  let html='<p>'+desc+'</p><div class="choices">'+(fire?'<div class="row">'+button('添柴 ×1','fuel')+(o.fuel?button('烤食物','cook',true):'')+'</div>':'')+(tent?button('睡到天亮','sleep',true):'')+button('收回材料','recover')+'</div>'
  dialog(name(o.t),html,'building');on('recover',()=>{sim.recover(o);close()})
  if(fire){on('fuel',()=>{sim.fuel(o);close()});if(o.fuel)on('cook',()=>{sim.cook();close()})}
  if(tent)on('sleep',()=>{sim.sleep();close()})
 }
 function map(){
- const {w,p}=data,icons={tent:'#ffe988',fire:'#ff6443',lamp:'#fffad7',bed:'#ffb24f',ripe:'#ffb24f'}
+ const {w,p}=data,icons={pot:'#6ee4fd',tent:'#ffe988',fire:'#ff6443',lamp:'#fffad7',bed:'#ffb24f',ripe:'#ffb24f'}
  let set=new Set(),radius=12
- w.seen.forEach((s,i)=>{if(s){set.add(w.tiles[i]);const [x,y]=xy(i);radius=Math.max(radius,Math.abs(x)+Math.abs(y)+2)}})
+ w.seen.forEach((s,i)=>{if(s){set.add(w.tiles[i]);const [x,y]=xy(i);radius=Math.max(radius,(iso?Math.abs(x)+Math.abs(y):Math.max(Math.abs(x),Math.abs(y)))+2)}})
  dialog('地图 · 第 '+sim.day()+' 天','<canvas id="chart" width="372" height="372" aria-label="已探索的地图"></canvas><div class="route">'+Array.from(set).sort().map(i=>'<span><span class="key" style="background:'+mapColors[i]+'"></span>'+groundNames[i]+'</span>').join('')+'</div><p>白点是你，红点是石灶，黄点是帐篷。点已探索的陆地前往。</p>','map')
  const chart=$('chart'),c=chart.getContext('2d'),g=paint(c,186,186),r=183/radius
- const pos=(x,y)=>[(x-y)*r,(x+y)*r]
- w.seen.forEach((s,k)=>{if(s){let [x,y]=pos(...xy(k));g.poly([x-r-1,y,x,y-r-1,x+r+1,y,x,y+r+1],mapColors[w.tiles[k]])}})
+ const pos=(x,y)=>iso?[(x-y)*r,(x+y)*r]:[x*r,y*r]
+ w.seen.forEach((s,k)=>{if(s){let [x,y]=pos(...xy(k));if(iso)g.poly([x-r-1,y,x,y-r-1,x+r+1,y,x,y+r+1],mapColors[w.tiles[k]]);else g.box(x-r/2,y-r/2,r+1,r+1,mapColors[w.tiles[k]])}})
  for(let o of Object.values(w.nodes))if(icons[o.t]){
   let [x,y]=pos(o.x,o.y);g.ellipse(x,y,6,6,'#311f2c');g.ellipse(x,y,5,5,icons[o.t])
  }
@@ -172,18 +231,18 @@ function map(){
  chart.onclick=e=>{
   const box=chart.getBoundingClientRect(),[u,v]=coords(e.clientX,e.clientY),[l,t]=coords(orient?box.right:box.left,box.top)
   const i=(u-l)/box.width*372-186,j=(v-t)/box.height*372-186
-  let x=Math.round((j+i)/(2*r)),y=Math.round((j-i)/(2*r)),k=key(x,y)
+  let x=Math.round(iso?(j+i)/(2*r):i/r),y=Math.round(iso?(j-i)/(2*r):j/r),k=key(x,y)
   if(!w.seen[k]||!cell(w,x,y)){$('content').querySelector('p').textContent='请选择已经探索过的陆地。';return}
   close();setMode('hand');sim.order(x,y)
  }
 }
 
 const tools=[['hand','采集','E'],['dig','铲地','Q'],['sod','铺地','T'],['eat','进食','F'],['build','建造','B'],['bag','背包','I']]
-const buttons={hand:()=>setMode('hand'),dig:()=>setMode(mode==='dig'?'hand':'dig'),sod,eat:()=>sim.eat(),build,bag}
+const buttons={hand:()=>mode==='hand'?action():setMode('hand'),dig:()=>setMode(mode==='dig'?'hand':'dig'),sod,eat:()=>sim.eat(),build,bag}
 $('dock').innerHTML=tools.map(([id,label,key])=>'<button id="'+id+'" title="'+label+' '+key+'"><kbd>'+key+'</kbd>'+pic(id)+label+'<mark hidden></mark></button>').join('')
 for(let [id] of tools)on(id,buttons[id])
 $('mapBtn').innerHTML=pic('map');$('pauseBtn').innerHTML=pic('pause')
-on('mapBtn',map);on('pauseBtn',pause)
+on('mapBtn',map);on('pauseBtn',pause);on('fullBtn',fullScreen);on('clock',()=>camp.forecast())
 $('finger').src=icon('finger')
 const bars=[['hp','生命','#ef4a43'],['hunger','饱食','#f9a233'],['mind','精神','#db85ab']]
 $('vitals').innerHTML=bars.map(([k,title,col])=>'<div class="meter" title="'+title+'">'+pic(k,title)+'<div class="bar"><i id="'+k+'" style="background-color:'+col+'"></i><b id="'+k+'Num"></b></div></div>').join('')
@@ -207,6 +266,11 @@ function helpStep(){
   guidePos=candidates.find(({o})=>pathTo(w,p,o.x,o.y,true))?.o
   return text
  }
+ const loot=data.loot.find(o=>Math.hypot(o.x-p.x,o.y-p.y)<3.25)
+ if(loot){
+  guidePos={x:loot.x,y:loot.y,drop:loot}
+  return '点掉落物，或走近拾取'
+ }
  if(!stats.eaten){
   if(['fruit','veg','mush','meal'].some(k=>inv[k]))return active('eat','吃点东西，补充饱食')
   return point(['berry'],'点红浆果丛，走近采摘')
@@ -223,7 +287,7 @@ function helpStep(){
 }
 function guide(){
  const f=$('finger')
- if(menu||sim.target||(!guidePos&&!guideId)||pref.reduced){f.hidden=true;return}
+ if(menu||sim.target||guidePos?.drop&&data.time-guidePos.drop.start<1.25||(!guidePos&&!guideId)||pref.reduced){f.hidden=true;return}
  let [w,h]=size(),x,y
  if(guideId){
   let b=$(guideId).getBoundingClientRect()
@@ -241,9 +305,11 @@ function hud(){
    $(id+'Num').textContent=v;$(id).style.width=v+'%';$(id).parentElement.parentElement.classList.toggle('low',v<24)
   }
  }
- const k=sim.day()+' '+clock(tm)
- if(k!==stamp){stamp=k;$('day').textContent='第 '+sim.day()+' 天';$('hour').textContent=clock(tm)}
- const sky=sim.dark()?'night':'day'
+ const env=sim.sky,k=sim.day()+' '+clock(tm)
+ if(k!==stamp){stamp=k;$('day').textContent=seasonNames[env.season]+' · 第 '+sim.day()+' 天';$('hour').textContent=clock(tm)+' '+weatherNames[env.weather]}
+ const sky=env.weather==='sun'?(sim.dark()?'night':'day'):env.weather
+ const temp=p.warm>0?'御寒 '+Math.ceil(p.warm)+'s':p.cool>0?'消暑 '+Math.ceil(p.cool)+'s':p.heat<12?'失温':p.heat>88?'中暑':p.heat<33?'寒冷':p.heat>67?'炎热':''
+ if($('temperature').textContent!==temp)$('temperature').textContent=temp
  if($('sky').dataset.sky!==sky){$('sky').src=icon(sky);$('sky').dataset.sky=sky}
  let r=groundNames[here]+(p.torch>0?' · 火把 '+Math.ceil(p.torch)+'s':sim.dark()?sim.lit?' · 安全':' · 黑暗':'')
  if($('region').textContent!==r)$('region').textContent=r
@@ -255,29 +321,32 @@ function hud(){
  for(let id of ['wood','fiber','stone'])$(id).textContent=inv[id]||0
  let sel=mode.startsWith('sod')?'sod':recipes[mode]?'build':mode
  for(let [k] of tools)$(k).classList.toggle('selected',k===sel)
- mark('sod',sods().reduce((n,k)=>n+inv[k],0));mark('eat',itemOrder.slice(0,4).reduce((n,k)=>n+(inv[k]||0),0))
+ mark('sod',sods().reduce((n,k)=>n+inv[k],0));mark('eat',itemOrder.filter(k=>food[k]?.[0]).reduce((n,k)=>n+(inv[k]||0),0))
  let txt=helpStep()
  $('guide').innerHTML=txt?txt+'<button id="skip">跳过</button>':''
  if(txt)on('skip',()=>{data.guide=9;dirty=true;save()})
- let tell=mode==='dig'?(sods().length?'继续铲地，或选铺地填回裸土':'点空地铲起地皮'):mode.startsWith('sod')?'点裸土铺上'+name(mode):mode==='bridge'?'在水面铺设栈桥':mode==='hand'?'':'点空地建造'+name(mode)
+ let tell=mode==='dig'?(sods().length?'继续铲地，或选铺地填回裸土':'点空地铲起地皮'):mode.startsWith('sod')?'点裸土铺上'+name(mode):treeSeeds[mode]?'点空地种下'+name(treeSeeds[mode]):mode==='bridge'?'在水面铺设栈桥':mode==='hand'?'':'点空地建造'+name(mode)
  $('active').innerHTML=mode==='hand'?'':pic(mode)+tell+'<button id="cancelMode">取消</button>'
  if(mode!=='hand')on('cancelMode',()=>setMode('hand'))
 }
 function showTooltip(){
  const a=view.focus,tip=$('tip')
- if(menu||!a||!a.t||mode!=='hand'){if(tip.textContent)tip.textContent='';return}
- const title=(treeTypes.includes(a.t)?'砍伐 ':a.t==='rock'?'开采 ':['fire','tent','bed','lamp'].includes(a.t)?'查看 ':'')+name(a.t)
+ if(menu||sim.target||!a||!a.t||mode!=='hand'){if(tip.textContent)tip.textContent='';return}
+ const title=a.drop?'拾取 '+name(a.t):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):(treeTypes.includes(a.t)?'砍伐 ':a.t==='rock'?'开采 ':['fire','tent','bed','lamp','pot'].includes(a.t)?'查看 ':'')+name(a.t)
  if(tip.textContent!==title)tip.textContent=title
  let [x,y]=toCss(...view.screen(a.x,a.y))
  tip.style.left=clamp(x+16,6,size()[0]-tip.offsetWidth-6)+'px';tip.style.top=clamp(y-44,6,size()[1]-45)+'px'
 }
 function action(){
+ const drop=data.loot.find(d=>Math.hypot(d.x-data.p.x,d.y-data.p.y)<3.25)
+ if(drop){if(mode!=='hand')setMode('hand');return sim.collect(drop)}
+ if(guidePos&&!guidePos.drop&&mode==='hand'&&!$('finger').hidden&&Math.hypot(guidePos.x-data.p.x,guidePos.y-data.p.y)<3.25)return sim.order(guidePos.x,guidePos.y)
  const o=sim.nearby()
  if(o){setMode('hand');sim.order(o.x,o.y)}else note('走近树木、石块或植物')
 }
 game.addEventListener('pointerdown',e=>{unlocked=true;if(!menu&&e.target!==$('pauseBtn'))data.started=true},true)
 window.addEventListener('keydown',e=>{
- if(e.target.tagName==='INPUT')return
+ if(['INPUT','SELECT'].includes(e.target.tagName)&&menu)return
  let k=e.key.toLowerCase()
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
  if(menu){if(k==='escape'||k==='m'&&menu==='map'||k==='b'&&menu==='build'||k==='i'&&menu==='bag')close();return}
@@ -292,34 +361,37 @@ window.addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()))
 function direction(){
  if(joy)return joy
  const has=(k,u)=>+(pressed.has(k)||pressed.has(u)),x=has('d','arrowright')-has('a','arrowleft'),y=has('s','arrowdown')-has('w','arrowup')
- return x||y?[x+y,y-x]:null
+ return x||y?axes(x,y):null
 }
 function zoom(value){pref.zoom=clamp(value,.7,2.75);view.resize(...size(),pref.zoom)}
-const span=()=>{let [a,b]=pts.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
 canvas.onwheel=e=>{e.preventDefault();zoom(pref.zoom*Math.exp(-e.deltaY*.0013));savePref()}
 canvas.oncontextmenu=e=>e.preventDefault()
+const touch=gestures({
+ point:coords,zoom,getZoom:()=>pref.zoom,commitZoom:savePref,
+ move(anchor,a,b,d){
+  const stick=$('stick')
+  if(!anchor){joy=null;stick.style.display='none';return}
+  joy=d>5?axes(a,b):null
+  stick.style.cssText='display:block;left:'+anchor[0]+'px;top:'+anchor[1]+'px'
+  const f=Math.min(1,32/(d||1));stick.firstElementChild.style.transform='translate('+a*f+'px,'+b*f+'px)'
+ },
+ tap(e){
+  if(menu)return
+  const a=tappedObject(e)
+  if(a.drop)sim.collect(a.drop)
+  else sim.order(a.x,a.y,mode)
+ }
+})
 canvas.onpointerdown=e=>{
  if(menu)return
  if(e.button===2){setMode('hand');return}
- canvas.setPointerCapture(e.pointerId);const a=coords(e.clientX,e.clientY);pts.set(e.pointerId,a)
- if(pts.size===1){drag=a;gesture='tap'}
- if(pts.size===2){gesture='pinch';zoom0=pref.zoom;startDist=Math.max(1,span());joy=null;$('stick').style.display='none'}
+ canvas.setPointerCapture(e.pointerId)
+ touch.down(e)
 }
 canvas.onpointermove=e=>{
  if(menu)return
- const [x,y]=coords(e.clientX,e.clientY)
  if(e.pointerType==='mouse')view.hover(local(e.clientX,e.clientY))
- if(!pts.has(e.pointerId))return
- pts.set(e.pointerId,[x,y])
- if(gesture==='pinch'){if(pts.size===2)zoom(zoom0*span()/startDist);return}
- if(!drag)return
- const a=x-drag[0],b=y-drag[1],d=Math.hypot(a,b),stick=$('stick')
- if(d>10)gesture='stick'
- if(gesture==='stick'){
-  joy=d>5?[a+b,b-a]:null
-  stick.style.cssText='display:block;left:'+drag[0]+'px;top:'+drag[1]+'px'
-  const f=Math.min(1,32/(d||1));stick.firstElementChild.style.transform='translate('+a*f+'px,'+b*f+'px)'
- }
+ touch.drag(e)
 }
 function tappedObject(e){
  // A guide marker can cover a small resource, or sit on a foreground tree.
@@ -331,13 +403,7 @@ function tappedObject(e){
  }
  return view.pick(...local(e.clientX,e.clientY),mode)
 }
-canvas.onpointerup=e=>{
- if(!pts.has(e.pointerId))return
- if(gesture==='tap'&&!menu){const a=tappedObject(e);sim.order(a.x,a.y,mode)}
- if(gesture==='pinch')savePref()
- pts.delete(e.pointerId)
- if(!pts.size){gesture=null;drag=null;joy=null;$('stick').style.display='none'}
-}
+canvas.onpointerup=touch.up
 canvas.onpointercancel=release
 canvas.onpointerleave=()=>view.hover(null)
 window.addEventListener('resize',resize)
@@ -358,9 +424,10 @@ function frame(now){
   if(gainTime>0){
    gainTime-=dt
    if(gainTime<=0)$('floater').textContent=''
-   else{let [x,y]=toCss(...view.screen(data.p.x,data.p.y));$('floater').style.cssText='left:'+x+'px;top:'+(y-35*size()[1]/canvas.height-21*(1.4-gainTime))+'px;opacity:'+Math.min(1,gainTime*2)}
+   else{let [x,y]=toCss(...view.screen(data.p.x,data.p.y));$('floater').style.cssText='left:'+x+'px;top:'+(y-40*size()[1]/canvas.height-21*(1.4-gainTime))+'px;opacity:'+Math.min(1,gainTime*2)}
   }
   if(data.time-lastSave>7)save()
+  if(!menu&&sim.sky.wet&&document.hasFocus())audio('rain');else if(sounds.rain&&!sounds.rain.paused)sounds.rain.pause()
   if(!menu&&sim.byFire&&document.hasFocus())audio('fire');else if(sounds.fire&&!sounds.fire.paused)sounds.fire.pause()
  }
  requestAnimationFrame(frame)

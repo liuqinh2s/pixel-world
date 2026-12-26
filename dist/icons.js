@@ -1,5 +1,6 @@
 import {surface,paint,border,dark,tan as T,slate as R,greens as G,bark as B} from './pixels.js'
-import {sprite} from './objects.js'
+import {sprite,vegetable} from './objects.js'
+import {crops,dishes,treeSeeds} from './seasons.js'
 import {mapColors} from './world.js'
 const cache={}
 export function icon(id){
@@ -10,6 +11,19 @@ export function icon(id){
  case 'hp':grid(3,4,['..pppp......pppp..','.plllls....plllls.','plwwllls..plllllls','plwlllllssllllllls','plwlllllllllllllls','plllllllllllllllls','slllllllllllllllss','slllllllllllllllsr','.slllllllllllllsr.','..slllllllllllsr..','...sslllllllssr...','....ssslllsssr....','.....sssssssr.....','......rssssr......','.......rssr.......','........rr........'],palette);break
  case 'mind':grid(3,4,['.....ppp..ppp.....','...ppwwpbpcwppp...','..pcpppmbpppppmp..','.pcpmmppbmpmmppmp.','.ppppbmmbmpbbmppp.','pcmmppppbppppmmpmp','pcmmpmppbmmpmpmmmp','ppppmbmmbmmmpmpppm','mpmpmpppbppmmbmmpm','.mpmbppmbpmpmmpmm.','.bmmmpmmbmpppmmmb.','..bppbppbbpmbppb..','...bmmpmbbmmmmm...','....bbbb..bbmm....','...........bcm....','............bm....'],palette);break
  case 'hunger':line(5,18,11,12,'#f0bb82',3);ellipse(4,17,2,2,cream);ellipse(7,20,2,2,cream);ellipse(14,9,7,7,B[2]);ellipse(13,9,7,6,'#e47629');ellipse(13,7,6,4,'#ffab39');box(8,10,8,3,'#c65922');box(8,8,5,3,'#f9972e');line(9,7,12,4,cream,2);box(14,4,2,1,cream);break
+ case 'expand':case 'shrink':
+  for(const i of [-1,1])for(const j of [-1,1]){
+   const x=11+i*(id==='expand'?8:3),y=11+j*(id==='expand'?8:3),k=id==='expand'?-1:1
+   line(x,y,x+i*k*5,y,cream,2);line(x,y,x,y+j*k*5,cream,2)
+  }break
+ case 'wind':case 'rain':case 'snow':case 'blizzard':case 'cloud':case 'storm':
+  ellipse(7,11,5,4,'#bfd3df');ellipse(12,8,6,5,'#fff9de');ellipse(17,11,4,4,'#dae8ed')
+  box(5,10,14,5,'#bfd3df');box(4,10,6,2,'#fff6de')
+  if(id==='wind')for(let i of [0,1])box(4+i*3,16+i*3,12,1,cream)
+  if(id==='snow'||id==='blizzard')for(let x of [5,12,19]){box(x,16,1,5,'white');box(x-2,18,5,1,'white')}
+  if(id==='rain')for(let x of [6,12,18])line(x,16,x-2,20,'#6cdafb',2)
+  if(id==='storm')poly([11,12,16,12,13,16,16,16,8,22,11,17,8,17],'#ffdf46')
+  break
  case 'day':
   for(let i=0;i<8;i++)line(11+7*Math.cos(i*.785),11+7*Math.sin(i*.785),11+9*Math.cos(i*.785),11+9*Math.sin(i*.785),'#ffcf45',2)
   ellipse(11,11,5,5,'#e88823');ellipse(11,10,5,4,'#ffe46c');line(8,10,10,8,'#fff9bd',2);break
@@ -59,13 +73,32 @@ export function icon(id){
  case 'torch':line(8,20,13,10,T[2],3);ellipse(14,8,5,5,'#f95e22');line(17,2,13,6,'#f95e22',2);ellipse(14,10,3,3,'#ffdf56');dot(15,9,cream);break
  case 'finger':grid(3,2,['....www..........','...wwwws.........','...wwwws.........','...wwwws.........','...wwwws.........','...wwwwsww.......','...wwwwswwsw.....','...wwwwswwswwsw..','...wwwwswwswwsws.','ww.wwwwwwwwwwsws.','wwwwwwwwwwwwwwws.','swwwwwwwwwwwwwws.','.swwwwwwwwwwwwss.','..swwwwwwwwwwsss.','...swwwwwwwwsss..','....ssssssssss...','....wwwwwwwwww...','....wwwwwwwwww...'],{w:'#fff8d8',s:'#dfaf71'});break
  default:
+  if(crops[id]){vegetable(paint(c),12,18,id,3,0);break}
+  const seed=Object.keys(crops).find(k=>crops[k].seed===id)
+  if(seed){
+   const col=({veg:'#ff8932',pumpkin:'#fbaa17',corn:'#ffe860',tomato:'#ff5236',turnip:'#ead9f0'})[seed]
+   box(5,3,14,18,T[2]);box(6,4,12,14,T[5]);box(5,4,14,3,B[3])
+   ellipse(12,12,4,4,B[2]);ellipse(12,12,3,3,col);box(10,11,2,1,cream);line(12,9,15,7,G[3],2);break
+  }
+  if(dishes[id]){
+   const j=Object.keys(dishes).indexOf(id),color=['#bd2845','#ff9144','#f7c677','#89ba32','#ff9e18','#ffc144','#e94e2a','#ffedbe','#e65879','#c26635'][j]
+   if(dishes[id].cool||id==='preserve'){
+    box(6,7,12,14,'#c9e8df');box(7,9,10,11,color);box(4,5,16,3,T[3]);box(8,11,1,6,cream)
+    box(11,12,4,4,T[6]);line(12,6,18,2,G[4],2)
+   }else{
+    poly([2,11,21,11,17,19,7,19],['#528891','#c16837','#ad5962'][j%3],dark)
+    ellipse(11,11,9,4,cream);ellipse(11,11,8,3,color)
+    for(let i=0;i<4;i++)box(5+i*3,9+(i+j)%3,3,2,[T[6],G[3],'#ac3931'][(i+j)%3])
+    for(let i of [7,13])line(i,5,i+1,3,cream);box(8,19,8,1,T[6])
+   }break
+  }
   if(id.startsWith('sod')){
    poly([2,10,12,5,21,10,21,15,12,20,2,15],B[3],dark);poly([2,10,12,5,21,10,12,15],mapColors[+id[3]||1],dark);box(7,8,4,1,cream);box(13,10,3,1,G[1]);box(5,14,3,1,B[4]);break
   }
   const type=id==='herb'?'flower':id,o=sprite(type)
-  const [w,h]=({tent:[56,53],lamp:[22,29],fire:[30,28],bed:[44,24],stone:[17,12],flower:[17,17],mush:[18,15]})[type]||[22,22]
+  const [w,h]=({pot:[35,31],tent:[56,53],lamp:[22,29],fire:[30,28],bed:[44,24],stone:[17,12],flower:[17,17],mush:[18,15]})[type]||(treeSeeds[id]?[14,15]:[22,22])
   const a=20/Math.max(w,h)
-  c.drawImage(o.img,o.cx-w/2,o.cy-h+(type==='bed'?12:type==='tent'?12:type==='fire'?7:3),w,h,Math.round(12-w*a*.5),Math.round(12-h*a*.5),Math.round(w*a),Math.round(h*a))
+  c.drawImage(o.img,o.cx-w/2,o.cy-h+(type==='bed'?12:type==='tent'?12:type==='fire'||type==='pot'?7:3),w,h,Math.round(12-w*a*.5),Math.round(12-h*a*.5),Math.round(w*a),Math.round(h*a))
  }
  border(c,dark);return cache[id]=c.canvas.toDataURL()
 }
