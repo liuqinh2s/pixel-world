@@ -83,6 +83,11 @@ export function feedback(g,sim){
    bits.push({shape,u:X+u,v:Y+v,vx,vy,h,vz,col,alt,life,age:0,r:Math.random()*TAU})
   }
   const rnd=Math.random
+  if(t==='perfect'||t==='repel'){
+   shake=reduce?0:.16
+   for(let i=0;i<(reduce?4:18);i++)add('star',0,0,Math.sin(i*2.4)*83,Math.cos(i*2.4)*73,10,rnd()*48,i%2?'#ffbd41':'#ffffe2',.26+rnd()*.26)
+   return
+  }
   if(t==='ignite'){
    for(let i=0;i<16;i++)add('ember',rnd()*12-6,0,rnd()*32-16,0,4,26+rnd()*59,i%3?'#ffb52b':'#fff6a2',.3+rnd()*.5)
    return
@@ -91,7 +96,7 @@ export function feedback(g,sim){
    const pal=leafPalette(t,season)
    for(let i=0;i<(reduce?4:land?33:10);i++){
     const a=land?land*(20+rnd()*32):rnd()*32-16
-    add('leaf',a,rnd()*15-7,(rnd()-.5)*37+(land||0)*19,rnd()*8-4,land?5+rnd()*10:26+rnd()*24,
+    add('leaf',a,rnd()*15-7,(rnd()-.5)*37+(land||0)*19,rnd()*8-4,land?5+rnd()*10:32+rnd()*26,
         land?27+rnd()*39:rnd()*28,pal[2+(rnd()*(pal.length-2)|0)],1.75+rnd()*1.35,pal[1])
    }
   }

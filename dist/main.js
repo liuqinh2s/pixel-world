@@ -1,21 +1,24 @@
-import {key,xy,at,cell,pathTo,groundNames,mapColors,treeTypes,clamp,axes,iso,setProjection} from './world.js'
+import {key,xy,cell,pathTo,groundNames,mapColors,treeTypes,clamp,axes,iso,setProjection} from './world.js'
 import {newGame,session,advance,saveData,loadData,clock,name,food,itemOrder,recipes} from './game.js'
 import {createView} from './view.js'
 import {icon,pic} from './icons.js'
 import {paint} from './pixels.js'
 import {gestures,coordinates} from './controls.js'
+import {hull} from './harbor.js'
+import {vessel,repairs,repairCost,catchCount,species} from './lake.js'
 import {campUI} from './camp.js'
 import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('world'),overlay=$('overlay')
-const STORE='pixelworld.v1',settings=STORE+'.preferences'
+const shoreSlot=new URL(location.href).searchParams.get('slot')==='shore'
+const STORE='pixelworld.v1'+(shoreSlot?'.shore':''),settings=STORE+'.preferences'
 const newSeed=()=>Math.floor(Math.random()*99999999)+1
 let gains=new Map(),camp,landscape=false,orientationChoice=null
 let pref={iso:false,sound:true,reduced:false,zoom:1},warn='',badSave=false
 let seed=new URL(location.href).searchParams.get('seed')
 let data,sim,view,mode='hand',last=performance.now(),lastSave=0,dirty=true,stamp='',gainTime=0,notes=0,menu='',orient=false
 const pressed=new Set()
-let joy,guideId,guidePos,guideTile
+let joy,guideId,guidePos,guideTile,engaged=false,phase='',lastAction='',recentTarget=false
 try{
  Object.assign(pref,JSON.parse(localStorage.getItem(settings)||'{}'))
  for(let k of [STORE,STORE+'.bak']){
@@ -63,15 +66,18 @@ function handle(type,o){
  case 'burst':view.burst(o);break
  case 'save':save();break
  case 'use':openBuilding(o);break
+ case 'boat':shipyard();break
+ case 'catch':view.catchFish(o);break
+ case 'friend':view.befriend(o);break
  case 'death':death();break
  case 'resetMode':mode='hand';break
  }
 }
 function init(d){
  data=d;sim=session(data,handle);view=createView(canvas,sim);lastSave=d.time
- camp=campUI({sim,button,dialog,close,choice,cost,on,build,setMode,bag})
+ camp=campUI({sim,view,button,dialog,close,choice,cost,on,build,setMode,bag})
  $('floater').textContent='';$('message').textContent='';gains.clear();gainTime=0;notes=0
- mode='hand';dirty=true;stamp='';resize();hud()
+ engaged=false;mode='hand';dirty=true;stamp='';resize();hud()
  if(d.dead)death()
 }
 function size(){return orient?[innerHeight,innerWidth]:[innerWidth,innerHeight]}
@@ -102,7 +108,7 @@ async function fullScreen(){
  landscape=true;orientationChoice=null
  try{
   const request=root.requestFullscreen||root.webkitRequestFullscreen
-  await request.call(root,{navigationUI:'hide'})
+  await request.call(root)
   try{await screen.orientation?.lock('landscape')}catch{}
  }catch{note('浏览器限制全屏，已切到横屏布局')}
  resize()
@@ -120,7 +126,7 @@ function coords(x,y){return coordinates(x,y,innerWidth,orient)}
 function local(a,b){let [x,y]=coords(a,b),[w,h]=size();return [x*canvas.width/w,y*canvas.height/h]}
 function toCss(x,y){let [w,h]=size();return [w*x/canvas.width,h*y/canvas.height]}
 function release(){
- pressed.clear();touch.reset()
+ pressed.clear();touch.reset();sim?.reel(false)
  $('stick').style.display='none';$('tip').textContent='';view?.hover(null)
 }
 function close(){
@@ -140,8 +146,9 @@ function death(){
 }
 function pause(){
  const ok=save()
- dialog('暂停','<p>世界种子 '+data.w.seed+'　'+(ok?'已保存在此浏览器':'进度暂未保存')+'</p><div class="choices">'+
- button('继续游戏','resume',true)+'<div class="row">'+button('音效 '+(pref.sound?'开':'关'),'sound')+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+'</div><div class="row">'+button('生存手册','help')+button('切换横竖屏','rotate')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div></div>','pause')
+ dialog(shoreSlot?'暂停 · 湖畔存档':'暂停 · 主存档','<p>世界种子 '+data.w.seed+'　'+(ok?'已保存在此浏览器':'进度暂未保存')+'</p><div class="choices">'+
+ button('继续游戏','resume',true)+'<div class="row">'+button('音效 '+(pref.sound?'开':'关'),'sound')+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+'</div><div class="row">'+button('生存手册','help')+button('切换横竖屏','rotate')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div>'+button(shoreSlot?'切换到主存档':'切换到湖畔存档','swap')+'</div>','pause')
+ on('swap',()=>{if(save())location.href=location.pathname+(shoreSlot?'':'?slot=shore&seed=731')})
  on('resume',close);on('sound',()=>{pref.sound=!pref.sound;savePref();pause()})
  on('motion',()=>{pref.reduced=!pref.reduced;savePref();pause()})
  on('rotate',async()=>{
@@ -158,26 +165,45 @@ function pause(){
 }
 function manual(){
  dialog('生存手册','<p>点击地面移动，或拖动空地控制方向。点击物体会自动走近并使用工具，移动可中断。再按采集可操作附近物品。双指或滚轮缩放。</p>'+
- '<p>砍树或敲岩石要三下。走近拾取掉落物，也可点木材或树种前往。背包里的树种可以种在空地上。铲树桩多得一块木材。</p>'+
+ '<p>点一次就能连续砍树或采矿。金光亮起时再点一下目标或按采集，可以重击并额外得到一份材料。走近拾取掉落物，也可点木材或树种前往。背包里的树种可以种在空地上。铲树桩多得一块木材。</p>'+
+ '<p>摘到浆果或收获胡萝卜后，点附近的野兔投喂一份。它会围上红围巾，跳去捡木材、树种和碎石，陪你到第二天清晨。</p>'+
+ '<p>点左上角灯船回到湖岸。备好 4 木材和 2 干草修钓台，再修桅灯和风帆。修好能收到每日补给。</p>'+
+ '<p>按 R 或点钓鱼走到岸边。鱼漂一沉就按住收线或空格，松手时指针会退回。留在绿色区直到下方进度条蓄满。雨夜更容易遇到月光鱼。</p>'+
  '<p>割草、摘浆果、割芦苇、采花和蘑菇分别能得到五种种子。点空菜圃播种，点岸边的水装满水壶。雨天不用浇水。</p>'+
  '<p>烹饪锅放四份食材，另加一块木材。菜谱可一键配料。点右上角时钟看天气，冬季生火取暖，夏日到树下乘凉。</p>'+
  '<p>电脑用 WASD 或方向键移动，空格采集附近物品。Q 铲地，T 铺地，F 进食，B 建造，I 背包，M 地图，Esc 返回。</p>'+
  '<p>先采浆果，捡木枝和碎石，割干草。石灶需要 2 木材、1 干草和 1 碎石。靠近火光能恢复精神，饱食超过 55 时还能回血。点击石灶烤食物或添柴。</p>'+
- '<p>20 点前后日落，23 点多入夜，6 点天亮。夜魇怕火。没赶回家时可以做火把，或在黄昏后进帐篷过夜。饱食和精神耗尽都会损血，花瓣能安神。</p>'+
+ '<p>20 点前后日落，23 点多入夜，6 点天亮。夜魇怕火，靠近时按采集可消耗 3 精神击退。没赶回家时可以做火把，或在黄昏后进帐篷过夜。饱食和精神耗尽都会损血，花瓣能安神。</p>'+
  '<p>在空地铲起地皮，再把它铺到裸土上。树桩和空浆果丛可铲除。草甸地皮能种菜，湿地上移动稍慢。点击建筑可以收回材料。</p>'+
  '<p>地图上点击已探索的陆地可以寻路。进度保存在当前浏览器，刷新可继续。新世界会替换此存档。</p><div class="row">'+button('返回','back')+'</div>')
  on('back',pause)
 }
 function newWorld(){
- dialog('新世界','<p>这会替换当前世界和背包。相同种子可以重现原始地形。</p><label>世界种子<input type="text" inputmode="numeric" id="seed" value="'+newSeed()+'" maxlength="9"></label><label>起始季节<select id="season"><option value="0">春季</option><option value="1">夏季</option><option value="2">秋季</option><option value="3">冬季</option></select></label><div class="row">'+button('取消','cancel')+button('确认新建','start',true)+'</div>')
+ dialog('新世界','<p>这会替换当前的'+(shoreSlot?'湖畔存档':'主存档')+'，另一份存档不受影响。相同种子可以重现原始地形。</p><label>世界种子<input type="text" inputmode="numeric" id="seed" value="'+newSeed()+'" maxlength="9"></label><label>起始季节<select id="season"><option value="0">春季</option><option value="1">夏季</option><option value="2">秋季</option><option value="3">冬季</option></select></label><div class="row">'+button('取消','cancel')+button('确认新建','start',true)+'</div>')
  on('cancel',pause)
  on('start',()=>{
   if(!/^[1-9]\d{0,8}$/.test($('seed').value)){$('seed').value=newSeed();return}
   init(newGame(+$('seed').value,+$('season').value));save();close()
  })
 }
-function cost(o){
- return '<div class="cost">'+Object.entries(o).map(([k,n])=>'<span class="item '+((data.inv[k]||0)<n?'lacking':'')+'">'+pic(k,name(k))+(data.inv[k]||0)+'/'+n+'</span>').join('')+'</div>'
+function cost(o,labels=false){
+ return '<div class="cost">'+Object.entries(o).map(([k,n])=>{
+  const have=k==='fish'?catchCount(data.inv):data.inv[k]||0
+  return '<span class="item '+(have<n?'lacking':'')+'">'+pic(k,name(k))+(labels?name(k)+' ':'')+have+'/'+n+'</span>'
+ }).join('')+'</div>'
+}
+function shipyard(){
+ const {log}=data,r=repairs[log.tier],can=r&&sim.plenty(repairCost(data)),fresh=log.day!==sim.day()
+ const thumb=hull(log.tier,sim.sky.season).img.toDataURL()
+ const info=r?r.reward:'桅灯彻夜长明。精钢工具两击采伐，每天可领木材、碎石和种子。'
+ const logbook=species.map(id=>'<div>'+pic(id)+name(id)+'<small>'+(log.record[id]?log.record[id]+' 厘米':id==='moonfish'?'夜晚或雨天':'白天出没')+'</small></div>').join('')
+ dialog('岸边的灯船　'+log.tier+' / 3',
+  '<div class="berth"><img alt="灯船" src="'+thumb+'"><div><strong>'+(r?r.title:'风帆已升起')+'</strong><p>'+info+'</p></div></div>'+
+  (r?cost(r.cost,true):'')+'<div class="row">'+button('去钓鱼','castNow')+button(r?can?r.title:'材料不足':fresh?'领取补给':'明天再来','fix',r?can:fresh)+'</div>'+
+  '<h3>钓鱼手记　共 '+log.landed+' 尾</h3><div class="records">'+logbook+'</div>','ship')
+ $('fix').disabled=r?!can:!fresh
+ on('castNow',()=>{close();castLine()})
+ on('fix',()=>{close();if(r)sim.mend();else sim.supply()})
 }
 function choice(k,title,desc,extra='',dim=false){
  return '<button data-item="'+k+'" class="'+(dim?'dim':'')+'"><span class="art">'+pic(k)+'</span><div>'+title+extra+'<small>'+desc+'</small></div></button>'
@@ -220,32 +246,48 @@ function map(){
  const {w,p}=data,icons={pot:'#6ee4fd',tent:'#ffe988',fire:'#ff6443',lamp:'#fffad7',bed:'#ffb24f',ripe:'#ffb24f'}
  let set=new Set(),radius=12
  w.seen.forEach((s,i)=>{if(s){set.add(w.tiles[i]);const [x,y]=xy(i);radius=Math.max(radius,(iso?Math.abs(x)+Math.abs(y):Math.max(Math.abs(x),Math.abs(y)))+2)}})
- dialog('地图 · 第 '+sim.day()+' 天','<canvas id="chart" width="372" height="372" aria-label="已探索的地图"></canvas><div class="route">'+Array.from(set).sort().map(i=>'<span><span class="key" style="background:'+mapColors[i]+'"></span>'+groundNames[i]+'</span>').join('')+'</div><p>白点是你，红点是石灶，黄点是帐篷。点已探索的陆地前往。</p>','map')
+ dialog('地图 · 第 '+sim.day()+' 天','<canvas id="chart" width="372" height="372" aria-label="已探索的地图"></canvas><div class="route">'+Array.from(set).sort().map(i=>'<span><span class="key" style="background:'+mapColors[i]+'"></span>'+groundNames[i]+'</span>').join('')+'</div><p>白点是你，红点是石灶，黄点是帐篷。点帆船返回湖岸，或点陆地前往。</p>','map')
  const chart=$('chart'),c=chart.getContext('2d'),g=paint(c,186,186),r=183/radius
  const pos=(x,y)=>iso?[(x-y)*r,(x+y)*r]:[x*r,y*r]
  w.seen.forEach((s,k)=>{if(s){let [x,y]=pos(...xy(k));if(iso)g.poly([x-r-1,y,x,y-r-1,x+r+1,y,x,y+r+1],mapColors[w.tiles[k]]);else g.box(x-r/2,y-r/2,r+1,r+1,mapColors[w.tiles[k]])}})
  for(let o of Object.values(w.nodes))if(icons[o.t]){
   let [x,y]=pos(o.x,o.y);g.ellipse(x,y,6,6,'#311f2c');g.ellipse(x,y,5,5,icons[o.t])
  }
+ const [vx,vy]=pos(vessel.x,vessel.y)
+ const img=$('voyage').querySelector('img')
+ c.imageSmoothingEnabled=false
+ if(img?.naturalWidth)c.drawImage(img,Math.round(vx+173),Math.round(vy+173),26,26)
  const [a,b]=pos(p.x,p.y);g.ellipse(a,b,5,5,'#151824');g.ellipse(a,b,4,4,'white')
  chart.onclick=e=>{
   const box=chart.getBoundingClientRect(),[u,v]=coords(e.clientX,e.clientY),[l,t]=coords(orient?box.right:box.left,box.top)
   const i=(u-l)/box.width*372-186,j=(v-t)/box.height*372-186
+  if(Math.hypot(i-vx,j-vy)<13){close();return visitShip()}
   let x=Math.round(iso?(j+i)/(2*r):i/r),y=Math.round(iso?(j-i)/(2*r):j/r),k=key(x,y)
   if(!w.seen[k]||!cell(w,x,y)){$('content').querySelector('p').textContent='请选择已经探索过的陆地。';return}
   close();setMode('hand');sim.order(x,y)
  }
 }
 
-const tools=[['hand','采集','E'],['dig','铲地','Q'],['sod','铺地','T'],['eat','进食','F'],['build','建造','B'],['bag','背包','I']]
-const buttons={hand:()=>mode==='hand'?action():setMode('hand'),dig:()=>setMode(mode==='dig'?'hand':'dig'),sod,eat:()=>sim.eat(),build,bag}
-$('dock').innerHTML=tools.map(([id,label,key])=>'<button id="'+id+'" title="'+label+' '+key+'"><kbd>'+key+'</kbd>'+pic(id)+label+'<mark hidden></mark></button>').join('')
+function visitShip(){setMode('hand');sim.visit()}
+function castLine(){
+ if(sim.fishing||sim.target?.bob)return setMode('hand')
+ setMode('hand');sim.cast()
+}
+const tools=[['hand','采集','E'],['rod','钓鱼','R'],['dig','铲地','Q'],['sod','铺地','T'],['eat','进食','F'],['build','建造','B'],['bag','背包','I']]
+const buttons={rod:castLine,hand:()=>mode==='hand'?action():setMode('hand'),dig:()=>setMode(mode==='dig'?'hand':'dig'),sod,eat:()=>sim.eat(),build,bag}
+$('dock').innerHTML=tools.map(([id,label,key])=>'<button id="'+id+'" title="'+label+' '+key+'"><kbd>'+key+'</kbd>'+pic(id)+'<span>'+label+'</span><mark hidden></mark></button>').join('')
 for(let [id] of tools)on(id,buttons[id])
+on('voyage',visitShip)
+on('quitFish',()=>setMode('hand'))
+$('pull').onpointerdown=e=>{
+ e.preventDefault();$('pull').setPointerCapture(e.pointerId);sim.reel(true)
+}
+$('pull').onpointercancel=$('pull').onpointerup=$('pull').onlostpointercapture=()=>sim.reel(false)
 $('mapBtn').innerHTML=pic('map');$('pauseBtn').innerHTML=pic('pause')
 on('mapBtn',map);on('pauseBtn',pause);on('fullBtn',fullScreen);on('clock',()=>camp.forecast())
 $('finger').src=icon('finger')
 const bars=[['hp','生命','#ef4a43'],['hunger','饱食','#f9a233'],['mind','精神','#db85ab']]
-$('vitals').innerHTML=bars.map(([k,title,col])=>'<div class="meter" title="'+title+'">'+pic(k,title)+'<div class="bar"><i id="'+k+'" style="background-color:'+col+'"></i><b id="'+k+'Num"></b></div></div>').join('')
+$('vitals').innerHTML=bars.map(([k,title,col])=>'<div class="meter" title="'+title+'" id="'+k+'" style="--col:'+col+'">'+pic(k,title)+'<b id="'+k+'Num"></b></div>').join('')
 $('stores').innerHTML=['wood','fiber','stone'].map(id=>'<span title="'+name(id)+'">'+pic(id,name(id))+'<b id="'+id+'"></b></span>').join('')
 function setMode(m){sim.stop();mode=m;dirty=true;hud()}
 function mark(id,n){
@@ -254,7 +296,7 @@ function mark(id,n){
 function helpStep(){
  guidePos=null;guideId=null
  const {w,p,inv,stats}=data
- if(data.guide===9||mode!=='hand')return ''
+ if(data.guide===9||mode!=='hand'||sim.fishing)return ''
  const active=(k,text)=>{guideId=k;return text}
  function point(types,text){
   const candidates=[]
@@ -271,23 +313,28 @@ function helpStep(){
   guidePos={x:loot.x,y:loot.y,drop:loot}
   return '点掉落物，或走近拾取'
  }
- if(!stats.eaten){
-  if(['fruit','veg','mush','meal'].some(k=>inv[k]))return active('eat','吃点东西，补充饱食')
-  return point(['berry'],'点红浆果丛，走近采摘')
+ if(data.falls.length)return '等树落地，捡起木材和树种'
+ if(!data.log.tier&&!stats.fires&&sim.timeOfDay()<103){
+  if(!(inv.wood>=4)){
+   point(treeTypes,'')
+   if(guidePos)return '点树挥斧，金光亮时再点可重击'
+   return point(['twig'],'捡枯枝，备好 4 木材')
+  }
+  if(!(inv.fiber>=2))return point(['grass','reed'],'割一丛干草，拿去修船')
+  return active('voyage','点左上角的船，回岸修钓台')
  }
- if(!stats.fires){
-  if(!(inv.wood>=2))return point(['twig','oak','maple','pine','birch'],'捡枯枝或砍树，收集 2 木材')
+ if(data.log.tier&&!data.log.landed&&sim.timeOfDay()<114&&!stats.fires)return active('rod','点钓鱼，鱼漂下沉时收线')
+ if(data.log.tier<2&&!stats.fires){
+  if(!(inv.wood>=2))return point(['twig',...treeTypes],'捡枯枝或砍树，准备 2 木材')
   if(!inv.fiber)return point(['grass','reed'],'割一丛干草')
-  if(!inv.stone)return point(['stone','rock'],'捡些碎石，准备生火')
+  if(!inv.stone)return point(['stone','rock'],'采集碎石，准备生火')
   return active('build','建造石灶，点一块空地安家')
  }
- if(!stats.digs)return active('dig','选铲地，点空地取一块地皮')
- if(!stats.laid&&sods().length)return active('sod','把地皮铺回裸土')
- data.guide=9;note('营地已点亮 · 试试造帐篷和菜圃');save();return ''
+ data.guide=9;note('营地已点亮 · 试试建菜圃和烹饪锅');save();return ''
 }
 function guide(){
  const f=$('finger')
- if(menu||sim.target||guidePos?.drop&&data.time-guidePos.drop.start<1.25||(!guidePos&&!guideId)||pref.reduced){f.hidden=true;return}
+ if(menu||sim.fishing||sim.target||guidePos?.drop&&data.time-guidePos.drop.start<1.25||(!guidePos&&!guideId)||pref.reduced){f.hidden=true;return}
  let [w,h]=size(),x,y
  if(guideId){
   let b=$(guideId).getBoundingClientRect()
@@ -296,17 +343,44 @@ function guide(){
   ;[x,y]=toCss(...view.screen(guidePos.x,guidePos.y));y-=10
   if(x<15||x>w-20||y<68||y>h-100){f.hidden=true;return}
  }
- f.hidden=false;f.style.left=x-8+'px';f.style.top=y-2+'px'
+ f.hidden=false;f.style.left=x+2+'px';f.style.top=y+(guideId==='voyage'?4:guideId?-36:2)+'px'
+}
+function handleActivity(){
+ const f=sim.fishing,key=f?.phase||''
+ if(key!==phase){
+  phase=key;dirty=true
+  game.classList.toggle('angling',!!f)
+  $('angling').hidden=!f
+  if(f){
+   $('angling').dataset.phase=phase
+   $('fishHint').textContent=phase==='cast'?'等鱼漂下沉…':phase==='bite'?'咬钩了！现在按住收线':'按住往右，松开往左，留在绿区'
+   $('pull').textContent=phase==='cast'?'等待':phase==='bite'?'咬钩！':'收线'
+  }
+ }
+ if(f){
+  $('green').style.left=(f.goal-f.zone)*100+'%';$('green').style.width=f.zone*200+'%'
+  $('needle').style.left=f.level*100+'%'
+  $('haul').firstElementChild.style.width=f.amount*100+'%'
+  $('pull').classList.toggle('held',f.held)
+ }
+ const j=sim.job,ready=j&&['axe','pick'].includes(j.tool)&&j.progress>=.43&&!j.perfect&&(!j.hit||j.count>1)
+ const a=sim.shades.length?'驱赶':ready?'重击':'采集'
+ if(a!==lastAction){
+  lastAction=a;$('hand').querySelector('span').textContent=a
+  $('hand').classList.toggle('charged',a!=='采集')
+ }
+ if(!!sim.target!==recentTarget){recentTarget=!!sim.target;dirty=true}
 }
 function hud(){
+ handleActivity()
  const {p,w,inv}=data,tm=sim.timeOfDay(),here=cell(w,p.x,p.y)
  for(let [id] of bars){
   let v=Math.ceil(p[id]);if($(id+'Num').textContent!==String(v)){
-   $(id+'Num').textContent=v;$(id).style.width=v+'%';$(id).parentElement.parentElement.classList.toggle('low',v<24)
+   $(id+'Num').textContent=v;$(id).style.setProperty('--amount',v+'%');$(id).classList.toggle('low',v<24)
   }
  }
  const env=sim.sky,k=sim.day()+' '+clock(tm)
- if(k!==stamp){stamp=k;$('day').textContent=seasonNames[env.season]+' · 第 '+sim.day()+' 天';$('hour').textContent=clock(tm)+' '+weatherNames[env.weather]}
+ if(k!==stamp){if(stamp&&k.split(' ')[0]!==stamp.split(' ')[0])dirty=true;stamp=k;$('day').textContent=seasonNames[env.season]+' · 第 '+sim.day()+' 天';$('hour').textContent=clock(tm)+' '+weatherNames[env.weather]}
  const sky=env.weather==='sun'?(sim.dark()?'night':'day'):env.weather
  const temp=p.warm>0?'御寒 '+Math.ceil(p.warm)+'s':p.cool>0?'消暑 '+Math.ceil(p.cool)+'s':p.heat<12?'失温':p.heat>88?'中暑':p.heat<33?'寒冷':p.heat>67?'炎热':''
  if($('temperature').textContent!==temp)$('temperature').textContent=temp
@@ -319,6 +393,9 @@ function hud(){
  if(!dirty)return
  dirty=false
  for(let id of ['wood','fiber','stone'])$(id).textContent=inv[id]||0
+ const offer=repairs[data.log.tier],goal=offer?offer.title:'灯船补给'
+ $('voyage').innerHTML=pic('sail')+'<span>'+goal+'</span><b>'+data.log.tier+'/3</b>'
+ $('voyage').classList.toggle('available',offer?sim.plenty(repairCost(data)):data.log.day!==sim.day())
  let sel=mode.startsWith('sod')?'sod':recipes[mode]?'build':mode
  for(let [k] of tools)$(k).classList.toggle('selected',k===sel)
  mark('sod',sods().reduce((n,k)=>n+inv[k],0));mark('eat',itemOrder.filter(k=>food[k]?.[0]).reduce((n,k)=>n+(inv[k]||0),0))
@@ -331,33 +408,41 @@ function hud(){
 }
 function showTooltip(){
  const a=view.focus,tip=$('tip')
- if(menu||sim.target||!a||!a.t||mode!=='hand'){if(tip.textContent)tip.textContent='';return}
- const title=a.drop?'拾取 '+name(a.t):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):(treeTypes.includes(a.t)?'砍伐 ':a.t==='rock'?'开采 ':['fire','tent','bed','lamp','pot'].includes(a.t)?'查看 ':'')+name(a.t)
+ if(menu||sim.fishing||sim.target||!a||!a.t||mode!=='hand'){if(tip.textContent)tip.textContent='';return}
+ const title=a.rabbit?a.rabbit.friend?'松露 · 帮忙拾取':data.inv.fruit?'投喂浆果':data.inv.veg?'投喂胡萝卜':'野兔 · 喜欢浆果和胡萝卜':a.t==='sail'?'查看灯船':a.drop?'拾取 '+name(a.t):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):(treeTypes.includes(a.t)?'砍伐 ':a.t==='rock'?'开采 ':['fire','tent','bed','lamp','pot'].includes(a.t)?'查看 ':'')+name(a.t)
  if(tip.textContent!==title)tip.textContent=title
  let [x,y]=toCss(...view.screen(a.x,a.y))
  tip.style.left=clamp(x+16,6,size()[0]-tip.offsetWidth-6)+'px';tip.style.top=clamp(y-44,6,size()[1]-45)+'px'
 }
 function action(){
+ if(sim.shades.length){if(!sim.repelNight())note(sim.repel?'稍作喘息':'等夜魇靠近再驱赶');return}
+ if(mode==='hand'&&sim.accent())return
  const drop=data.loot.find(d=>Math.hypot(d.x-data.p.x,d.y-data.p.y)<3.25)
  if(drop){if(mode!=='hand')setMode('hand');return sim.collect(drop)}
  if(guidePos&&!guidePos.drop&&mode==='hand'&&!$('finger').hidden&&Math.hypot(guidePos.x-data.p.x,guidePos.y-data.p.y)<3.25)return sim.order(guidePos.x,guidePos.y)
  const o=sim.nearby()
  if(o){setMode('hand');sim.order(o.x,o.y)}else note('走近树木、石块或植物')
 }
-game.addEventListener('pointerdown',e=>{unlocked=true;if(!menu&&e.target!==$('pauseBtn'))data.started=true},true)
+game.addEventListener('pointerdown',e=>{unlocked=true;if(!menu&&!e.target.closest('#pauseBtn,#fullBtn,#clock,#mapBtn'))engaged=data.started=true},true)
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT'].includes(e.target.tagName)&&menu)return
  let k=e.key.toLowerCase()
+ if(!menu&&(k===' '||k==='e'))e.preventDefault()
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
  if(menu){if(k==='escape'||k==='m'&&menu==='map'||k==='b'&&menu==='build'||k==='i'&&menu==='bag')close();return}
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
- if(k==='escape')return mode!=='hand'||sim.target?setMode('hand'):pause()
- unlocked=true;data.started=true
+ if(k==='escape')return mode!=='hand'||sim.target||sim.fishing?setMode('hand'):pause()
+ unlocked=true;engaged=data.started=true
+ if(sim.fishing){
+  if(k===' '||k==='e')sim.reel(true)
+  else if(k==='r')setMode('hand')
+  return
+ }
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){pressed.add(k);return}
- const f=({' ':action,e:action,q:buttons.dig,t:sod,f:buttons.eat,b:build,i:bag,m:map})[k]
+ const f=({' ':action,e:action,r:castLine,q:buttons.dig,t:sod,f:buttons.eat,b:build,i:bag,m:map})[k]
  if(f)f()
 })
-window.addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()))
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();pressed.delete(k);if(k===' '||k==='e')sim.reel(false)})
 function direction(){
  if(joy)return joy
  const has=(k,u)=>+(pressed.has(k)||pressed.has(u)),x=has('d','arrowright')-has('a','arrowleft'),y=has('s','arrowdown')-has('w','arrowup')
@@ -377,7 +462,10 @@ const touch=gestures({
  },
  tap(e){
   if(menu)return
+  if(sim.fishing)return
   const a=tappedObject(e)
+  if(a.t==='sail'&&mode==='hand')return visitShip()
+  if(a.rabbit&&mode==='hand')return sim.feed(a.rabbit)
   if(a.drop)sim.collect(a.drop)
   else sim.order(a.x,a.y,mode)
  }
@@ -417,7 +505,8 @@ canvas.addEventListener('contextrestored',()=>{view.reset();resize()})
 function frame(now){
  const seconds=(now-last)/1000;last=now
  if(!document.hidden&&!menu){
-  const dt=advance(sim,seconds,direction(),()=>!!menu)
+  if(sim.target||sim.job||sim.fishing)engaged=true
+  const dt=engaged?advance(sim,seconds,direction(),()=>!!menu):clamp(seconds,0,.05)
   view.frame(dt,mode,pref.reduced)
   hud();guide();showTooltip()
   if(notes>0&&(notes-=dt)<=0)$('message').textContent=''

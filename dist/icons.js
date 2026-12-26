@@ -2,6 +2,7 @@ import {surface,paint,border,dark,tan as T,slate as R,greens as G,bark as B} fro
 import {sprite,vegetable} from './objects.js'
 import {crops,dishes,treeSeeds} from './seasons.js'
 import {mapColors} from './world.js'
+import {fishIcon} from './harbor.js'
 const cache={}
 export function icon(id){
  if(cache[id])return cache[id]
@@ -28,6 +29,18 @@ export function icon(id){
   for(let i=0;i<8;i++)line(11+7*Math.cos(i*.785),11+7*Math.sin(i*.785),11+9*Math.cos(i*.785),11+9*Math.sin(i*.785),'#ffcf45',2)
   ellipse(11,11,5,5,'#e88823');ellipse(11,10,5,4,'#ffe46c');line(8,10,10,8,'#fff9bd',2);break
  case 'night':ellipse(11,11,8,9,'#ffc86c');ellipse(10,10,7,8,'#fff0a7');c.globalCompositeOperation='destination-out';ellipse(15,7,7,7,dark);c.globalCompositeOperation='source-over';box(17,4,2,6,cream);box(15,6,6,2,cream);break
+ case 'perch':case 'carp':case 'moonfish':case 'fish':fishIcon(paint(c),11,12,id);break
+ case 'sail':
+  box(10,2,2,16,'#ffaf51');box(12,2,6,2,'#ffe88f')
+  poly([9,5,9,15,1,15],'#fff7cc')
+  poly([13,5,21,14,13,15],'#ec4e32');line(13,10,17,14,'#ff9945',2)
+  poly([1,16,22,16,18,20,5,20],'#b3452e');box(1,16,22,2,'#ffbf5f')
+  box(3,21,13,1,'#89e6cf');box(18,21,3,1,'#9ceaff');break
+ case 'rod':
+  line(2,21,10,9,'#d86b35',3);line(6,16,11,8,'#ffbd66',2)
+  line(11,8,17,3,'#ffdd82',2);line(17,3,21,3,'#e9973b',2)
+  line(20,4,19,15,cream);box(17,14,5,4,'#fff3be');box(17,16,5,3,'#f5463d');box(19,19,1,2,cream)
+  ellipse(9,17,3,3,dark);ellipse(9,17,2,2,'#67ccbe');dot(8,16,cream);break
  case 'hand':
   line(4,18,14,3,B[1],3);line(4,18,14,3,'#ffc567',2)
   poly([9,5,12,2,19,7,21,10,17,15,12,11,13,8],R[2],dark)
@@ -81,7 +94,7 @@ export function icon(id){
    ellipse(12,12,4,4,B[2]);ellipse(12,12,3,3,col);box(10,11,2,1,cream);line(12,9,15,7,G[3],2);break
   }
   if(dishes[id]){
-   const j=Object.keys(dishes).indexOf(id),color=['#bd2845','#ff9144','#f7c677','#89ba32','#ff9e18','#ffc144','#e94e2a','#ffedbe','#e65879','#c26635'][j]
+   const j=Object.keys(dishes).indexOf(id),color=['#bd2845','#ff9144','#f7c677','#89ba32','#ff9e18','#ffc144','#e94e2a','#ffedbe','#e65879','#ffc26b','#ea4734','#ac8adf','#c26635'][j]
    if(dishes[id].cool||id==='preserve'){
     box(6,7,12,14,'#c9e8df');box(7,9,10,11,color);box(4,5,16,3,T[3]);box(8,11,1,6,cream)
     box(11,12,4,4,T[6]);line(12,6,18,2,G[4],2)

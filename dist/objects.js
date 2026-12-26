@@ -1,6 +1,7 @@
 import {surface,paint,border,bark as B,dark,greens as G,pine as P,sage as S,ochre as O,slate as R,tan as T} from './pixels.js'
 import {random,treeTypes,iso} from './world.js'
 
+import {woodland} from './forest.js'
 const cache=new Map()
 function leaves(d,r,x,y,w,h,p,l=0){
  const {box,ellipse,dot}=d
@@ -24,55 +25,6 @@ function leaves(d,r,x,y,w,h,p,l=0){
   box(a-1,b,2+r()*2,1,p[n]);box(a,b-1,1+r(),1,p[n])
   if(r()<.3){dot(a+2,b-2,p[n]);dot(a-1,b+1,p[n-1])}
  }
-}
-function trunk(d,h,a,birch){
- const {box,poly,line,dot}=d,p=birch?['#463642','#705452','#ad8d79','#dec8a0','#fff3c4','#fffae3']:B
- poly([-a,-h,a-1,-h,a,-6,a+4,0,a+1,-1,0,1,-a,0,-a-4,1,-a,-6],p[2],p[0])
- poly([-a+1,-h,-1,-h,-2,-6,-a-2,0,-a,-8],p[4])
- line(-a+2,-9,-2,-3,p[3]);line(0,-h,0,-6,p[1]);line(1,-8,a+2,-1,p[1])
- line(-2,-5,-4,0,p[5]);box(-1,-6,1,5,p[3]);line(1,-4,2,0,p[1])
- for(let s of [-1,1]){
-  line(0,-13,s*8,-21,p[1],2);line(0,-15,s*8,-22,p[3]);line(s*8,-21,s*11,-28,p[2],2)
- }
- if(birch)for(let j=3;j<h;j+=4)box(-2+j%3,-j,j%2+2,1,p[1])
- else{line(-2,-11,-2,-7,p[2]);dot(-2,-12,p[5]);box(2,-11,1,3,p[3])}
-}
-const gold=['#633338','#98452c','#b96522','#d88a25','#edaa2d','#ffcf54','#fff390']
-const frost=['#25364b','#425975','#53758e','#809ab2','#b1cbd4','#dbeded','#fff9ec']
-const snowyPine=['#162f42','#244659','#346170','#568691','#8eb6c2','#c8e7e9','#fffdf8']
-function broadleaf(d,r,type,v,season){
- const birch=type==='birch',p=season===3?frost:season===2?type==='maple'?O:gold:type==='maple'?O:birch?S:season===1?P:G,h=(birch?42:38)+v*3
- trunk(d,h,birch?2:4,birch)
- const crown=birch?[[0,-4,10,10],[8,11,8,8],[-7,12,7,7],[1,9,8,8],[-5,2,7,8],[4,-4,8,9],[-2,-12,7,8]]:
- [[-12,11,10,9],[12,11,10,9],[1,8,12,10],[-9,5,13,11],[15,2,10,10],[8,-6,13,11],[-6,-9,12,10],[-16,1,9,8],[3,4,11,9],[-4,-5,10,9]]
- for(let i=0;i<crown.length;i++){
-  let [x,y,w,a]=crown[i]
-  leaves(d,r,x+(r()-.5)*4,y-h+(r()-.5)*5,w+r()*1.2,a,p,i>crown.length-4?1:0)
- }
- if(!birch)for(let i=0;i<34;i++){
-  const x=r()*46-23,y=r()*32-17-h
-  if(x*x/640+(y+h)**2/380>1)continue
-  d.box(x,y,2,1,p[6]);d.dot(x-1,y+1,p[5])
- }
-}
-function conifer(d,r,v,P){
- const {line,poly,box}=d,h=62+v*6
- trunk(d,27,3,false)
- for(let level=0;level<6;level++){
-  let w=20-level*2.7,y=-13-level*(h-25)/5
-  poly([0,y-22+level,-w*.58,y-11,-w*.68,y-7,-w,y-3,-w*.65,y-4,-w*.84,y,-w*.31,y-3,-w*.34,y,-1,y+2,4,y-1,w*.6,y+1,w*.53,y-4,w,y-2,w*.64,y-8,w*.77,y-8],P[1],P[0])
-  for(let i=0;i<10;i++){
-   let u=i/9*2-1,x=u*w*.92,b=y-3-Math.abs(u)*2+r()*3
-   let l=1+(u<.4?1:0)+(level>=4?1:0)
-   poly([u*w*.46,y-15,x-w*.2,b-2,x,b,x+w*.13,b-4],P[l])
-   for(let t=0;t<6;t++){
-    let v=r()*.84,q=x*(1-v*.6),j=b-v*13
-    line(q,j,q+u*3-1,j+2,P[Math.min(6,l+(r()<.5?0:1)+(u<0?1:0))],r()<.35?2:1)
-   }
-  }
-  line(-1,y-18,-w*.63,y-8,P[level>2?5:4]);box(-w*.5,y-7,3,1,P[4])
- }
- line(0,-h+10,0,-h,P[4]);box(-1,-h+3,1,4,P[6])
 }
 function stone(d,r,x,y,w,h){
  const {poly,line,box,dot}=d
@@ -172,8 +124,7 @@ export function vegetable(d,x,y,id,stage,t){
 function draw(d,r,t,v,season){
  const {box,dot,line,ellipse,poly}=d
  switch(t){
- case 'oak':case 'birch':case 'maple':broadleaf(d,r,t,v,season);break
- case 'pine':conifer(d,r,v,season===3?snowyPine:P);break
+ case 'oak':case 'birch':case 'maple':case 'pine':woodland(d,r,t,v,season);break
  case 'pot':pot(d,v);break
  case 'sapling':
   line(0,0,0,-7-v*4,B[2],2);line(0,0,0,-7-v*4,B[4])
@@ -188,7 +139,14 @@ function draw(d,r,t,v,season){
   ellipse(3,-8,2,1,t==='wing'?O[4]:G[4]);box(1,-9,3,1,T[6]);box(-2,-4,2,1,T[6])
   if(t==='cone')for(let j=0;j<3;j++)box(j%2-2,-5+j*2,4,1,B[2])
   break
- case 'rock':stone(d,r,1,-1,11+v,13+v*2);stone(d,r,-8,1,5,6);stone(d,r,9,1,4,4);break
+ case 'rock':
+  stone(d,r,1,-1,12+v,14+v*2);stone(d,r,-8,1,6,7);stone(d,r,10,1,5,5)
+  for(let i=0;i<4;i++){
+   let u=i*3-5,y=-9-i%2*3
+   line(u,y,u+2,y-2,'#6d4a47',2);line(u,y,u+2,y-2,'#ffb437');box(u,y-1,2,1,'#fff59a')
+  }
+  for(let i=0;i<10;i++)box(r()*22-12,1+r()*2,1+r()*3,1,i%2?R[2]:R[4])
+  break
  case 'stone':stone(d,r,-2,0,5,5);stone(d,r,4,1,2,3);break
  case 'twig':
   for(let j=-1;j<2;j++){let a=2*j;line(-8+a,0,5+a,-6,B[1],3);line(-8+a,0,5+a,-6,B[4]);box(-8+a,1,2,2,T[4])}
@@ -233,10 +191,10 @@ function draw(d,r,t,v,season){
 }
 export function sprite(t,v=0,season=0){
  const id=t+v+':'+season+':'+iso;if(cache.has(id))return cache.get(id)
- const big=treeTypes.includes(t),w=big?72:60,h=big?98:62
+ const big=treeTypes.includes(t),w=big?92:60,h=big?114:62
  const c=surface(w,h),cx=w/2,cy=h-13
  draw(paint(c,cx,cy),random(100*t.charCodeAt(0)+v),t,v,season)
- border(c,big?'#1b3532':['flower','grass','reed','berry','bush'].includes(t)?'#30462f':dark)
+ border(c,big?'#192937':['flower','grass','reed','berry','bush'].includes(t)?'#30462f':dark)
  const data=c.getImageData(0,0,w,h).data
  const o={img:c.canvas,cx,cy,opaque:(x,y)=>x>=-cx&&x<cx&&y>=-cy&&y<h-cy&&data[((Math.floor(y)+cy)*w+Math.floor(x)+cx)*4+3]>0}
  cache.set(id,o);return o

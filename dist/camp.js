@@ -7,7 +7,7 @@ const stats=id=>food[id].map((n,i)=>n?['饱食','生命','精神'][i]+(n>0?'+':'
 const benefit=k=>stats(k)+(dishes[k]?.warm?'　御寒 '+dishes[k].warm+' 秒':dishes[k]?.cool?'　消暑 '+dishes[k].cool+' 秒':'')
 const counts=arr=>arr.reduce((sum,k)=>{sum[k]=(sum[k]||0)+1;return sum},{})
 const portions=cost=>Object.entries(cost).flatMap(([k,n])=>Array(n).fill(k))
-export function campUI({dialog,close,choice,button,cost,on,build,setMode,bag,sim}){
+export function campUI({dialog,close,choice,button,cost,on,build,setMode,bag,sim,view}){
  const {inv,p}=sim.data
  function fields(o){
   if(o.crop){
@@ -48,7 +48,7 @@ export function campUI({dialog,close,choice,button,cost,on,build,setMode,bag,sim
    Array.from({length:4},(_,i)=>'<button class="slot" aria-label="'+(slots[i]?'取回'+name(slots[i]):'空格')+'" data-slot="'+i+'" '+(!slots[i]?'disabled':'')+'>'+(slots[i]?pic(slots[i]):'＋')+'</button>').join('')+'</div>'+
    '<p>'+(out?name(out)+'　'+benefit(out):'放入四份食材，点锅里的食材可取回。')+'</p>'+
    '<div class="row cookActions">'+button('翻菜谱','book')+button(out?(inv.wood?'生火 · 木材 ×1':'缺少木材'):'还差 '+(4-slots.length)+' 份','brew',!!out&&!!inv.wood)+'</div>'+
-   (available.length?'<div class="pantry">'+available.map(k=>'<button data-add="'+k+'" '+(!free(k)||out?'disabled':'')+'>'+pic(k)+'<span>'+name(k)+' ×'+free(k)+'</span></button>').join('')+'</div>':'<p>先摘一些浆果、蘑菇或蔬菜。</p>')+
+   (available.length?'<div class="pantry">'+available.map(k=>'<button data-add="'+k+'" '+(!free(k)||out?'disabled':'')+'>'+pic(k)+'<span>'+name(k)+' ×'+free(k)+'</span></button>').join('')+'</div>':'<p>去湖边钓鱼，或采些浆果、蘑菇和蔬菜。</p>')+
    '<div class="row">'+button('收回烹饪锅','recover')+'</div>'
   dialog('烹饪锅',html,'pot')
   for(const b of $('content').querySelectorAll('[data-add]'))b.onclick=()=>kitchen(o,[...slots,b.dataset.add])
@@ -61,7 +61,7 @@ export function campUI({dialog,close,choice,button,cost,on,build,setMode,bag,sim
   const can=k=>sim.plenty(dishes[k].cost)
   items.sort((a,b)=>Number(can(b))-Number(can(a)))
   let html=items.map(k=>choice(k,name(k)+' · '+dishes[k].time+' 秒',benefit(k),cost(dishes[k].cost),!can(k))).join('')
-  dialog('菜谱','<div class="row">'+button(o?'回到锅边':'返回背包','back')+'</div><p>'+(o?'点备齐的菜谱，一次放入四份。':'建好烹饪锅，再放入四份食材和一块木材。')+'其他组合可煮成炖杂蔬。</p><div class="choices">'+html+'</div>','book')
+  dialog('菜谱','<div class="row">'+button(o?'回到锅边':'返回背包','back')+'</div><p>'+(o?'点备齐的菜谱，一次放入四份。':'在烹饪锅放入四份食材，再用一块木材生火。')+'其他组合可煮成炖杂蔬。</p><div class="choices">'+html+'</div>','book')
   on('back',()=>o?kitchen(o,slots):bag())
   for(let b of $('content').querySelectorAll('[data-item]'))b.onclick=()=>{
    let id=b.dataset.item,c=dishes[id].cost
@@ -79,12 +79,16 @@ export function campUI({dialog,close,choice,button,cost,on,build,setMode,bag,sim
  }
  function inventory(list){
   let html='<div class="row">'+button('翻菜谱','book')+button('建造','make')+'</div><p>水壶　'+p.water+'/3　·　点岸边的水补满</p>'
+  const buddy=view.nearbyRabbit(),snack=inv.fruit?'浆果':inv.veg?'胡萝卜':''
+  if(snack&&buddy&&!sim.data.log.pet)html+=button('喂附近的野兔 · '+snack+' × 1','feed')
+  if(sim.data.log.pet)html+='<p>松露同行中　帮你拾取材料，清晨回窝</p>'
   for(let k of list){
    let desc=k.startsWith('sod')?'铺回裸土':treeSeeds[k]?'点空地种下'+name(treeSeeds[k]):seedNames[k]?'在空菜圃上选种':food[k]?'食用　'+benefit(k):({wood:'建造、烹饪或添柴',fiber:'生火、搭帐篷或建菜圃',stone:'建石灶、烹饪锅或萤灯'})[k]
    html+=choice(k,name(k)+' × '+inv[k],desc)
   }
   dialog('背包','<div class="choices">'+html+'</div>','bag')
   on('book',()=>book(null));on('make',build)
+  if($('feed'))on('feed',()=>{close();setMode('hand');sim.feed(buddy)})
   for(let el of $('content').querySelectorAll('[data-item]'))el.onclick=()=>{
    const k=el.dataset.item
    close()

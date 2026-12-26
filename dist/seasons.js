@@ -30,7 +30,7 @@ export const treeSeeds={acorn:'oak',cone:'pine',wing:'maple',catkin:'birch'}
 export const foundSeeds={grass:'carrotSeed',berry:'tomatoSeed',reed:'cornSeed',flower:'pumpkinSeed',mush:'turnipSeed'}
 export const seedNames={acorn:'橡实',cone:'杉果',wing:'枫翅果',catkin:'桦树种'}
 for(const c of Object.values(crops))seedNames[c.seed]=c.name+'种子'
-export const ingredients=['fruit','mush','herb',...Object.keys(crops)]
+export const ingredients=['perch','carp','moonfish','fruit','mush','herb',...Object.keys(crops)]
 // A pot takes exactly four ingredients. Matching is independent of slot order.
 export const dishes={
  preserve:{name:'野莓果酱',cost:{fruit:4},effect:[56,5,18],time:7},
@@ -42,6 +42,9 @@ export const dishes={
  borscht:{name:'红烩双根',cost:{tomato:2,veg:1,turnip:1},effect:[58,30,18],time:8,warm:90},
  snowSoup:{name:'雪地暖锅',cost:{turnip:2,mush:1,pumpkin:1},effect:[72,35,15],time:12,warm:160},
  compote:{name:'冰露果饮',cost:{turnip:1,fruit:2,tomato:1},effect:[49,10,22],time:6,cool:135},
+ fishPot:{name:'湖岸鱼汤',cost:{perch:1,veg:1,mush:2},effect:[79,32,18],time:9,warm:140},
+ fishRoast:{name:'酸甜烤鲤',cost:{carp:1,fruit:2,herb:1},effect:[70,26,28],time:7},
+ moonStew:{name:'月光清露',cost:{moonfish:1,herb:2,fruit:1},effect:[62,25,52],time:6,cool:180},
  mash:{name:'炖杂蔬',effect:[40,7,4],time:7}
 }
 export function matchDish(slots){

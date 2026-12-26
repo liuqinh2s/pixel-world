@@ -1,9 +1,9 @@
 import {hash,noise,cell,project,clamp,treeTypes,iso,TILE} from './world.js'
 import {paint,surface} from './pixels.js'
 const spring=[
- '215681 216992 2384a5 31a4b9 43c1c6 6ddacc baf1ce',
- '649b4b 7bb34a 8abc4b 99c64e abd050 bbd85d d8e570',
- '32634b 3d7851 498756 529653 65a856 83b653 b0d565',
+ '17466e 155787 167c9c 159cb0 28c3bf 67dfc4 c2ffd5',
+ '46864c 62a34c 79b74c 95c74f aed359 c7df67 e5ed87',
+ '204f49 256556 357d59 459357 62a955 87bf59 9ddd76',
  'b06332 bf7835 d48b37 df9e40 eab144 f4c655 f5da74',
  '356f60 428970 57a073 64b279 78bf79 9acd76 bad578',
  '656579 787888 898799 9895a0 aaa6a4 bcb8ac d5cfb4',
@@ -151,9 +151,9 @@ function paintShadow(g,x,y,t){
  const size=big?9:({tent:18,pot:13,fire:12,bed:14,ripe:14,rock:12,berry:10,reed:8,hero:8,bush:10,grass:7,twig:7})[t]||5
  c.globalAlpha=.29
  if(big){
-  const h=t==='pine'?21:17
+  const h=t==='pine'?23:20
   g.line(x-1,y-2,x+h,y+6,'#082f36',4)
-  ellipse(x+h,y+6,t==='birch'?10:17,7,'#103934')
+  ellipse(x+h,y+6,t==='birch'?13:22,10,'#103934')
   ellipse(x+h+8,y+9,9,4,'#103934');ellipse(x+h+4,y+2,10,4,'#103934')
  }
  ellipse(x+2,y+1,size+1,Math.max(2,Math.round(size*.37)),'#14303c')

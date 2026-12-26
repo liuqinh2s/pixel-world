@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#283633">
-<title>荒野拾光 · Pixel World</title>
+<meta name="theme-color" content="#182d37">
+<title>荒野拾光 · 灯船湖畔</title>
 <link rel="stylesheet" href="./game.css">
 </head>
 <body>
@@ -11,8 +11,9 @@
  <canvas id="world" aria-label="像素荒野。点击地面移动，点击树木、石块和植物采集。"></canvas>
  <header id="top">
   <div class="left">
-   <div id="vitals" class="frame"></div>
+   <div id="vitals"></div>
    <div id="stores" class="strip"></div>
+   <button id="voyage" title="回到灯船"></button>
   </div>
   <div class="right">
    <button id="clock" class="frame" aria-label="节气和天气"><img class="icon" id="sky" alt=""><div><b id="day"></b><span id="hour"></span></div></button>
@@ -25,6 +26,14 @@
  <div id="tip" class="strip"></div>
  <div id="stick"><div></div></div>
  <div id="foot">
+  <div id="angling" class="frame" hidden>
+   <button id="quitFish">收竿</button>
+   <div id="dial"><span id="fishHint"></span>
+    <div id="track"><i id="green"></i><b id="needle"></b></div>
+    <div id="haul"><i></i></div>
+   </div>
+   <button id="pull" class="primary">收线</button>
+  </div>
   <div id="guide" class="strip"></div>
   <div id="active" class="strip"></div>
   <nav id="dock"></nav>
