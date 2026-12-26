@@ -31,6 +31,17 @@ export function pickSprite(items,u,v){
  }
  return front.obj
 }
+// Probe the live sprite silhouette. A nearby drop behind a transparent gap
+// leaves the tree untouched. Use the actual bounce height, not the final tile.
+export function coversHarvest(it,points){
+ const {x,y,art,shift,split}=it
+ for(const p of points){
+  if(y<p.base||Math.abs(x-p.x)>38||y-p.y>90)continue
+  const dy=p.y-y,dx=p.x-x-(dy<split?shift:0)
+  if(art.opaque(dx,dy)||art.opaque(dx-3,dy)||art.opaque(dx+3,dy))return true
+ }
+ return false
+}
 export function createView(canvas,sim){
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],animals=[],pointer,mode='hand',reduce=false
@@ -95,9 +106,13 @@ export function createView(canvas,sim){
     let art=sprite(treeSeeds[mode]?'sapling':mode);c.globalAlpha=.6;c.drawImage(art.img,x-art.cx,y-art.cy);c.globalAlpha=1
    }
   }
+  const visibleHarvest=[]
   for(const f of sim.data.falls){
    const [x,y]=screen(f.x,f.y)
    const angle=fallPose(f,sim.data.time),u=Math.sin(angle)*40
+   if(Math.hypot(p.x-f.x,p.y-f.y)<4.5){
+    for(const h of [9,24,42])visibleHarvest.push({x:x+Math.sin(angle)*h,y:y-5-Math.cos(angle)*h,base:y+.1})
+   }
    g.line(x,y,x+u,y+4,'#12223955',3)
    g.ellipse(x+u,y+4,17,6,'#0c312e4c')
    objects.push({x,y:y+.1,f,v:hash(f.x,f.y,w.seed)*3|0})
@@ -108,6 +123,13 @@ export function createView(canvas,sim){
    if(x<-16||y<-16||x>W+16||y>H+40)continue
    g.ellipse(x,y+1,5,2,'#14253966')
    objects.push({x,y,d,age,height:Math.round(height)})
+   if(Math.hypot(p.x-d.x,p.y-d.y)<4.5){
+    visibleHarvest.push({x,y:y-height-4,base:y})
+    if(age<1.4){
+     const [a,b]=screen(d.x,d.y)
+     visibleHarvest.push({x:a,y:b-4,base:b})
+    }
+   }
   }
   const [px,py]=screen(p.x,p.y)
   shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})
@@ -155,11 +177,13 @@ export function createView(canvas,sim){
    const sway=moving?Math.round(gust*(sky.wind&&!reduce?1.7:.66)):0
    const elapsed=fx.since(k),dx=elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
    it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(big||o.t==='tent'?25:10)&&(big||o.t==='tent'||y-py<14)
-   if(it.fade)c.globalAlpha=.36
-   const img=art.img,ax=x-art.cx,ay=y-art.cy
-   if(o===focus&&!it.fade&&mode==='hand')c.filter='brightness(1.28) saturate(1.1)'
    it.split=big?-15:-4
    it.shift=sway+dx
+   const covers=(big||o.t==='tent')&&visibleHarvest.length&&coversHarvest(it,visibleHarvest)
+   if(covers)it.fade=true
+   if(it.fade)c.globalAlpha=covers?.24:.36
+   const img=art.img,ax=x-art.cx,ay=y-art.cy
+   if(o===focus&&!it.fade&&mode==='hand')c.filter='brightness(1.28) saturate(1.1)'
    if(it.shift){
     const h=art.cy+it.split
     c.drawImage(img,0,0,img.width,h,ax+it.shift,ay,img.width,h)

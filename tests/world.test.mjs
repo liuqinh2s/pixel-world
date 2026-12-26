@@ -119,3 +119,15 @@ test('a partly visible flower can be tapped beside swaying leaves without pickin
  oak.y=32;oak.art.opaque=()=>true
  assert.equal(pickSprite(items,4,1),oak.obj)
 })
+
+test('foreground foliage reveals nearby airborne and landed loot only at opaque pixels',async()=>{
+ const {coversHarvest}=await import('../dist/view.js')
+ const tree={x:56,y:80,shift:2,split:-15,art:{opaque:(x,y)=>Math.abs(x)<13&&y< -14&&y>=-45}}
+ const loot={x:58,y:48,base:52}
+ assert.equal(coversHarvest(tree,[loot]),true)
+ assert.equal(coversHarvest(tree,[{...loot,base:86}]),false)
+ assert.equal(coversHarvest(tree,[{...loot,x:38}]),false)
+ assert.equal(coversHarvest(tree,[{...loot,y:32}]),false)
+ assert.equal(coversHarvest(tree,[{x:42,y:40,base:65},{x:59,y:44,base:60}]),true)
+ assert.equal(coversHarvest(tree,[]),false)
+})
