@@ -11,7 +11,7 @@ function mix(a,b,t){return rgb(I((a&255)*(1-t)+(b&255)*t),I((a>>8&255)*(1-t)+(b>
 const ramp=s=>s.split(' ').map(hex)
 const col=new Map()
 function c(s){if(typeof s==="number")return s;if(!col.has(s))col.set(s,hex(s));return col.get(s)}
-let a=new Uint32Array(N),depth=new Uint8Array(N),z=0,dx=0,dy=0,clock,rain,night,sun,wind,lights=[]
+let a=new Uint32Array(N),depth=new Uint8Array(N),z=0,dx=0,dy=0,clock,rain,night,sun,lights=[]
 function p(x,y,color){x=I(x+dx);y=I(y+dy);if(x>=0&&x<W&&y>=0&&y<H){let i=y*W+x;a[i]=c(color);depth[i]=z}}
 function b(x,y,w,h,color){x=I(x+dx);y=I(y+dy)
  let x1=max(x,0),x2=min(x+I(w),W),lo=max(y,0),hi=min(y+I(h),H)
@@ -79,13 +79,12 @@ function sky(){
    b(-76*s,3,40*s,1,lit);b(28*s,3,48*s,1,lit)
   })
  }
- let off=I(4*S(clock*.15))
- cloud(30+off,79,.84,true);cloud(100+off,74,.93);cloud(225+off,76,1.14);cloud(352+off,82,.59)
+ cloud(30,79,.84,true);cloud(100,74,.93);cloud(225,76,1.14);cloud(352,82,.59)
  seed=675
  for(let i=0;i<14;i++){let x=ri(-10,387),y=ri(14,61);if(y<39&&i%2)continue
-  b(x+off,y,ri(5,23),1,'f7ffff');b(x+off+5,y-1,ri(2,6),1,'e8feff')}
- for(let i=0;i<160;i++)if(S(i*.2)+S(i*.91)>.03)b(21+i+off,10+i*.142,ri(1,4),1,'ebffff')
- for(let i=0;i<193;i++)if(S(i*.13)>.05||i<91)b(-4+i+off,47-i*.085,ri(2,5),1,'fbffff')
+  b(x,y,ri(5,23),1,'f7ffff');b(x+5,y-1,ri(2,6),1,'e8feff')}
+ for(let i=0;i<160;i++)if(S(i*.2)+S(i*.91)>.03)b(21+i,10+i*.142,ri(1,4),1,'ebffff')
+ for(let i=0;i<193;i++)if(S(i*.13)>.05||i<91)b(-4+i,47-i*.085,ri(2,5),1,'fbffff')
 }
 function mountains(){
  z=2
@@ -141,9 +140,8 @@ function bay(){
 
 
 function tussle(k,x,y,h,n,sw,lean=.18,w=1){
- const wx=wind*(.65+.25*S(x*.16-clock*2+y)+.22*C(clock*3-x*.12))
  for(let i=0;i<n;i++){
-  let X=x+ri(-sw,sw),Y=y+ri(-1,1),H=h*(.33+.77*r()),u=lean+(r()-.5)*.95+wx
+  let X=x+ri(-sw,sw),Y=y+ri(-1,1),H=h*(.33+.77*r()),u=lean+(r()-.5)*.95
   let ex=I(X+u*H),ey=I(Y-H)
   line(X,Y,ex,ey,k,w)
   if(w>=2)b(ex,ey-1,w-1,2,k)
@@ -153,7 +151,7 @@ function seeds(x,y,w,n,cc,bend=0){
  for(let i=0;i<n;i++){
   let t=(r()+r()-1),x0=I(x+t*w),y0=y+ri(-2,3)+t*bend
   let h=ri(2,6)
-  let x1=x0+I((wind+.14)*h)
+  let x1=x0+I(.14*h)
   if(i%3===1)line(x0,y0,x1,y0-h+1,cc[0])
   b(x1,y0-h,ri(1,2),ri(1,2),one(...cc.slice(1)))
  }
@@ -215,8 +213,7 @@ function fork(x,y,x1,y1,x2,y2,w,shade,lit){
 }
 function leaves(x,y,w,h,style,side=1){
  const k=style,d=x=>I(x)
- // facets follow the windward side
- let u=x+I(.6*wind)
+ const u=x
  poly(k[1],u-w,y+1,u-w+1,y-h*.29,u-w*.49,y-h*.78,u-w*.14,y-h,u+.28*w,y-.98*h,u+w*.86,y-h*.46,u+w,y-.14*h,u+.98*w,y+h*.49,u+w*.49,y+h*.81,u-.07*w,y+h*.97,u-w*.83,y+h*.68)
  poly(k[0],u-w,y+h*.16,u-w*.41,y+h*.18,u-.16*w,y+h*.45,u+w*.28,y+h*.28,u+w*.88,y+h*.04,u+w*.87,y+.51*h,u+.5*w,y+.87*h,u-.07*w,y+h,u-.77*w,y+.71*h)
  poly(k[2],u-w+1,y-h*.29,u-w*.5,y-h*.84,u-w*.12,y-h,u+.28*w,y-.97*h,u+.45*w,y-.58*h,u+w*.05,y-.25*h,u-.31*w,y-.33*h,u-.59*w,y+h*.07,u-w*.94,y+h*.02)
@@ -224,7 +221,6 @@ function leaves(x,y,w,h,style,side=1){
  let n=I(w*2.3)
  for(let j=0;j<n;j++){
   let t=r()*T,rr=.75+.21*r(),vx=C(t)*rr,vy=S(t)*rr,X=u+vx*w,Y=y+vy*h
-  if(j%6===0)X+=I(wind*1.65)
   let shade=vy+vx*.44
   let color=k[shade<-.78?3:shade<-.2?2:shade<.39?1:0]
   b(X,Y,ri(1,3),ri(2,3),color)
@@ -235,7 +231,7 @@ const walnut=ramp('512b27 694332 885836 a9713c'), sage=ramp('453538 665036 7e693
 function tree(x,y,s,kind=walnut,sid=15,narrow=false){
  seed=7381+sid
  let hh=I(s*83),wd=narrow?.68:1
- function xx(v){return x+I(v*s*wd)+I(wind*2)}
+ function xx(v){return x+I(v*s*wd)}
  function yy(v){return y-I(s*v)}
  fork(x,y,x-4*s,yy(36),xx(-3),yy(66),max(2,I(5*s)),'60362b','b36536')
  fork(x-3*s,yy(31),xx(-14),yy(49),xx(-23),yy(57),max(1,I(4*s)),'5e3229','935239')
@@ -400,8 +396,6 @@ function house(x,y){
 
 function begin(t,water=0,stars=0){
  dx=dy=z=0;clock=t;rain=water;night=stars;sun=1-rain-night
- // The pier has clear, rainy and night skies, none with a wind event.
- wind=0
  lights=[];a.fill(0);depth.fill(0)
 }
 function shore(){
@@ -546,8 +540,8 @@ function frontShore(){
  for(let [x,y,h] of [[45,206,18],[69,212,12],[4,217,25],[100,213,9],[113,217,15],[149,209,14],[177,202,10]]){
    for(let i=0;i<11;i++){
     let u=ri(x-9,x+9),v=y+ri(-3,4),hh=ri(4,h)
-    line(u,v,u+I((-0.23+wind)*hh),v-hh,one('ffdc75','fff8b5','fff9cf'),1)
-    b(u+I((-0.23+wind)*hh)-1,v-hh,2,3,one('fff8c5','fff4b4'))
+    line(u,v,u+I(-.23*hh),v-hh,one('ffdc75','fff8b5','fff9cf'),1)
+    b(u+I(-.23*hh)-1,v-hh,2,3,one('fff8c5','fff4b4'))
    }
  }
 }
@@ -556,7 +550,6 @@ function frontShore(){
 function atmosphere(){
  // Lighting depends on surface distance. Sky and water have their own ramps.
  let canopy=night,rw=rain,v=night+rain,brightness=new Float32Array(N)
- let lightCloud=clock*.72
  for(let y=0;y<H;y++){
    let py=y/H,row=y*W,fogY=exp(-((y-106)*(y-106))/4200)
    let low=1-abs(.4-py)
@@ -600,7 +593,7 @@ function atmosphere(){
  }
  if(rain>0){
   for(let j=0;j<4;j++){
-   let u=(clock*.045+j*.26+.01)%1,x=I(571*u-94),y=I(68+40*S(j*8+1)+4*S(clock*.4+j))
+   let x=42+j*110,y=I(68+40*S(j*8+1))
    for(let py=max(y-54,0);py<min(y+54,H);py++){
     for(let px=max(x-113,0);px<min(x+113,W);px++){
       let h=1-((px-x)/113)**2-((py-y)/54)**2
@@ -665,7 +658,7 @@ function waterline(y=190){
    let x=I(cl(i+shift+1.6*S(clock*1.72+i*.11+d*.69),0,W-1))
    let t=still[fy*W+x],v=.29+.055*S(j*.65+clock*2)
    if(i>273&&i<367&&j>=207){
-    let sy=I(208+1.1*S(clock*2.17)),slot=I(cl(2*sy-j+5+1.4*S(clock*3+j),0,237))
+    let sy=208,slot=I(cl(2*sy-j+5+1.4*S(clock*3+j),0,237))
     let mask=slot*W+I(cl(i+shift*.56+1.3*S(clock*2+slot*1.6),0,W-1));if(slot<sy+3&&depth[mask]===12){t=still[mask];v=.66-.01*(j-sy)}
     if(abs(i-318)<31&&j<sy+6){t=c('172736');v=.82}
    }
@@ -689,10 +682,10 @@ function drops(isTop=false){
  seed=7764
  for(let i=0;i<538;i++){
   let u=ri(-20,W+80),v=ri(0,300),s=ri(8,16)/10
-  let y=I((v+clock*135*s)%290)-16,x=I(u-y*.182)
+  let y=I((v+clock*135*s)%290)-16,x=u
   let len=ri(3,9),k=one('b3d6dc','98c5d7','e6f8e5'),op=(.11+.20*r())*rain
   for(let j=0;j<len;j++){
-   let xx=x-I(j*.2),yy=y+j,idx=yy*W+xx
+   let xx=x,yy=y+j,idx=yy*W+xx
    if(xx>=0&&xx<W&&yy>=0&&yy<H)a[idx]=mix(a[idx],c(k),op)
   }
  }
@@ -716,12 +709,12 @@ function daylight(){
  frontShore()
  alongPier()
  z=8
- let sx=318+I(1.3*S(clock*.92)),sy=208+I(1.1*S(clock*2.17))
+ const sx=318,sy=208
  z=12;skiff(sx,sy);z=8;smoothLine(timber[1],263,172,sx-35,sy-12,3)
  atmosphere();waterline(186);drops()
  seed=23589
  for(let i=0;i<32;i++){
-    let u=r()*W+clock*4.8,xx=I((u+2*S(i+clock))%396)-5,yy=I(ri(116,216)+5*C(i+clock*.86)-3*S(i*3+clock*1.2))
+    let u=r()*W,xx=I(u+2*S(i+clock)),yy=I(ri(116,216)+5*C(i+clock*.86)-3*S(i*3+clock*1.2))
     if(xx<0||xx>=W)continue
     let op=cl((.2+.82*S(clock*2.7+i*1.17))*(night+.67*sun))
     if(!op)continue
@@ -884,7 +877,7 @@ function pine(x,y,s,pal,ord){
  seed=ord
  b(x-2,y-30*s,5,30*s,'5c3833');b(x-2,y-30*s,1,29*s,'b66334')
  for(let i=0;i<4;i++){
-  let ox=x+I(wind*i*.9),v=y-I(s*(17+i*14)),w=I(s*(24-i*4)),h=I(s*(32-i*.8))
+  let ox=x,v=y-I(s*(17+i*14)),w=I(s*(24-i*4)),h=I(s*(32-i*.8))
   poly(pal[0],ox-w,v-2,ox-w*.71,v-10,ox,v-h,ox+w*.72,v-9,ox+w,v-2,ox+w*.33,v+2,ox+w*.2,v,ox-1,v+3,ox-w*.52,v-1,ox-w*.55,v+1)
   poly(pal[1],ox-w,v-2,ox-w*.46,v-h*.64,ox,v-h-2,ox+w*.70,v-h*.28,ox+w*.28,v-h*.19,ox,v-h*.06,ox-w*.06,v-h*.2,ox-w*.55,v-4)
   poly(pal[2],ox-w,v-2,ox-w*.49,v-h*.61,ox,v-h-1,ox+w*.08,v-h*.77,ox-w*.12,v-h*.4,ox-w*.28,v-h*.47)
@@ -896,19 +889,18 @@ function pine(x,y,s,pal,ord){
 }
 const firColor=ramp('3a3840 4e4d3a 83703a 937e43')
 function berryPlant(x,y,ripe=true){
- let u=I(wind*3)
- for(let j of [-1,1])path('704537',2,x,y,x+j*4,y-6,x+j*6+u,y-7)
+ for(let j of [-1,1])path('704537',2,x,y,x+j*4,y-6,x+j*6,y-7)
  let pal=ramp('67412d 886333 b98734 e4b944')
- leaves(x-6+u,y-8,6,5,pal);leaves(x+6+u,y-7,6,5,pal);leaves(x+u,y-11,7,6,pal)
+ leaves(x-6,y-8,6,5,pal);leaves(x+6,y-7,6,5,pal);leaves(x,y-11,7,6,pal)
  if(ripe)for(let [xx,yy] of [[-8,-9],[-5,-7],[-1,-15],[5,-12],[8,-8],[1,-8]]){
-    let X=x+xx+u,Y=y+yy
+    let X=x+xx,Y=y+yy
     b(X-2,Y-1,4,3,'882533');b(X-1,Y-2,3,3,'ec3726');b(X,Y-2,1,1,'fff39f')
  }
 }
 function reed(x,y){
  for(let i=0;i<13;i++){
  let X=x+ri(-8,8),Y=y+ri(-1,1),v=ri(8,18)
- let vx=X+I(v*(.1+wind)+ri(-6,5))
+ let vx=X+I(v*.14+ri(-6,5))
  line(X,Y,vx,Y-v,one('8b6234','a4833d','ad7639'))
  if(i%3===0){line(vx,Y-v+3,vx+1,Y-v-1,'905535',2);p(vx,Y-v,'ffdd82')}
  }
@@ -967,7 +959,7 @@ function stamp(w,h,cx,cy,t,draw,dynamic=false){
   if(dynamic)stampPool.set(id,buf)
  }
  const {ctx,image,bytes}=buf
- isSprite=true;dx=dy=0;z=8;clock=t;wind=.04;rain=night=0;sun=1;lights=[];seed=711
+ isSprite=true;dx=dy=0;z=8;clock=t;rain=night=0;sun=1;lights=[];seed=711
  for(let i=0;i<h;i++)a.fill(0,i*W,i*W+w)
  draw(cx,cy)
  for(let i=0;i<h;i++)bytes.set(a.subarray(i*W,i*W+w),i*w)

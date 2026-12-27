@@ -35,14 +35,14 @@ export function drawTreeFall(g,x,y,f,time,season,variant){
  c.drawImage(a.img,0,0,a.img.width,a.cy-4,-a.cx,5-a.cy,a.img.width,a.cy-4)
  c.restore()
 }
-export function farm(g,x,y,o,sky,gust=0){
+export function farm(g,x,y,o,sky){
  if(o.moist>0||sky.wet){
   g.ellipse(x,y,11,8,'#381c3366')
   g.box(x-6,y+5,3,1,'#e4b289');g.dot(x+5,y-5,'#fff2c2')
  }
  if(!o.crop)return
  const stage=o.t==='ripe'?3:o.growth>.52?2:o.growth>.13?1:0
- for(const [a,b] of [[0,-5],[-6,5],[6,5]])vegetable(g,x+a,y+b,o.crop,stage,gust)
+ for(const [a,b] of [[0,-5],[-6,5],[6,5]])vegetable(g,x+a,y+b,o.crop,stage)
  if(stage===3){
   g.box(x+8,y-20,1,5,'#ffeb72');g.box(x+6,y-18,5,1,'#fff8bd')
  }
@@ -65,13 +65,12 @@ export function kettle(g,x,y,o,t,time){
 }
 export function feedback(g,sim){
  const bits=[],tracks=[],hit=new Map()
- let clock=0,shake=0,reduce=false
+ let clock=0,reduce=false
  function burst({x,y,t,mode,last,land,dx,dy,foot}){
   let [X,Y]=project(x,y)
   const rock=t==='rock',tree=treeTypes.includes(t),walk=t==='step'||t==='wade',water=t==='water'||t==='wade',sparkle=t==='collect'||t==='ripe'
   const season=sim.sky.season
-  if(mode)hit.set(key(x,y),clock)
-  if(land||rock&&last)shake=.17
+  if(mode==='hand'&&(tree||rock))hit.set(key(x,y),clock)
   if(reduce&&walk)return
   if(!reduce&&(water||season===3&&walk)){
    const len=Math.hypot(dx||0,dy||0)||1,f=foot===undefined?0:foot?2:-2
@@ -83,7 +82,6 @@ export function feedback(g,sim){
   }
   const rnd=Math.random
   if(t==='perfect'||t==='repel'){
-   shake=reduce?0:.16
    for(let i=0;i<(reduce?4:18);i++)add('star',0,0,Math.sin(i*2.4)*83,Math.cos(i*2.4)*73,10,rnd()*48,i%2?'#ffbd41':'#ffffe2',.26+rnd()*.26)
    return
   }
@@ -119,11 +117,7 @@ export function feedback(g,sim){
   }
   if(bits.length>330)bits.splice(0,bits.length-330)
  }
- function step(dt,reduced){
-  clock+=dt;reduce=reduced;shake=Math.max(0,shake-dt)
-  if(!shake||reduce)return [0,0]
-  return [Math.round(Math.sin(shake*72)*shake*7),Math.round(Math.cos(shake*90)*shake*12)]
- }
+ function step(dt,reduced){clock+=dt;reduce=reduced}
  function ground(offset){
   for(let i=tracks.length-1;i>=0;i--){
    const a=tracks[i],u=(clock-a.stamp)/a.life
@@ -144,7 +138,7 @@ export function feedback(g,sim){
    g.c.globalAlpha=1
   }
  }
- function reset(){bits.length=0;tracks.length=0;hit.clear();shake=0}
+ function reset(){bits.length=0;tracks.length=0;hit.clear()}
  function draw(dt,offset){
   for(let i=bits.length-1;i>=0;i--){
    const b=bits[i],{shape,col,alt}=b
@@ -194,7 +188,7 @@ export function feedback(g,sim){
 }
 
 export function atmosphere(g,W,H,sky,t,reduce,offset,gameTime){
- const {weather,wind,wet,snow,season}=sky
+ const {weather,wet,snow}=sky
  const {box,dot,line}=g
  if(wet){
   g.c.globalCompositeOperation='color'
@@ -206,25 +200,18 @@ export function atmosphere(g,W,H,sky,t,reduce,offset,gameTime){
   g.c.fillStyle=fog;g.c.fillRect(0,0,W,H)
  }else if(weather==='cloud'||snow)box(0,0,W,H,snow?'#abc8e923':'#29335d2b')
  if(weather==='storm'&&!reduce&&gameTime%42<.22)box(0,0,W,H,'#e6f6ff42')
- if(!(wet||snow||wind&&!reduce))return
- const n=Math.min(440,Math.ceil(W*H/(wet?520:snow?1000:4900)))*(reduce?.3:1)
+ if(!wet&&!snow)return
+ const n=Math.min(440,Math.ceil(W*H/(wet?520:weather==='heavySnow'?620:1000)))*(reduce?.3:1)
  const wrap=(n,d)=>(n%d+d)%d
  for(let i=0;i<n;i++){
   const r=hash(i,7,4),s=hash(i,5,13),d=hash(i,9,4)
-  const drift=wind?(wet?-90:45):wet?-38:7
-  let x=wrap(r*W+offset[0]+t*drift*(.66+d),W),y=wrap(s*H+offset[1]+t*(wet?137:snow?21:14)*(1+d),H)
+  const x=wrap(r*W+offset[0],W),y=wrap(s*H+offset[1]+t*(wet?137:21)*(1+d),H)
   if(wet){
-   if(i%5)line(x,y,x+(wind?-3:-1),y+4+3*d,i%3?'#b5e0ef8c':'#dff7fbab')
+   if(i%5)line(x,y,x,y+4+3*d,i%3?'#b5e0ef8c':'#dff7fbab')
    else {
     let v=t*2+r,k=Math.floor(v),a=hash(i,k,1)*W,b=hash(i,k,2)*H,f=v-k
     if(f<.44){box(a-5*f,b,2,1,'#c3e3e7be');box(a+5*f,b,2,1,'#c3e3e7be');dot(a,b-3*f,'#defbff')}
    }
-  }else if(snow){
-   box(x+Math.sin(t*1.8+i)*5,y,d>.7?2:1,d>.7?2:1,d>.5?'#fffefe':'#e4faffbc')
-  }else{
-   const v=t*4+i
-   line(x,y+Math.sin(v)*4,x+2,y+Math.sin(v)*4+Math.cos(v),season===2?'#ffc04b':'#daed84')
-   if(wind&&i%5===1)box(x+4,y+3,9,1,'#f1ffd663')
-  }
+  }else box(x,y,d>.7?2:1,d>.7?2:1,d>.5?'#fffefe':'#e4faffbc')
  }
 }

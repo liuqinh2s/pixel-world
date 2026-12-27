@@ -4,7 +4,7 @@ import {newGame,session,saveData,loadData} from '../dist/game.js'
 import {at} from '../dist/world.js'
 import {createView} from '../dist/view.js'
 import {sprite} from '../dist/objects.js'
-import {groundLife,gustAt} from '../dist/meadow.js'
+import {groundLife} from '../dist/meadow.js'
 import {farm,atmosphere} from '../dist/effects.js'
 import {climate,PERIOD} from '../dist/seasons.js'
 import {fieldArt} from '../dist/forest.js'
@@ -83,55 +83,77 @@ test('moving sprites never leak into a later panorama or change a cached hit mas
  assert.equal(tree.opaque(0,-1),mask)
 })
 
-test('plants are still in calm weather and reduced motion, but a struck maple recoils and settles',t=>{
+const weatherCases=[[0,0],[0,1],[0,2],[1,2],[2,1],[2,4],[3,0],[3,3]]
+test('only a direct impact can displace a tree, without moving the camera',t=>{
  raster(t)
  const data=newGame(731,2),sim=session(data),canvas=destination()
  const view=createView(canvas,sim)
  view.resize(400,240,1)
- const maple=sprite('maple',0,2).img
  const draws=[]
+ let maple
  canvas.capture=(img,...args)=>{if(img===maple)draws.push(args)}
  function frame(dt,reduced=false){
   draws.length=0
   view.frame(dt,'hand',reduced)
-  // An offset splits the canopy from the rooted trunk into two draw calls.
+  // A hit splits the displaced crown from the rooted trunk.
   assert.ok(draws.length)
   return draws.some(args=>args.length===8)
  }
- for(let i=0;i<60;i++)assert.equal(frame(.05),false)
+ for(const [season,period] of weatherCases){
+  Object.assign(sim.sky,climate({...data,firstSeason:season},period*PERIOD))
+  maple=sprite('maple',0,season).img
+  for(let i=0;i<18;i++)assert.equal(frame(.1),false,sim.sky.weather)
+  assert.equal(frame(.05,true),false)
+ }
+ const camera=view.screen(0,0)
  view.burst({t:'maple',x:4,y:1,mode:'hand',dx:28,dy:0})
  assert.equal(frame(.04),true)
+ assert.deepEqual(view.screen(0,0),camera)
  for(let i=0;i<8;i++)frame(.05)
  assert.equal(frame(.05),false)
- data.started=true;data.time=PERIOD+.01;sim.tick(.02)
- assert.equal(sim.sky.wind,true)
- assert.ok(Array.from({length:48},()=>frame(.05)).some(Boolean))
- for(let i=0;i<24;i++)assert.equal(frame(.05,true),false)
- data.time=2*PERIOD+.01;sim.tick(.02)
- assert.equal(sim.sky.wind,false)
- assert.equal(frame(.05),false)
+ view.burst({t:'maple',x:4,y:1,land:1})
+ assert.equal(frame(.04),false)
+ assert.deepEqual(view.screen(0,0),camera)
 })
 
-test('calm fields and mature crops keep the same geometry and do not shed windblown leaves',()=>{
+test('grass and crops stay fixed in all weather, including thunder and heavy snow',()=>{
  const data=newGame(731,2)
  function sketch(sky,t){
   const calls=[],record=(...args)=>calls.push(args)
   const g={box:record,line:record,ellipse:record,dot:record}
-  const gust=gustAt(sky,t,2,2)
-  groundLife(g,data.w,2,2,10,10,t,sky,gust)
-  farm(g,12,18,{t:'ripe',crop:'corn'},sky,gust)
+  groundLife(g,data.w,2,2,10,10,t,sky)
+  farm(g,12,18,{t:'ripe',crop:'corn'},sky)
   return calls
  }
- for(const [season,period] of [[2,0],[2,2],[2,3],[3,0]]){
+ for(const [season,period] of weatherCases){
   const sky=climate({...data,firstSeason:season},period*PERIOD)
-  assert.equal(sky.wind,false)
   const start=sketch(sky,0)
   assert.ok(start.length)
   for(let i=1;i<12;i++)assert.deepEqual(sketch(sky,i*.4),start)
  }
- const leaves=[]
- atmosphere({line:(...args)=>leaves.push(args)},400,240,climate(data),1,false,[0,0],1)
- assert.equal(leaves.length,0)
- const wind=climate(data,PERIOD)
- assert.notDeepEqual(sketch(wind,0),sketch(wind,1.3))
+})
+
+test('forecast has no wind events, precipitation falls vertically and no leaves blow across clear skies',()=>{
+ const data=newGame(731)
+ const seen=new Set()
+ for(let i=0;i<60;i++){
+  const sky=climate(data,i*PERIOD)
+  assert.ok(!('wind' in sky))
+  seen.add(sky.weather)
+  if(sky.weather==='cloud')continue
+  function columns(t){
+   const xs=[]
+   const g={
+    c:{createLinearGradient:()=>({addColorStop(){}}),fillRect(){}},
+    line(x,y,u){assert.equal(u,x);xs.push(x)},
+    box(x,y,w){if(w<=2&&sky.snow)xs.push(x)},dot(){}
+   }
+   atmosphere(g,400,240,sky,t,false,[0,0],1)
+   return xs
+  }
+  const xs=columns(0)
+  assert.equal(xs.length>0,sky.wet||sky.snow)
+  assert.deepEqual(xs,columns(2.1))
+ }
+ assert.deepEqual(seen,new Set(['sun','cloud','rain','storm','snow','heavySnow']))
 })

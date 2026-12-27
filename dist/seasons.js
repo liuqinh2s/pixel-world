@@ -2,21 +2,21 @@ import {hash} from './world.js'
 
 export const DAY=210, DAYS_PER_SEASON=3, PERIOD=DAY/5
 export const seasonNames=['春','夏','秋','冬']
-export const weatherNames={sun:'晴',wind:'风',rain:'雨',storm:'雷雨',cloud:'阴',snow:'雪',blizzard:'风雪'}
+export const weatherNames={sun:'晴',rain:'雨',storm:'雷雨',cloud:'阴',snow:'雪',heavySnow:'大雪'}
 const patterns=[
- ['sun','wind','rain','cloud','sun','rain'],
- ['sun','sun','storm','wind','sun','cloud'],
- ['sun','wind','cloud','rain','wind','sun'],
- ['snow','cloud','sun','blizzard','snow','wind']
+ ['sun','cloud','rain','cloud','sun','rain'],
+ ['sun','sun','storm','cloud','sun','cloud'],
+ ['sun','sun','cloud','rain','cloud','sun'],
+ ['snow','cloud','sun','heavySnow','snow','cloud']
 ]
 export function climate(data,when=data.time){
  const days=Math.floor(when/DAY),index=Math.floor(when/PERIOD),slot=index%5
  const season=(Math.floor(days/DAYS_PER_SEASON)+data.firstSeason)%4
  const cycle=patterns[season]
  let i=days%3===0?slot:(Math.floor(hash(days,13,data.w.seed)*cycle.length)+slot)%cycle.length
- const weather=cycle[i],wet=weather==='rain'||weather==='storm',snow=weather==='snow'||weather==='blizzard'
+ const weather=cycle[i],wet=weather==='rain'||weather==='storm',snow=weather==='snow'||weather==='heavySnow'
  const cold=season===3,hot=season===1&&weather==='sun'&&when%DAY<121
- return {season,weather,wet,snow,cold,hot,wind:weather==='wind'||weather==='storm'||weather==='blizzard',seasonDay:days%DAYS_PER_SEASON+1}
+ return {season,weather,wet,snow,cold,hot,seasonDay:days%DAYS_PER_SEASON+1}
 }
 
 export const crops={

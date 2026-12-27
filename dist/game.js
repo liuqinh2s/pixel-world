@@ -529,7 +529,7 @@ export function session(data,event=()=>{}){
    if([...treeTypes,'tent'].includes(at(w,p.x+x,p.y+y)?.t))shelter=true
   }
   const warm=p.torch>0||boatEnabled(data)||lights.some(f=>f.fuel>0&&near(f,p)<3.65)
-  const delta=sky.cold&&!warm&&!p.warm?sky.weather==='blizzard'?-1.25:-.73:sky.hot&&!p.cool&&!shelter?1.1:0
+  const delta=sky.cold&&!warm&&!p.warm?sky.weather==='heavySnow'?-1.25:-.73:sky.hot&&!p.cool&&!shelter?1.1:0
   p.heat=full(p.heat+dt*(delta||clamp(50-p.heat,-3.5,warm?3.5:1.8)))
   const freezing=p.heat<12,scorching=p.heat>88
   weatherAlert=Math.max(0,weatherAlert-dt)

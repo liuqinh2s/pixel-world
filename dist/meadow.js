@@ -18,8 +18,8 @@ function clouds(){
  c.putImageData(img,0,0)
  return veil=c.canvas
 }
-export function daylight(c,W,H,t,off,sky,reduced){
- const x=(off[0]+Math.floor(t*(reduced?0:sky.wind?9:3)))%320,y=(off[1]+Math.floor(t*(reduced?0:1.4)))%224
+export function daylight(c,W,H,off,sky){
+ const x=off[0]%320,y=off[1]%224
  let img=clouds()
  for(let i=x-320;i<W;i+=320)for(let j=y-224;j<H;j+=224)c.drawImage(img,i,j)
  if(!sky.wet&&!sky.snow){
@@ -30,14 +30,7 @@ export function daylight(c,W,H,t,off,sky,reduced){
   c.globalCompositeOperation='source-over'
  }
 }
-// Shared by the ground, canopy and crops, so a gust only passes a spot once.
-export function gustAt(sky,t,i,j,reduced=false){
- if(!sky.wind||reduced)return 0
- const dir=sky.wet?-1:1
- const phase=t*2.1-dir*i*.52-j*.24
- return dir*(.5+.32*Math.sin(phase)+.18*Math.sin(phase*.61))
-}
-export function groundLife(g,w,i,j,x,y,tm,sky,gust=0){
+export function groundLife(g,w,i,j,x,y,tm,sky){
  const k=cell(w,i,j)
  if(k>=7)return
  const {dot,box,ellipse,line}=g
@@ -64,11 +57,10 @@ export function groundLife(g,w,i,j,x,y,tm,sky,gust=0){
  const pale=winter?'#f5ffff':fall?'#fff4b3':'#eff595'
  const straw=winter?'#a2adc2':fall?'#df913a':k===2?'#687334':'#8e9c39'
  const shade=winter?'#8e8ba2':fall?'#a65e2e':'#6d7529'
- const breeze=gust*.18
  function spray(u,z,ht,l,n,col){
   for(let q=0;q<n;q++){
    const h=ht*(.35+hash(i+q,j,l)*.68),X=u+l*(hash(i,j-q,56)-.5)
-   line(X,z,X+h*(breeze+hash(i+q,j,12)-.61),z-h,col)
+   line(X,z,X+h*(hash(i+q,j,12)-.61),z-h,col)
   }
  }
  const weight=noise(i*.5,j*.5,w.seed+15)
@@ -89,14 +81,14 @@ export function groundLife(g,w,i,j,x,y,tm,sky,gust=0){
   for(let q=0;q<total;q++){
    const r=hash(i+q,j,16),h=hash(i,j-q,68)
    const u=x+(r-.5)*36,z=y+(h-.5)*10-r*5
-   const dx=breeze*(h*4+3),c=['#3979a0','#548bb9','#6fb3d1','#fffad2','#ffeba0'][q%5]
-   if(q%3===0)line(u,z,u+dx,z-3,straw)
-   box(u+dx,z-4,1+(q%2),q%4?1:2,c)
+   const c=['#3979a0','#548bb9','#6fb3d1','#fffad2','#ffeba0'][q%5]
+   if(q%3===0)line(u,z,u,z-3,straw)
+   box(u,z-4,1+(q%2),q%4?1:2,c)
   }
  }else if(b<.54)spray(x+12*a,y-5,3+3*b,10,4,b<.27?pale:straw)
 }
 export function birds(g,W,H,tm,off,sky){
- if(sky.wet||sky.weather==='blizzard')return
+ if(sky.wet||sky.weather==='heavySnow')return
  const {line,dot,box,ellipse}=g
  for(let i=0;i<3;i++){
   let x=(W+210+(tm*37+off[0]*.16)%(W+600))%(W+600)-210-i*16

@@ -17,12 +17,11 @@ export function icon(id){
    const x=11+i*(id==='expand'?8:3),y=11+j*(id==='expand'?8:3),k=id==='expand'?-1:1
    line(x,y,x+i*k*5,y,cream,2);line(x,y,x,y+j*k*5,cream,2)
   }break
- case 'wind':case 'rain':case 'snow':case 'blizzard':case 'cloud':case 'storm':
+ case 'rain':case 'snow':case 'heavySnow':case 'cloud':case 'storm':
   ellipse(7,11,5,4,'#bfd3df');ellipse(12,8,6,5,'#fff9de');ellipse(17,11,4,4,'#dae8ed')
   box(5,10,14,5,'#bfd3df');box(4,10,6,2,'#fff6de')
-  if(id==='wind')for(let i of [0,1])box(4+i*3,16+i*3,12,1,cream)
-  if(id==='snow'||id==='blizzard')for(let x of [5,12,19]){box(x,16,1,5,'white');box(x-2,18,5,1,'white')}
-  if(id==='rain')for(let x of [6,12,18])line(x,16,x-2,20,'#6cdafb',2)
+  if(id==='snow'||id==='heavySnow')for(let x of [5,12,19]){box(x,16,1,5,'white');box(x-2,18,5,1,'white')}
+  if(id==='rain')for(let x of [6,12,18])line(x,16,x,20,'#6cdafb',2)
   if(id==='storm')poly([11,12,16,12,13,16,16,16,8,22,11,17,8,17],'#ffdf46')
   break
  case 'day':
@@ -86,7 +85,7 @@ export function icon(id){
  case 'torch':line(8,20,13,10,T[2],3);ellipse(14,8,5,5,'#f95e22');line(17,2,13,6,'#f95e22',2);ellipse(14,10,3,3,'#ffdf56');dot(15,9,cream);break
  case 'finger':grid(3,2,['....www..........','...wwwws.........','...wwwws.........','...wwwws.........','...wwwws.........','...wwwwsww.......','...wwwwswwsw.....','...wwwwswwswwsw..','...wwwwswwswwsws.','ww.wwwwwwwwwwsws.','wwwwwwwwwwwwwwws.','swwwwwwwwwwwwwws.','.swwwwwwwwwwwwss.','..swwwwwwwwwwsss.','...swwwwwwwwsss..','....ssssssssss...','....wwwwwwwwww...','....wwwwwwwwww...'],{w:'#fff8d8',s:'#dfaf71'});break
  default:
-  if(crops[id]){vegetable(paint(c),12,18,id,3,0);break}
+  if(crops[id]){vegetable(paint(c),12,18,id,3);break}
   const seed=Object.keys(crops).find(k=>crops[k].seed===id)
   if(seed){
    const col=({veg:'#ff8932',pumpkin:'#fbaa17',corn:'#ffe860',tomato:'#ff5236',turnip:'#ead9f0'})[seed]

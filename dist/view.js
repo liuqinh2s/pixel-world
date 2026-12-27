@@ -7,17 +7,16 @@ import {DUSK,NIGHT,DAY} from './game.js'
 import {feedback,drawDrop,bounce,drawTreeFall,fallPose,farm,kettle,atmosphere} from './effects.js'
 import {vessel} from './lake.js'
 import {hull,boat,boatWater,lure,fishIcon} from './harbor.js'
-import {birds,groundLife,daylight,gustAt} from './meadow.js'
+import {birds,groundLife,daylight} from './meadow.js'
 import {treeSeeds} from './seasons.js'
 // Give notable trees stable forms in both the standing and falling passes.
 const variety=(x,y,t,seed)=>t==='maple'&&y===1&&x===4?0:t==='maple'&&y===3&&x===5?9:
  t==='oak'&&x===-2&&y===-1?4:t==='oak'&&x===3&&y===-1?3:
  Math.floor(hash(x,y,seed)*(treeTypes.includes(t)?10:3))
 const smallTargets=new Set(['stone','twig','flower','mush','berry','grass','reed','stump','ripe'])
-const foliage=new Set([...treeTypes,'grass','reed','flower','berry','bush'])
 const edgeSamples=[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]]
 
-// Sample the exact pixels displayed, including the wind offset of the crown.
+// Sample the exact pixels displayed, including the brief displacement on impact.
 // A small exposed object gets a narrow margin at foliage edges. Trunks and
 // completely covered objects keep their normal front-to-back order.
 export function pickSprite(items,u,v){
@@ -53,12 +52,11 @@ export function coversHarvest(it,points){
 export function createView(canvas,sim){
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],animals=[],pointer,mode='hand',reduce=false
- let W=0,H=0,caught=null,shock=0,flash=0
+ let W=0,H=0,caught=null
  const fx=feedback(g,sim)
  function recenter(){cam=project(p.x,p.y);items=[];land.reset();fx.reset()}
  function burst(o){
   fx.burst(o)
-  if(o.t==='perfect'||o.t==='rock'||treeTypes.includes(o.t)){shock=o.t==='perfect'?.22:.113;flash=o.t==='perfect'?1:0}
   if(o.t==='rock'||treeTypes.includes(o.t)){
    for(let b of animals)if(Math.hypot(b.x-o.x,b.y-o.y)<4){
     const a=Math.atan2(b.y-o.y,b.x-o.x)
@@ -97,15 +95,14 @@ export function createView(canvas,sim){
    if(i < -R||i>R||j < -R||j>R)continue
    const [x,y]=screen(i,j)
    if(x<-120||y<-120||x>W+120||y>H+120)continue
-   const gust=gustAt(sky,t,i,j,reduce)
-   if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25)groundLife(g,w,i,j,x,y,t,sky,gust)
+   if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25)groundLife(g,w,i,j,x,y,t,sky)
    const o=at(w,i,j);if(!o)continue
    let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
    if(o.t==='fire'&&o.fuel>0)lights.push([x,y-6,118])
    if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41])
    if(o.t==='lamp')lights.push([x+5,y-14,80])
    if(x<-52||y<-17||x>W+52||y>H+108)continue
-   shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k,gust})
+   shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k})
   }
   const [bx,by]=screen(vessel.x,vessel.y),tier=sim.data.log.tier
   if(bx>-65&&by>-60&&bx<W+65&&by<H+100){
@@ -200,10 +197,10 @@ export function createView(canvas,sim){
   }
   objects.sort((a,b)=>a.y-b.y||a.x-b.x);items=objects
   for(let it of objects){
-   let {x,y,obj:o,v,big,k,gust}=it
+   let {x,y,obj:o,v,big,k}=it
    if(it.boat){
     if(y>py&&hull(tier,season).opaque(px-x,py-y-17))c.globalAlpha=.38
-    boat(g,x,y,t,tier,season,sky.wind&&!reduce,reduce?0:sim.flourish);c.globalAlpha=1;continue
+    boat(g,x,y,tier,season,reduce?0:sim.flourish);c.globalAlpha=1;continue
    }
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
@@ -211,7 +208,7 @@ export function createView(canvas,sim){
    if(it.rabbit){
     rabbit(g,x,y,it.rabbit,t,sim.data.time)
     if(!pet&&sim.data.inv.fruit&&!it.rabbit.running&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4){
-     const j=y-35+Math.round(Math.sin(t*4))
+     const j=y-35
      g.ellipse(x,j,6,6,'#352132');g.ellipse(x,j,5,5,'#fff2bd');g.box(x-1,j+4,2,3,'#fff2bd')
      g.ellipse(x,j+1,3,2,'#cc2540');g.box(x-1,j-2,3,1,'#348440');g.dot(x-1,j,'#fff5da')
     }
@@ -221,11 +218,10 @@ export function createView(canvas,sim){
    if(o.t==='sapling')v=Math.min(2,Math.floor((sim.data.time-o.planted)/98))
    const kind=o.t==='fire'&&o.fuel<=0?'ashes':o.t
    const art=it.art=sprite(kind,kind==='fire'?Math.floor(t*9)%3:v,season)
-   const sway=foliage.has(o.t)?Math.round(gust):0
-   const elapsed=fx.since(k),dx=elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
+   const elapsed=fx.since(k),dx=(big||kind==='rock')&&elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
    it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(big||o.t==='tent'?25:10)&&(big||o.t==='tent'||y-py<14)
    it.split=big?-15:-4
-   it.shift=sway+dx
+   it.shift=dx
    const covers=(big||o.t==='tent')&&visibleHarvest.length&&coversHarvest(it,visibleHarvest)
    if(covers)it.fade=true
    if(it.fade)c.globalAlpha=covers?.24:.36
@@ -238,7 +234,7 @@ export function createView(canvas,sim){
    }else c.drawImage(img,ax,ay)
    c.globalAlpha=1;if(o===focus)c.filter='none'
    if(o.t==='pot')kettle(g,x,y,o,t,sim.data.time)
-   if(['bed','ripe'].includes(o.t))farm(g,x,y,o,sky,gust)
+   if(['bed','ripe'].includes(o.t))farm(g,x,y,o,sky)
    if(o.hits&&big){
     g.box(x-4,y-7,4+o.hits,2,'#482537');g.line(x-4,y-7,x-1+o.hits,y-8,'#ffcc74')
    }
@@ -250,7 +246,7 @@ export function createView(canvas,sim){
     for(let i=0;i<4;i++){
      const s=(t*.54+i*.25)%1
      c.globalAlpha=.36*(1-s)
-     g.ellipse(x+Math.sin(s*9+i)*3+s*(sky.wind?24:5),y-15-s*29,1+s*4,2+s*3,'#e9ded0')
+     g.ellipse(x+Math.sin(s*9+i)*2,y-15-s*29,1+s*4,2+s*3,'#e9ded0')
     }
     c.globalAlpha=1
    }
@@ -259,10 +255,6 @@ export function createView(canvas,sim){
     g.box(x+Math.sin(h*.4+j)*5,y-7-h,1,1,h<16?'#ffe67c':'#efa463')
    }
    if(o.t==='lamp')g.box(x+4,y-17,3,4,'#fff9af')
-   if(big&&o.t!=='pine'&&sky.wind&&!reduce&&season!==3){
-    let f=(t*.19+hash(o.x,o.y,w.seed))%1
-    if(f<.65)g.box(x+Math.cos(f*16+v)*17+f*12,y-38+f*60,2,1,season===2||o.t==='maple'?'#ffb83a':'#e1e75c')
-   }
   }
   if(!reduce&&season!==3&&!sky.wet)for(let i=0;i<27;i++){
    let a=(i*143+offset[0]+Math.sin(i+t*.52)*11)%W,b=(i*127+offset[1]+Math.cos(i+t*.73)*8)%H
@@ -286,7 +278,7 @@ export function createView(canvas,sim){
    if(u>=1)caught=null
    else fishIcon(g,Math.round(x+(px-x)*u),Math.round(y+(py-y)*u-42*Math.sin(Math.PI*u)-8*u),caught.fish)
   }
-  if(!sim.dark())daylight(c,W,H,t,offset,sky,reduce)
+  if(!sim.dark())daylight(c,W,H,offset,sky)
   atmosphere(g,W,H,sky,t,reduce,offset,sim.data.time)
   const tm=sim.timeOfDay(),dawn=clamp((DAY-tm)/10,0,1)
   const dusk=clamp((tm-DUSK+10)/24,0,1),night=clamp((tm-NIGHT+13)/21,0,1)*dawn,red=dusk*(1-night)*dawn
@@ -336,13 +328,8 @@ export function createView(canvas,sim){
   mode=m;reduce=reduced;t+=dt
   const q=project(p.x,p.y)
   for(let j=0;j<2;j++)cam[j]+=Math.abs(cam[j]-q[j])>110?q[j]-cam[j]:(q[j]-cam[j])*(1-Math.exp(-dt*19))
-  let [sx,sy]=fx.step(dt,reduced)
-  shock=Math.max(0,shock-dt)
-  if(!reduced&&shock){
-   const a=shock*13
-   sx+=Math.round(Math.cos(66*shock)*a);sy+=Math.round(Math.sin(94*shock)*a)
-  }
-  offset=[Math.round(W*.5-cam[0])+sx,Math.round(H*(H<268?.48:.505)-cam[1])+sy]
+  fx.step(dt,reduced)
+  offset=[Math.round(W*.5-cam[0]),Math.round(H*(H<268?.48:.505)-cam[1])]
   land.draw(c,w,offset[0],offset[1],t,sim.sky.season)
   fx.ground(offset)
   drawWorld(dt)

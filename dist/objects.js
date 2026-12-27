@@ -66,19 +66,18 @@ function bed(d,r){
  }
  for(let i of [-12,11])for(let j of [-11,8]){box(i,j,2,4,B[1]);box(i,j,2,2,T[4])}
 }
-export function vegetable(d,x,y,id,stage,gust=0){
+export function vegetable(d,x,y,id,stage){
  const {ellipse,line,box,dot}=d
  if(!stage){box(x-1,y-1,3,2,B[0]);dot(x,y-1,T[4]);return}
  const tall=id==='tomato'||id==='corn',h=stage===1?3:tall?stage*5:stage*2
- const wave=Math.round(gust*h/15)
- line(x,y,x+wave,y-h,G[0],2);line(x,y,x+wave,y-h,G[4])
+ line(x,y,x,y-h,G[0],2);line(x,y,x,y-h,G[4])
  for(let sign of [-1,1]){
-  const a=x+sign*(stage+1)+wave,b=y-h+(sign===1?2:0)
+  const a=x+sign*(stage+1),b=y-h+(sign===1?2:0)
   line(x,y-h*.38,a,b,G[0],2);ellipse(a,b,stage>1?3:2,2,G[1]);ellipse(a,b-1,stage>1?2:1,1,G[4]);dot(a-1,b-2,G[6])
  }
  if(stage<3)return
  if(id==='corn'){
-  line(x+wave,y-h,x+wave-1,y-h-3,T[4],2);line(x-2,y-h+2,x+3,y-h-2,T[5])
+  line(x,y-h,x-1,y-h-3,T[4],2);line(x-2,y-h+2,x+3,y-h-2,T[5])
   ellipse(x-2,y-7,3,5,G[1]);ellipse(x-2,y-8,2,4,'#eda023');box(x-3,y-11,2,5,'#ffe253');box(x-2,y-10,2,1,T[6])
  }else if(id==='tomato'){
   for(let i of [-1,1]){let a=x+i*3,b=y-8-i*2;ellipse(a,b,3,3,'#782b32');ellipse(a,b-1,2,2,'#f44525');dot(a-1,b-2,T[6]);box(a-1,b-4,3,1,G[2])}

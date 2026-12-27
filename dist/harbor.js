@@ -29,17 +29,15 @@ export function boatWater(g,x,y,art,t){
   box(x+(i%2?1:-1)*(u*12+10+i),y+Math.sin(i*3.4+t)*2+u*3,1+(1-u)*7,1,i%3?'#afe7d8':'#fcfff2')
  }
 }
-export function boat(g,x,y,t,tier,season,wind,flourish=0){
+export function boat(g,x,y,tier,season,flourish=0){
  const a=hull(tier,season),{c,line,ellipse,box,dot}=g
- const v=Math.round(Math.sin(t*1.65)*(wind?2:1))
- const j=y+v
- c.drawImage(a.img,x-a.cx,j-a.cy)
+ c.drawImage(a.img,x-a.cx,y-a.cy)
  if(flourish>0){
   const end=1-flourish/3,target=[0,24,-6,6][tier],height=[0,2,51,45][tier]
   for(let i=0;i<21;i++){
    const age=end*1.48-(i%6)*.1
    if(age<0||age>1)continue
-   const l=age*(2-age),k=i*2.4,xx=x+target+Math.sin(k)*l*35,yy=j-height-35*l+Math.cos(k)*l*23
+   const l=age*(2-age),k=i*2.4,xx=x+target+Math.sin(k)*l*35,yy=y-height-35*l+Math.cos(k)*l*23
    const w=(age<.4?2:1)
    const col=i%2?'#ffbd32':'#ffffda'
    box(xx-w,yy,w*2+1,1,col);box(xx,yy-w,1,w*2+1,col)
@@ -47,12 +45,12 @@ export function boat(g,x,y,t,tier,season,wind,flourish=0){
  }
  if(tier>=2){
   for(let k=0;k<18;k++){
-   const h=wind?Math.round(Math.sin(t*7-k*.43)*(.35+k*.09)):Math.round(k*.1)
-   box(x+8+k,j-65+h,1,7-k*.32,red)
-   box(x+8+k,j-65+h,1,1,fire)
-   if(k===4)box(x+8+k,j-65+h,1,5,cream)
+   const h=Math.round(k*.1)
+   box(x+8+k,y-65+h,1,7-k*.32,red)
+   box(x+8+k,y-65+h,1,1,fire)
+   if(k===4)box(x+8+k,y-65+h,1,5,cream)
   }
-  box(x+13,j-51,3,4,ivory);box(x-31,j-29,3,4,ivory)
+  box(x+13,y-51,3,4,ivory);box(x-31,y-29,3,4,ivory)
  }
 }
 export function lure(g,x,y,f,t,reduce){

@@ -105,7 +105,7 @@ test('dig in two biomes, exchange turf, reload and farm on transplanted meadow',
  act(a,1,0,'bed')
  assert.equal(at(e.w,1,0).t,'bed')
 })
-test('a partly visible flower can be tapped beside swaying leaves without picking through a trunk',async()=>{
+test('a partly visible flower can be tapped beside a struck tree without picking through a trunk',async()=>{
  const {pickSprite}=await import('../dist/view.js')
  const flower={x:5,y:3,obj:{t:'flower'},art:{opaque:(x,y)=>Math.abs(x)<=5&&y<=0&&y>=-7}}
  const oak={x:0,y:32,obj:{t:'oak'},big:true,shift:1,split:-15,art:{opaque:x=>x<4}}
