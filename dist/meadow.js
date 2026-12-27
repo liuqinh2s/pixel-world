@@ -30,7 +30,14 @@ export function daylight(c,W,H,t,off,sky,reduced){
   c.globalCompositeOperation='source-over'
  }
 }
-export function groundLife(g,w,i,j,x,y,tm,sky){
+// Shared by the ground, canopy and crops, so a gust only passes a spot once.
+export function gustAt(sky,t,i,j,reduced=false){
+ if(!sky.wind||reduced)return 0
+ const dir=sky.wet?-1:1
+ const phase=t*2.1-dir*i*.52-j*.24
+ return dir*(.5+.32*Math.sin(phase)+.18*Math.sin(phase*.61))
+}
+export function groundLife(g,w,i,j,x,y,tm,sky,gust=0){
  const k=cell(w,i,j)
  if(k>=7)return
  const {dot,box,ellipse,line}=g
@@ -57,8 +64,7 @@ export function groundLife(g,w,i,j,x,y,tm,sky){
  const pale=winter?'#f5ffff':fall?'#fff4b3':'#eff595'
  const straw=winter?'#a2adc2':fall?'#df913a':k===2?'#687334':'#8e9c39'
  const shade=winter?'#8e8ba2':fall?'#a65e2e':'#6d7529'
- const wave=tm*(sky.wind?3.6:2)+i*1.7+j
- const breeze=.2*Math.sin(wave)+.09*Math.cos(wave*1.31)+(sky.wind?.28:0)
+ const breeze=gust*.18
  function spray(u,z,ht,l,n,col){
   for(let q=0;q<n;q++){
    const h=ht*(.35+hash(i+q,j,l)*.68),X=u+l*(hash(i,j-q,56)-.5)

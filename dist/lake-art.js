@@ -11,7 +11,7 @@ function mix(a,b,t){return rgb(I((a&255)*(1-t)+(b&255)*t),I((a>>8&255)*(1-t)+(b>
 const ramp=s=>s.split(' ').map(hex)
 const col=new Map()
 function c(s){if(typeof s==="number")return s;if(!col.has(s))col.set(s,hex(s));return col.get(s)}
-let a=new Uint32Array(N),depth=new Uint8Array(N),z=0,dx=0,dy=0,clock,rain,night,sun,wind,breeze,lights=[]
+let a=new Uint32Array(N),depth=new Uint8Array(N),z=0,dx=0,dy=0,clock,rain,night,sun,wind,lights=[]
 function p(x,y,color){x=I(x+dx);y=I(y+dy);if(x>=0&&x<W&&y>=0&&y<H){let i=y*W+x;a[i]=c(color);depth[i]=z}}
 function b(x,y,w,h,color){x=I(x+dx);y=I(y+dy)
  let x1=max(x,0),x2=min(x+I(w),W),lo=max(y,0),hi=min(y+I(h),H)
@@ -400,7 +400,8 @@ function house(x,y){
 
 function begin(t,water=0,stars=0){
  dx=dy=z=0;clock=t;rain=water;night=stars;sun=1-rain-night
- wind=(.09+.11*S(t*2.03)+.06*C(t*3.1)+.19*smooth(S(t*.83)))*(1+rain*.6)
+ // The pier has clear, rainy and night skies, none with a wind event.
+ wind=0
  lights=[];a.fill(0);depth.fill(0)
 }
 function shore(){
@@ -432,12 +433,12 @@ function fixtures(){
  smoothLine(timber[1],207,101,280,121,9)
  for(let j=0;j<7;j++){
    let n=(j+1)*.123,u=208+I(n*73),v=I(101+20*n+36*n*(1-n))
-   let w=2*wind+S(clock*2-j*.55),k=[blue[2],chalk[7],brick[4],chalk[6],blue[3],chalk[7],brick[3]][j]
-   poly(k,u-3,v,u+3,v+1,u+I(2*w),v+9+I(S(j*.91+clock*2)))
+   let k=[blue[2],chalk[7],brick[4],chalk[6],blue[3],chalk[7],brick[3]][j]
+   poly(k,u-3,v,u+3,v+1,u,v+9+I(S(j*.91)))
    line(u-2,v,u+2,v+1,mix(k,c('ffc08a'),.4))
  }
  for(let j=0;j<16;j++){
-   let u=I(2*S(clock*3-j*.42)+j*.1),h=7-j*.32
+   let u=I(j*.12),h=7-j*.32
    b(281+j,109+u,1,h,brick[3]);if(j<4)b(281+j,111+u,1,1,chalk[6])
  }
  // tackle

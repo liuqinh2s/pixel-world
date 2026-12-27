@@ -7,13 +7,14 @@ import {DUSK,NIGHT,DAY} from './game.js'
 import {feedback,drawDrop,bounce,drawTreeFall,fallPose,farm,kettle,atmosphere} from './effects.js'
 import {vessel} from './lake.js'
 import {hull,boat,boatWater,lure,fishIcon} from './harbor.js'
-import {birds,groundLife,daylight} from './meadow.js'
+import {birds,groundLife,daylight,gustAt} from './meadow.js'
 import {treeSeeds} from './seasons.js'
 // Give notable trees stable forms in both the standing and falling passes.
 const variety=(x,y,t,seed)=>t==='maple'&&y===1&&x===4?0:t==='maple'&&y===3&&x===5?9:
  t==='oak'&&x===-2&&y===-1?4:t==='oak'&&x===3&&y===-1?3:
  Math.floor(hash(x,y,seed)*(treeTypes.includes(t)?10:3))
 const smallTargets=new Set(['stone','twig','flower','mush','berry','grass','reed','stump','ripe'])
+const foliage=new Set([...treeTypes,'grass','reed','flower','berry','bush'])
 const edgeSamples=[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]]
 
 // Sample the exact pixels displayed, including the wind offset of the crown.
@@ -95,15 +96,16 @@ export function createView(canvas,sim){
   for(let j=Math.floor(p.y-range);j<=p.y+range;j++)for(let i=Math.floor(p.x-range);i<=p.x+range;i++){
    if(i < -R||i>R||j < -R||j>R)continue
    const [x,y]=screen(i,j)
-   if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25)groundLife(g,w,i,j,x,y,t,sky)
-   const o=at(w,i,j);if(!o)continue
    if(x<-120||y<-120||x>W+120||y>H+120)continue
+   const gust=gustAt(sky,t,i,j,reduce)
+   if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25)groundLife(g,w,i,j,x,y,t,sky,gust)
+   const o=at(w,i,j);if(!o)continue
    let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
    if(o.t==='fire'&&o.fuel>0)lights.push([x,y-6,118])
    if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41])
    if(o.t==='lamp')lights.push([x+5,y-14,80])
    if(x<-52||y<-17||x>W+52||y>H+108)continue
-   shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k})
+   shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k,gust})
   }
   const [bx,by]=screen(vessel.x,vessel.y),tier=sim.data.log.tier
   if(bx>-65&&by>-60&&bx<W+65&&by<H+100){
@@ -198,10 +200,10 @@ export function createView(canvas,sim){
   }
   objects.sort((a,b)=>a.y-b.y||a.x-b.x);items=objects
   for(let it of objects){
-   let {x,y,obj:o,v,big,k}=it
+   let {x,y,obj:o,v,big,k,gust}=it
    if(it.boat){
     if(y>py&&hull(tier,season).opaque(px-x,py-y-17))c.globalAlpha=.38
-    boat(g,x,y,t,tier,season,sky.wind,reduce?0:sim.flourish);c.globalAlpha=1;continue
+    boat(g,x,y,t,tier,season,sky.wind&&!reduce,reduce?0:sim.flourish);c.globalAlpha=1;continue
    }
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
@@ -217,10 +219,9 @@ export function createView(canvas,sim){
    }
    if(o.t==='pot')v=o.dish?(o.finish<=sim.data.time?4:1+Math.floor(t*6)%3):0
    if(o.t==='sapling')v=Math.min(2,Math.floor((sim.data.time-o.planted)/98))
-   let art=it.art=sprite(o.t==='fire'&&o.fuel<=0?'ashes':o.t,o.t==='fire'?Math.floor(t*9)%3:v,season)
-   const moving=big||['grass','reed','flower','berry','bush'].includes(o.t)
-   const gust=Math.sin(t*(sky.wind?4:2.4)+(o.x-o.y)*.44+v)
-   const sway=moving?Math.round(gust*(sky.wind&&!reduce?1.7:.66)):0
+   const kind=o.t==='fire'&&o.fuel<=0?'ashes':o.t
+   const art=it.art=sprite(kind,kind==='fire'?Math.floor(t*9)%3:v,season)
+   const sway=foliage.has(o.t)?Math.round(gust):0
    const elapsed=fx.since(k),dx=elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
    it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(big||o.t==='tent'?25:10)&&(big||o.t==='tent'||y-py<14)
    it.split=big?-15:-4
@@ -237,7 +238,7 @@ export function createView(canvas,sim){
    }else c.drawImage(img,ax,ay)
    c.globalAlpha=1;if(o===focus)c.filter='none'
    if(o.t==='pot')kettle(g,x,y,o,t,sim.data.time)
-   if(['bed','ripe'].includes(o.t))farm(g,x,y,o,t,sky)
+   if(['bed','ripe'].includes(o.t))farm(g,x,y,o,sky,gust)
    if(o.hits&&big){
     g.box(x-4,y-7,4+o.hits,2,'#482537');g.line(x-4,y-7,x-1+o.hits,y-8,'#ffcc74')
    }
@@ -258,7 +259,7 @@ export function createView(canvas,sim){
     g.box(x+Math.sin(h*.4+j)*5,y-7-h,1,1,h<16?'#ffe67c':'#efa463')
    }
    if(o.t==='lamp')g.box(x+4,y-17,3,4,'#fff9af')
-   if(big&&o.t!=='pine'&&!reduce&&season!==3){
+   if(big&&o.t!=='pine'&&sky.wind&&!reduce&&season!==3){
     let f=(t*.19+hash(o.x,o.y,w.seed))%1
     if(f<.65)g.box(x+Math.cos(f*16+v)*17+f*12,y-38+f*60,2,1,season===2||o.t==='maple'?'#ffb83a':'#e1e75c')
    }

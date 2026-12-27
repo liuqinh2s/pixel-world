@@ -35,17 +35,16 @@ export function drawTreeFall(g,x,y,f,time,season,variant){
  c.drawImage(a.img,0,0,a.img.width,a.cy-4,-a.cx,5-a.cy,a.img.width,a.cy-4)
  c.restore()
 }
-export function farm(g,x,y,o,t,sky){
+export function farm(g,x,y,o,sky,gust=0){
  if(o.moist>0||sky.wet){
   g.ellipse(x,y,11,8,'#381c3366')
   g.box(x-6,y+5,3,1,'#e4b289');g.dot(x+5,y-5,'#fff2c2')
  }
  if(!o.crop)return
  const stage=o.t==='ripe'?3:o.growth>.52?2:o.growth>.13?1:0
- for(const [a,b] of [[0,-5],[-6,5],[6,5]])vegetable(g,x+a,y+b,o.crop,stage,t)
+ for(const [a,b] of [[0,-5],[-6,5],[6,5]])vegetable(g,x+a,y+b,o.crop,stage,gust)
  if(stage===3){
-  const h=Math.round(1+Math.sin(t*4))
-  g.box(x+8,y-21+h,1,5,'#ffeb72');g.box(x+6,y-19+h,5,1,'#fff8bd')
+  g.box(x+8,y-20,1,5,'#ffeb72');g.box(x+6,y-18,5,1,'#fff8bd')
  }
 }
 export function kettle(g,x,y,o,t,time){
@@ -59,7 +58,7 @@ export function kettle(g,x,y,o,t,time){
   if(!done&&u<.52)g.ellipse(x+Math.sin(i+t*4)*7,y-16-u*5,1,1,'#ffed9a')
  }
  if(done){
-  const v=y-35+Math.round(Math.sin(4*t)*1.5)
+  const v=y-35
   g.ellipse(x,v,6,6,'#4e2932');g.ellipse(x,v,5,5,'#ffd464')
   g.line(x-3,v,x-1,v+2,'#4c2728',2);g.line(x-1,v+2,x+2,v-2,'#4c2728',2)
  }
@@ -207,7 +206,7 @@ export function atmosphere(g,W,H,sky,t,reduce,offset,gameTime){
   g.c.fillStyle=fog;g.c.fillRect(0,0,W,H)
  }else if(weather==='cloud'||snow)box(0,0,W,H,snow?'#abc8e923':'#29335d2b')
  if(weather==='storm'&&!reduce&&gameTime%42<.22)box(0,0,W,H,'#e6f6ff42')
- if(!(wet||snow||wind||season===2))return
+ if(!(wet||snow||wind&&!reduce))return
  const n=Math.min(440,Math.ceil(W*H/(wet?520:snow?1000:4900)))*(reduce?.3:1)
  const wrap=(n,d)=>(n%d+d)%d
  for(let i=0;i<n;i++){

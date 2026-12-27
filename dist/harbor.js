@@ -29,9 +29,9 @@ export function boatWater(g,x,y,art,t){
   box(x+(i%2?1:-1)*(u*12+10+i),y+Math.sin(i*3.4+t)*2+u*3,1+(1-u)*7,1,i%3?'#afe7d8':'#fcfff2')
  }
 }
-export function boat(g,x,y,t,tier,season,storm,flourish=0){
+export function boat(g,x,y,t,tier,season,wind,flourish=0){
  const a=hull(tier,season),{c,line,ellipse,box,dot}=g
- const v=Math.round(Math.sin(t*1.65)*(storm?2:1))
+ const v=Math.round(Math.sin(t*1.65)*(wind?2:1))
  const j=y+v
  c.drawImage(a.img,x-a.cx,j-a.cy)
  if(flourish>0){
@@ -47,7 +47,7 @@ export function boat(g,x,y,t,tier,season,storm,flourish=0){
  }
  if(tier>=2){
   for(let k=0;k<18;k++){
-   const h=Math.round(Math.sin(t*(storm?9:5)-k*.43)*(.35+k*.09))
+   const h=wind?Math.round(Math.sin(t*7-k*.43)*(.35+k*.09)):Math.round(k*.1)
    box(x+8+k,j-65+h,1,7-k*.32,red)
    box(x+8+k,j-65+h,1,1,fire)
    if(k===4)box(x+8+k,j-65+h,1,5,cream)

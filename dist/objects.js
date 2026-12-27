@@ -66,11 +66,11 @@ function bed(d,r){
  }
  for(let i of [-12,11])for(let j of [-11,8]){box(i,j,2,4,B[1]);box(i,j,2,2,T[4])}
 }
-export function vegetable(d,x,y,id,stage,t){
+export function vegetable(d,x,y,id,stage,gust=0){
  const {ellipse,line,box,dot}=d
  if(!stage){box(x-1,y-1,3,2,B[0]);dot(x,y-1,T[4]);return}
  const tall=id==='tomato'||id==='corn',h=stage===1?3:tall?stage*5:stage*2
- const wave=Math.round(Math.sin(t*2+y)*h*.09)
+ const wave=Math.round(gust*h/15)
  line(x,y,x+wave,y-h,G[0],2);line(x,y,x+wave,y-h,G[4])
  for(let sign of [-1,1]){
   const a=x+sign*(stage+1)+wave,b=y-h+(sign===1?2:0)
@@ -105,7 +105,9 @@ function draw(d,r,t,v,season){
   break
  case 'fire':case 'ashes':
   ellipse(0,0,11,5,B[0])
-  for(let j=0;j<10;j++){let a=j*.628;stone(d,r,Math.cos(a)*10,Math.sin(a)*5,3,4)}
+  // The fire and ash sprites share one stone rim, independent of the flame frame.
+  const rim=random(10200)
+  for(let j=0;j<10;j++){let a=j*.628;stone(d,rim,Math.cos(a)*10,Math.sin(a)*5,3,4)}
   for(let i of [-1,1]){line(-6,i*3,5,-i*4,B[1],3);line(-6,i*3,5,-i*4,B[4]);box(-6,i*3,2,2,T[4])}
   if(t==='fire'){
    for(let i=0;i<5;i++){
