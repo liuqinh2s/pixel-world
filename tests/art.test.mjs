@@ -133,6 +133,47 @@ test('grass and crops stay fixed in all weather, including thunder and heavy sno
  }
 })
 
+test('rain and thunderstorms dim the field without replacing its palette',()=>{
+ const data=newGame(731)
+ for(const firstSeason of [0,1]){
+  const sky=climate({...data,firstSeason},2*PERIOD)
+  assert.ok(sky.wet)
+  const layers=[],fog=[]
+  const c={globalCompositeOperation:'source-over',fillRect(){},
+   createLinearGradient:()=>({addColorStop:(p,color)=>fog.push(parseInt(color.slice(-2),16))})}
+  const g={c,line(){},dot(){},box(x,y,w,h,color){
+   if(w===400&&h===240)layers.push([c.globalCompositeOperation,color])
+  }}
+  atmosphere(g,400,240,sky,1,false,[0,0],95)
+  assert.equal(c.globalCompositeOperation,'source-over')
+  assert.equal(layers.length,1)
+  const [[blend,tint]]=layers
+  assert.equal(blend,'multiply')
+  const gains=tint.slice(1).match(/../g).map(hex=>parseInt(hex,16)/255)
+  assert.equal(gains.length,3)
+  assert.ok(gains.every(k=>k>.6&&k<=1))
+  assert.ok(fog.every(alpha=>alpha<40))
+ }
+})
+
+test('warm foreground pixels on the boathouse screen stay warm in rain',t=>{
+ raster(t)
+ const canvas=destination(),ctx=canvas.getContext('2d')
+ panorama(ctx,3.8,0,0)
+ const day=canvas.pixels
+ panorama(ctx,3.8,1,0)
+ const wet=canvas.pixels
+ let warm=0,retained=0
+ // Compare the lower half, leaving room for individual raindrops and reflections.
+ for(let i=day.length/2;i<day.length;i+=4){
+  if(day[i]>day[i+1]+30&&day[i+1]>day[i+2]+25){
+   warm++
+   if(wet[i]>wet[i+1]+10&&wet[i+1]>wet[i+2]+10)retained++
+  }
+ }
+ assert.ok(retained>warm*.75)
+})
+
 test('forecast has no wind events, precipitation falls vertically and no leaves blow across clear skies',()=>{
  const data=newGame(731)
  const seen=new Set()

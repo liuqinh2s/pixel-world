@@ -191,12 +191,13 @@ export function atmosphere(g,W,H,sky,t,reduce,offset,gameTime){
  const {weather,wet,snow}=sky
  const {box,dot,line}=g
  if(wet){
-  g.c.globalCompositeOperation='color'
-  box(0,0,W,H,'#547991ce')
+  // Dim the existing palette under clouds. A color blend replaces the scene's hues.
+  const storm=weather==='storm'
+  g.c.globalCompositeOperation='multiply'
+  box(0,0,W,H,storm?'#aebfdb':'#d4e1f0')
   g.c.globalCompositeOperation='source-over'
-  box(0,0,W,H,weather==='storm'?'#172b50a9':'#37587477')
   const fog=g.c.createLinearGradient(0,0,0,H*.67)
-  fog.addColorStop(0,'#a2d3df5e');fog.addColorStop(1,'#92ccd700')
+  fog.addColorStop(0,storm?'#a2d3df20':'#a2d3df14');fog.addColorStop(1,'#a2d3df00')
   g.c.fillStyle=fog;g.c.fillRect(0,0,W,H)
  }else if(weather==='cloud'||snow)box(0,0,W,H,snow?'#abc8e923':'#29335d2b')
  if(weather==='storm'&&!reduce&&gameTime%42<.22)box(0,0,W,H,'#e6f6ff42')

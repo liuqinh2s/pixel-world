@@ -45,7 +45,7 @@ export function waterfront({enter,fullscreen,reduced}){
   if(!reduced()||first||Math.abs(water-(step===1?1:0))>.001||Math.abs(dark-(step===2?1:0))>.001){
    panorama(ctx,reduced()?1.1:t,water,dark)
    panel.style.setProperty('--sky','rgb('+[130-69*water-120*dark,198-114*water-181*dark,241-129*water-175*dark].map(Math.round).join(',')+')')
-   panel.style.setProperty('--soil','rgb('+[154-100*water-133*dark,91-33*water-66*dark,46+16*water+4*dark].map(Math.round).join(',')+')')
+   panel.style.setProperty('--soil','rgb('+[154-26*water-133*dark,91-11*water-66*dark,46-3*water+4*dark].map(Math.round).join(',')+')')
   }
   first=false
  }

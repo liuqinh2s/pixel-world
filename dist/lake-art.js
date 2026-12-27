@@ -569,15 +569,16 @@ function atmosphere(){
     }else{
      if(v>0){
       let far=d<=4?1:d===5?.53:d===6?.14:d===7?.17:d===8?.05:d===9?.005:0
-      let haze=(.06+far*.98)*(.45+.55*fogY),clouds=1-haze
+      let haze=(.035+far*.52)*(.45+.55*fogY),clouds=1-haze
       let f=1-.3*edge,hl=Y*Y*Y*Y
       let nr=12+.07*r+Y*6+hl*48,ng=16+g*.083+Y*23+hl*85,nb=38+b*.099+Y*57+hl*103
       if(d<4){nr=24+r*.035;ng=29+g*.14;nb=81+b*.44}
       let a1=1-far*.48
       nr=nr*a1+skyS*(1-a1);ng=ng*a1+skyG*(1-a1);nb=nb*a1+skyB*(1-a1)
       let farR=90+36*fogY,farG=126+42*fogY,farB=146+49*fogY
-      let rr=(13+r*.36+112*hl)*clouds+farR*haze,rg=(36+g*.31+30*Y+104*hl)*clouds+farG*haze,rb=(50+b*.34+32*Y+104*hl)*clouds+farB*haze
-      if(d===9){rr+=r*.24;rg+=g*.07;rb+=b*.07;nr+=r*.105;ng+=g*.12;nb+=b*.08}
+      // Keep the original local colors in rain, with more haze on the distant hills.
+      let rr=r*.83*clouds+farR*haze,rg=g*.88*clouds+farG*haze,rb=b*.94*clouds+farB*haze
+      if(d===9){nr+=r*.105;ng+=g*.12;nb+=b*.08}
       if(d===10){rr*=.82;rg*=.84;rb*=.84;nr*=.6;ng*=.59;nb*=.61}
       R=r*sun+night*nr*f+rain*rr*f;G=g*sun+night*ng*f+rain*rg*f;B=b*sun+night*nb*f+rain*rb*f
      }
