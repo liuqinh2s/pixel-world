@@ -1,31 +1,8 @@
 import {surface,paint,border,bark as B,dark,greens as G,pine as P,sage as S,ochre as O,slate as R,tan as T} from './pixels.js'
 import {random,treeTypes,iso} from './world.js'
 
-import {woodland} from './forest.js'
+import {fieldArt} from './forest.js'
 const cache=new Map()
-function leaves(d,r,x,y,w,h,p,l=0){
- const {box,ellipse,dot}=d
- ellipse(x,y,w-1,h-1,p[l])
- const size=Math.max(3,w*.36)
- for(let i=0;i<13;i++){
-  let a=i*2.4,u=Math.cos(a)*w*.76,v=Math.sin(a)*h*.72,rad=size*(.65+r()*.62)
-  ellipse(x+u,y+v,rad,rad*.78,p[l+(v+u*.38<0?1:0)])
- }
- for(let i=0;i<2*w;i++){
-  let u=r()*1.8-.9,v=r()*1.6-.8
-  if(u*u+v*v>.77)continue
-  let b=Math.max(1,Math.min(3,Math.round(1.55-v-u*.66+r()*.9)))
-  ellipse(x+u*w,y+v*h-1,1.3+r()*size,1.3+r()*size*.6,p[l+b])
- }
- for(let i=0;i<w*3.7;i++){
-  let u=r()*2-1,v=r()*2-1
-  if(u*u+v*v>1.12)continue
-  let a=x+u*w,b=y+v*h-1
-  const n=Math.min(6,Math.max(1,Math.round(2.8+l-v*1.65-u*.94+(r()-.5)*2.3)))
-  box(a-1,b,2+r()*2,1,p[n]);box(a,b-1,1+r(),1,p[n])
-  if(r()<.3){dot(a+2,b-2,p[n]);dot(a-1,b+1,p[n-1])}
- }
-}
 function stone(d,r,x,y,w,h){
  const {poly,line,box,dot}=d
  const f=a=>a.map((q,i)=>i%2?y+q*h:x+q*w),j=r()*.4-.2
@@ -35,15 +12,6 @@ function stone(d,r,x,y,w,h){
  poly(f([.16,-.11,.3+j,-.48,.69,-.75,.87,-.27,.55,-.06]),R[1])
  line(x-w*.67,y-h*.67,x-w*.34,y-h*.9,R[6]);line(x-w*.3,y-h*.92,x+w*.16,y-h*.95,R[5])
  if(w>7){box(x-w*.52,y-h*.37,3,1,R[5]);dot(x-2,y-h*.16,R[2]);line(x+w*.25,y-h*.62,x+w*.07,y-h*.46,R[2])}
-}
-function tuft(d,r,h,reed){
- for(let i=0;i<12;i++){
-  const u=(r()-.5)*15,b=-r()*2,q=(.38+r()*.66)*h,p=i%2?S:T,k=i<5?0:1
-  d.line(u*.38,b,u,b-q,p[k+1],2);d.line(u*.38,b-1,u,b-q,p[3+k]);d.line(u,b-q,u*1.44,b-q-2,p[5])
- }
- if(reed)for(let j=-1;j<=1;j++){
-  d.line(j*3,0,j*5,-17+j*2,S[2]);d.box(j*5-1,-22+j*2,3,6,B[2]);d.box(j*5-1,-21+j*2,1,4,T[3])
- }
 }
 function tent({box,line,poly}){
  poly([-25,0,-11,-28,5,-36,24,-9,11,4,-8,10],T[1],dark)
@@ -124,53 +92,17 @@ export function vegetable(d,x,y,id,stage,t){
 function draw(d,r,t,v,season){
  const {box,dot,line,ellipse,poly}=d
  switch(t){
- case 'oak':case 'birch':case 'maple':case 'pine':woodland(d,r,t,v,season);break
  case 'pot':pot(d,v);break
  case 'sapling':
   line(0,0,0,-7-v*4,B[2],2);line(0,0,0,-7-v*4,B[4])
   for(let i=0;i<3+v;i++){let x=(i%2?1:-1)*4,y=-5-i*(2+v)
    line(0,y+3,x,y,G[1]);ellipse(x,y,3+v,2+v,G[2]);ellipse(x-1,y-1,2+v,1+v,G[4]);box(x-2,y-2,2,1,G[6])}
   break
- case 'wood':
-  line(-5,-2,3,-6,B[0],5);line(-4,-2,4,-6,B[2],4);line(-4,-4,4,-8,B[4],2);line(-4,-4,4,-8,B[5])
-  ellipse(-4,-2,3,3,B[1]);ellipse(-4,-2,2,2,T[4]);dot(-4,-2,B[2]);break
  case 'acorn':case 'cone':case 'wing':case 'catkin':
   ellipse(0,-3,3,3,T[2]);ellipse(-1,-4,2,2,T[4]);ellipse(0,-6,4,1,B[2]);line(0,-6,2,-9,B[3])
   ellipse(3,-8,2,1,t==='wing'?O[4]:G[4]);box(1,-9,3,1,T[6]);box(-2,-4,2,1,T[6])
   if(t==='cone')for(let j=0;j<3;j++)box(j%2-2,-5+j*2,4,1,B[2])
   break
- case 'rock':
-  stone(d,r,1,-1,12+v,14+v*2);stone(d,r,-8,1,6,7);stone(d,r,10,1,5,5)
-  for(let i=0;i<4;i++){
-   let u=i*3-5,y=-9-i%2*3
-   line(u,y,u+2,y-2,'#6d4a47',2);line(u,y,u+2,y-2,'#ffb437');box(u,y-1,2,1,'#fff59a')
-  }
-  for(let i=0;i<10;i++)box(r()*22-12,1+r()*2,1+r()*3,1,i%2?R[2]:R[4])
-  break
- case 'stone':stone(d,r,-2,0,5,5);stone(d,r,4,1,2,3);break
- case 'twig':
-  for(let j=-1;j<2;j++){let a=2*j;line(-8+a,0,5+a,-6,B[1],3);line(-8+a,0,5+a,-6,B[4]);box(-8+a,1,2,2,T[4])}
-  line(0,-4,1,-8,B[2],2);dot(1,-8,T[5]);break
- case 'stump':
-  box(-5,-6,11,7,B[2]);for(let a of [-4,-2,1,3])box(a,-4,1,5,a<0?B[4]:B[1])
-  ellipse(0,-6,5,2,B[5]);ellipse(0,-6,3,1,B[3]);box(-1,-6,2,1,T[5]);break
- case 'berry':case 'bush':
-  line(0,0,-6,-8,B[1],2);line(0,0,4,-9,B[2],2)
-  leaves(d,r,0,-7,11,6,P);leaves(d,r,-2,-10,8,5,G)
-  if(t==='berry')for(let [a,b] of [[-8,-9],[-4,-13],[0,-10],[5,-12],[7,-6],[-4,-6],[3,-5]]){
-   ellipse(a,b,2,2,'#78243a');box(a-1,b-1,3,3,'#e2353e');box(a,b-2,1,2,'#fe6a42');dot(a-1,b-1,'#ffdb91')
-  }break
- case 'grass':case 'reed':tuft(d,r,t==='reed'?18:11,t==='reed');break
- case 'mush':
-  for(let [a,b,w] of [[-3,0,5],[4,1,3]]){
-   box(a-1,b-5,3,6,T[5]);box(a+1,b-4,1,5,T[3]);ellipse(a,b-w-1,w,w*.8,'#992a32')
-   ellipse(a-1,b-w-2,w-1,w*.62,'#e7402d');box(a-3,b-w-3,2,2,'#fff2bb');dot(a+1,b-w-2,T[6])
-  }break
- case 'flower':
-  for(let [a,b] of [[-4,-6],[1,-10],[4,-5]]){
-   line(a*.7,0,a,b,G[1]);line(0,-1,a*1.7,-4,G[3],2)
-   box(a-3,b-1,7,3,'#fff6cf');box(a-1,b-3,3,7,'#fffdf4');box(a-1,b-1,3,3,'#ffb12b');dot(a,b,'#f66c27')
-  }break
  case 'fire':case 'ashes':
   ellipse(0,0,11,5,B[0])
   for(let j=0;j<10;j++){let a=j*.628;stone(d,r,Math.cos(a)*10,Math.sin(a)*5,3,4)}
@@ -191,7 +123,9 @@ function draw(d,r,t,v,season){
 }
 export function sprite(t,v=0,season=0){
  const id=t+v+':'+season+':'+iso;if(cache.has(id))return cache.get(id)
- const big=treeTypes.includes(t),w=big?92:60,h=big?114:62
+ const wild=fieldArt(t,v,season)
+ if(wild){cache.set(id,wild);return wild}
+ const big=false,w=60,h=62
  const c=surface(w,h),cx=w/2,cy=h-13
  draw(paint(c,cx,cy),random(100*t.charCodeAt(0)+v),t,v,season)
  border(c,big?'#192937':['flower','grass','reed','berry','bush'].includes(t)?'#30462f':dark)

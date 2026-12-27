@@ -1,8 +1,10 @@
 # 荒野拾光 · 灯船湖畔
 
-[湖畔存档 · 从种子 731 出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=shore&seed=731)　[主存档 · 继续原来的世界](https://pixel-world.liuqinh2s.chatgpt.site/)
+[金枫存档 · 从秋天开始](https://pixel-world.liuqinh2s.chatgpt.site/?slot=maple&seed=731)　[湖畔存档 · 从种子 731 出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=shore&seed=731)　[主存档 · 继续原来的世界](https://pixel-world.liuqinh2s.chatgpt.site/)
 
 这款单人生存沙盒默认使用正交俯视。打开暂停菜单可在同一位置切换 2:1 菱形视角。岛屿由种子生成。草甸、冷杉林、金枫坡、芦苇湿地、碎石岭和沙滩分布在水域之间。角色、树木、地形、水面、光照及图标都由 JavaScript 在 Canvas 上逐像素绘制。音效来源见 [AUDIO.md](AUDIO.md)。
+
+新档从船屋前开始。轻点天空切换晴雨和星夜，点右上角可横屏全屏。金枫存档从种子 731 的秋天开始，点「走进枫林」后摘浆果喂白兔，试试砍右边的红枫。想再看船屋，可以从暂停菜单打开「船屋看景」，这段时间游戏内的时钟会停下。
 
 ## 岸边的灯船
 
@@ -54,7 +56,7 @@
 | 镜头 | 鼠标滚轮或双指缩放。右上角全屏键请求横屏全屏，浏览器不支持时改用横屏布局。暂停菜单还可切换视角 |
 | 取消 / 暂停 | Esc 返回或暂停，鼠标右键取消当前工具 |
 
-主存档和湖畔存档各有独立的进度、设置与备份，在暂停菜单中切换。重新打开游戏会等到玩家操作后再开始计时。首次打开旧档时会保留原有物件、建筑、背包和地皮，旧菜圃继续生长胡萝卜。新世界使用更稀疏的资源分布。存档和最近一次备份保留在当前站点的浏览器本地存储中。切换设备或浏览器不会同步进度。暂停菜单可查看种子，选择“新世界”并确认后会替换当前进度。同一种子可重现初始地形。新浏览器也可以用 [种子 731](https://pixel-world.liuqinh2s.chatgpt.site/?seed=731) 开局，已有存档会优先加载。
+主存档、湖畔存档和金枫存档各有独立的进度、设置与备份，在暂停菜单中切换。重新打开游戏会等到玩家操作后再开始计时。首次打开旧档时会保留原有物件、建筑、背包和地皮，旧菜圃继续生长胡萝卜。新世界使用更稀疏的资源分布。存档和最近一次备份保留在当前站点的浏览器本地存储中。切换设备或浏览器不会同步进度。暂停菜单可查看种子，选择“新世界”并确认后会替换当前进度。同一种子可重现初始地形。新浏览器也可以用 [种子 731](https://pixel-world.liuqinh2s.chatgpt.site/?seed=731) 开局，已有存档会优先加载。
 
 ## 本地开发
 
@@ -78,6 +80,7 @@ node --test tests/*.mjs
 | [game.js](dist/game.js) | 生存数值、昼夜、食物、建造、作物、重生和存档 |
 | [terrain.js](dist/terrain.js)、[view.js](dist/view.js) | 地形分块、两种投影、遮挡排序和昼夜光影 |
 | [seasons.js](dist/seasons.js)、[camp.js](dist/camp.js) | 天气、作物、配方、菜圃和烹饪菜单 |
+| [lake-art.js](dist/lake-art.js)、[inlet.js](dist/inlet.js) | 船屋全景和游戏共用的角色、动物、树木、采集物与灯船绘制 |
 | [lake.js](dist/lake.js)、[harbor.js](dist/harbor.js) | 修船、鱼获、咬钩与收线、帆船和倒影 |
 | [forest.js](dist/forest.js)、[meadow.js](dist/meadow.js) | 季节树冠、草簇、鱼影、云影和飞鸟 |
 | [effects.js](dist/effects.js)、[controls.js](dist/controls.js) | 倒树、弹跳、粒子、天气绘制和触控手势 |

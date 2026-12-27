@@ -9,6 +9,10 @@ import {vessel} from './lake.js'
 import {hull,boat,boatWater,lure,fishIcon} from './harbor.js'
 import {birds,groundLife,daylight} from './meadow.js'
 import {treeSeeds} from './seasons.js'
+// Give notable trees stable forms in both the standing and falling passes.
+const variety=(x,y,t,seed)=>t==='maple'&&y===1&&x===4?0:t==='maple'&&y===3&&x===5?9:
+ t==='oak'&&x===-2&&y===-1?4:t==='oak'&&x===3&&y===-1?3:
+ Math.floor(hash(x,y,seed)*(treeTypes.includes(t)?10:3))
 const smallTargets=new Set(['stone','twig','flower','mush','berry','grass','reed','stump','ripe'])
 const edgeSamples=[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]]
 
@@ -39,7 +43,7 @@ export function pickSprite(items,u,v){
 export function coversHarvest(it,points){
  const {x,y,art,shift,split}=it
  for(const p of points){
-  if(y<p.base||Math.abs(x-p.x)>38||y-p.y>90)continue
+  if(y<p.base||Math.abs(x-p.x)>41||y-p.y>101)continue
   const dy=p.y-y,dx=p.x-x-(dy<split?shift:0)
   if(art.opaque(dx,dy)||art.opaque(dx-3,dy)||art.opaque(dx+3,dy))return true
  }
@@ -63,8 +67,8 @@ export function createView(canvas,sim){
  }
  const screen=(x,y)=>{let [a,b]=project(x,y);return [offset[0]+Math.round(a),offset[1]+Math.round(b)]}
  function resize(width,height,zoom){
-  const base=Math.max(1,Math.round(Math.min(Math.max(width,height)/430,Math.min(width,height)/235)))
-  const factor=clamp((width<550&&height>470?width/264:height<510?height/249:base)*zoom,Math.max(1,width/950,height/700),8)
+  const base=Math.max(1,Math.round(Math.min(Math.max(width,height)/400,Math.min(width,height)/240)))
+  const factor=clamp((width<550&&height>470?width/302:height<510?height/238:base)*zoom,Math.max(1,width/950,height/700),8)
   W=canvas.width=Math.ceil(width/factor);H=canvas.height=Math.ceil(height/factor);c.imageSmoothingEnabled=false
   veil.canvas.width=W;veil.canvas.height=H
  }
@@ -94,7 +98,7 @@ export function createView(canvas,sim){
    if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25)groundLife(g,w,i,j,x,y,t,sky)
    const o=at(w,i,j);if(!o)continue
    if(x<-120||y<-120||x>W+120||y>H+120)continue
-   let k=key(i,j),v=hash(i,j,w.seed)*(treeTypes.includes(o.t)?10:3)|0,big=treeTypes.includes(o.t)
+   let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
    if(o.t==='fire'&&o.fuel>0)lights.push([x,y-6,118])
    if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41])
    if(o.t==='lamp')lights.push([x+5,y-14,80])
@@ -106,7 +110,7 @@ export function createView(canvas,sim){
    const art=hull(tier,season)
    boatWater(g,bx,by,art,t)
    objects.push({x:bx,y:by,boat:true})
-   if(tier>=2){lights.push([bx+5,by-28,118]);lights.push([bx+39,by-45,105])}
+   if(tier>=2){lights.push([bx-30,by-27,118]);lights.push([bx+14,by-50,105])}
   }
   if(mode!=='hand'){
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
@@ -130,11 +134,11 @@ export function createView(canvas,sim){
    const [x,y]=screen(f.x,f.y)
    const angle=fallPose(f,sim.data.time),u=Math.sin(angle)*40
    if(Math.hypot(p.x-f.x,p.y-f.y)<4.5){
-    for(const h of [9,24,42])visibleHarvest.push({x:x+Math.sin(angle)*h,y:y-5-Math.cos(angle)*h,base:y+.1})
+    for(const h of [9,24,42,58,70])visibleHarvest.push({x:x+Math.sin(angle)*h,y:y-5-Math.cos(angle)*h,base:y+.1})
    }
    g.line(x,y,x+u,y+4,'#12223955',3)
    g.ellipse(x+u,y+4,17,6,'#0c312e4c')
-   objects.push({x,y:y+.1,f,v:hash(f.x,f.y,w.seed)*10|0})
+   objects.push({x,y:y+.1,f,v:variety(f.x,f.y,f.t,w.seed)})
   }
   for(const d of sim.data.loot){
    const age=sim.data.time-d.start,[height,r]=bounce(age-d.slot*.036)
@@ -157,10 +161,10 @@ export function createView(canvas,sim){
   const pet=sim.data.log.pet
   if(pet){
    const [x,y]=screen(pet.x,pet.y)
-   shadow(g,x,y,'rabbit');objects.push({x,y,rabbit:pet})
+   shadow(g,x,y,'rabbit');objects.push({x,y,rabbit:pet});visibleHarvest.push({x,y:y-8,base:y+1})
   }
   if(!animals.length&&!pet){
-   for(const [x,y] of [[2,2],[-2,1],[3,2]])if(pass(w,Math.round(p.x)+x,Math.round(p.y)+y)){
+   for(const [x,y] of [[1,2],[2,2],[-2,1],[3,2]])if(pass(w,Math.round(p.x)+x,Math.round(p.y)+y)){
     animals.push({x:Math.round(p.x)+x,y:Math.round(p.y)+y,seed:7,hop:0,timer:2.3,left:true})
     break
    }
@@ -201,7 +205,7 @@ export function createView(canvas,sim){
    }
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
-   if(it.player){hero(g,x,y,p,t,sim.job,sim.fishing,sim.repel);continue}
+   if(it.player){hero(g,x,y,p,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since);continue}
    if(it.rabbit){
     rabbit(g,x,y,it.rabbit,t,sim.data.time)
     if(!pet&&sim.data.inv.fruit&&!it.rabbit.running&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4){
@@ -288,12 +292,17 @@ export function createView(canvas,sim){
   if(dusk>0){
    veil.globalCompositeOperation='source-over';veil.clearRect(0,0,W,H)
    veil.fillStyle='rgba(177,54,29,'+red*.34+')';veil.fillRect(0,0,W,H)
-   veil.fillStyle='rgba(11,16,60,'+night*.79+')';veil.fillRect(0,0,W,H)
+   veil.fillStyle='rgba(9,22,73,'+night*.76+')';veil.fillRect(0,0,W,H)
    veil.globalCompositeOperation='destination-out'
    for(let [x,y,r] of [...lights,[px,py-12,36]]){
     let grad=veil.createRadialGradient(x,y,0,x,y,r)
     grad.addColorStop(0,'#000e');grad.addColorStop(.45,'#0009');grad.addColorStop(1,'#0000')
     veil.fillStyle=grad;veil.fillRect(x-r,y-r,r*2,r*2)
+   }
+   if(night>.01){
+    c.globalCompositeOperation='luminosity'
+    c.fillStyle='rgba(22,53,114,'+night*.36+')';c.fillRect(0,0,W,H)
+    c.globalCompositeOperation='source-over'
    }
    c.drawImage(veil.canvas,0,0)
   }
@@ -332,7 +341,7 @@ export function createView(canvas,sim){
    const a=shock*13
    sx+=Math.round(Math.cos(66*shock)*a);sy+=Math.round(Math.sin(94*shock)*a)
   }
-  offset=[Math.round(W*(H>W*1.5?.548:.5)-cam[0])+sx,Math.round(H*(H<268?.43:.504)-cam[1])+sy]
+  offset=[Math.round(W*.5-cam[0])+sx,Math.round(H*(H<268?.48:.505)-cam[1])+sy]
   land.draw(c,w,offset[0],offset[1],t,sim.sky.season)
   fx.ground(offset)
   drawWorld(dt)

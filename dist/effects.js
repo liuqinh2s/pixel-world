@@ -95,8 +95,8 @@ export function feedback(g,sim){
   if(tree){
    const pal=leafPalette(t,season)
    for(let i=0;i<(reduce?4:land?33:10);i++){
-    const a=land?land*(20+rnd()*32):rnd()*32-16
-    add('leaf',a,rnd()*15-7,(rnd()-.5)*37+(land||0)*19,rnd()*8-4,land?5+rnd()*10:32+rnd()*26,
+    const a=land?land*(23+rnd()*42):rnd()*32-16
+    add('leaf',a,rnd()*15-7,(rnd()-.5)*37+(land||0)*19,rnd()*8-4,land?5+rnd()*10:36+rnd()*32,
         land?27+rnd()*39:rnd()*28,pal[2+(rnd()*(pal.length-2)|0)],1.75+rnd()*1.35,pal[1])
    }
   }
@@ -197,7 +197,15 @@ export function feedback(g,sim){
 export function atmosphere(g,W,H,sky,t,reduce,offset,gameTime){
  const {weather,wind,wet,snow,season}=sky
  const {box,dot,line}=g
- if(weather==='cloud'||wet||snow)box(0,0,W,H,weather==='storm'?'#18285155':snow?'#abc8e923':'#29335d2b')
+ if(wet){
+  g.c.globalCompositeOperation='color'
+  box(0,0,W,H,'#547991ce')
+  g.c.globalCompositeOperation='source-over'
+  box(0,0,W,H,weather==='storm'?'#172b50a9':'#37587477')
+  const fog=g.c.createLinearGradient(0,0,0,H*.67)
+  fog.addColorStop(0,'#a2d3df5e');fog.addColorStop(1,'#92ccd700')
+  g.c.fillStyle=fog;g.c.fillRect(0,0,W,H)
+ }else if(weather==='cloud'||snow)box(0,0,W,H,snow?'#abc8e923':'#29335d2b')
  if(weather==='storm'&&!reduce&&gameTime%42<.22)box(0,0,W,H,'#e6f6ff42')
  if(!(wet||snow||wind||season===2))return
  const n=Math.min(440,Math.ceil(W*H/(wet?520:snow?1000:4900)))*(reduce?.3:1)

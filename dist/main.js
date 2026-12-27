@@ -1,3 +1,4 @@
+import {waterfront} from './inlet.js'
 import {key,xy,cell,pathTo,groundNames,mapColors,treeTypes,clamp,axes,iso,setProjection} from './world.js'
 import {newGame,session,advance,saveData,loadData,clock,name,food,itemOrder,recipes} from './game.js'
 import {createView} from './view.js'
@@ -10,12 +11,14 @@ import {campUI} from './camp.js'
 import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('world'),overlay=$('overlay')
-const shoreSlot=new URL(location.href).searchParams.get('slot')==='shore'
-const STORE='pixelworld.v1'+(shoreSlot?'.shore':''),settings=STORE+'.preferences'
+const params=new URL(location.href).searchParams
+const slot=params.get('slot'),shoreSlot=slot==='shore',mapleSlot=slot==='maple'
+const slotLabel=mapleSlot?'金枫存档':shoreSlot?'湖畔存档':'主存档'
+const STORE='pixelworld.v1'+(mapleSlot?'.maple':shoreSlot?'.shore':''),settings=STORE+'.preferences'
 const newSeed=()=>Math.floor(Math.random()*99999999)+1
 let gains=new Map(),camp,landscape=false,orientationChoice=null
 let pref={iso:false,sound:true,reduced:false,zoom:1},warn='',badSave=false
-let seed=new URL(location.href).searchParams.get('seed')
+let seed=params.get('seed')||(mapleSlot?'731':'')
 let data,sim,view,mode='hand',last=performance.now(),lastSave=0,dirty=true,stamp='',gainTime=0,notes=0,menu='',orient=false
 const pressed=new Set()
 let joy,guideId,guidePos,guideTile,engaged=false,phase='',lastAction='',recentTarget=false
@@ -80,9 +83,18 @@ function init(d){
  engaged=false;mode='hand';dirty=true;stamp='';resize();hud()
  if(d.dead)death()
 }
+const inlet=waterfront({enter:leaveInlet,fullscreen:fullScreen,reduced:()=>pref.reduced})
+function openInlet(){
+ release();quiet();menu='inlet';overlay.hidden=true
+ inlet.show(data.started?'继续旅程':sim.sky.season===2?'走进枫林':'走进荒野')
+}
+function leaveInlet(){
+ inlet.hide();close();resize()
+}
 function size(){return orient?[innerHeight,innerWidth]:[innerWidth,innerHeight]}
 function updateScreen(){
  const full=!!(document.fullscreenElement||document.webkitFullscreenElement||landscape)
+ inlet.updateSize(full)
  const id=full?'shrink':'expand',button=$('fullBtn')
  if(button.dataset.kind!==id){
   button.dataset.kind=id;button.innerHTML=pic(id)
@@ -146,9 +158,19 @@ function death(){
 }
 function pause(){
  const ok=save()
- dialog(shoreSlot?'暂停 · 湖畔存档':'暂停 · 主存档','<p>世界种子 '+data.w.seed+'　'+(ok?'已保存在此浏览器':'进度暂未保存')+'</p><div class="choices">'+
- button('继续游戏','resume',true)+'<div class="row">'+button('音效 '+(pref.sound?'开':'关'),'sound')+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+'</div><div class="row">'+button('生存手册','help')+button('切换横竖屏','rotate')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div>'+button(shoreSlot?'切换到主存档':'切换到湖畔存档','swap')+'</div>','pause')
- on('swap',()=>{if(save())location.href=location.pathname+(shoreSlot?'':'?slot=shore&seed=731')})
+ dialog('暂停 · '+slotLabel,'<p>世界种子 '+data.w.seed+'　'+(ok?'已保存在此浏览器':'进度暂未保存')+'</p><div class="choices">'+
+ button('继续游戏','resume',true)+'<div class="row">'+button('音效 '+(pref.sound?'开':'关'),'sound')+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+'</div><div class="row">'+button('生存手册','help')+button('切换横竖屏','rotate')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div>'+'<div class="row">'+button('船屋看景','pier')+button('切换存档','slots')+'</div>'+'</div>','pause')
+ on('pier',openInlet)
+ on('slots',()=>{
+  const entries=[['main','主存档',''],['shore','湖畔存档','?slot=shore&seed=731'],['maple','金枫存档','?slot=maple&seed=731']]
+  dialog('切换存档','<p>三份进度分别保存在此浏览器。当前为'+slotLabel+'。</p><div class="choices">'+entries.map(([id,label])=>button(label,id+'Slot',label===slotLabel)).join('')+button('返回','prev')+'</div>','slots')
+  on('prev',pause)
+  for(const [id,label,dest] of entries)on(id+'Slot',()=>{
+   if(label===slotLabel)return close()
+   if(save())location.href=location.pathname+dest
+   else dialog('进度暂未保存','<p>请检查本机存储空间后重试。</p>')
+  })
+ })
  on('resume',close);on('sound',()=>{pref.sound=!pref.sound;savePref();pause()})
  on('motion',()=>{pref.reduced=!pref.reduced;savePref();pause()})
  on('rotate',async()=>{
@@ -179,7 +201,7 @@ function manual(){
  on('back',pause)
 }
 function newWorld(){
- dialog('新世界','<p>这会替换当前的'+(shoreSlot?'湖畔存档':'主存档')+'，另一份存档不受影响。相同种子可以重现原始地形。</p><label>世界种子<input type="text" inputmode="numeric" id="seed" value="'+newSeed()+'" maxlength="9"></label><label>起始季节<select id="season"><option value="0">春季</option><option value="1">夏季</option><option value="2">秋季</option><option value="3">冬季</option></select></label><div class="row">'+button('取消','cancel')+button('确认新建','start',true)+'</div>')
+ dialog('新世界','<p>这会替换当前的'+slotLabel+'，其他存档不受影响。相同种子可以重现原始地形。</p><label>世界种子<input type="text" inputmode="numeric" id="seed" value="'+newSeed()+'" maxlength="9"></label><label>起始季节<select id="season"><option value="0">春季</option><option value="1">夏季</option><option value="2">秋季</option><option value="3">冬季</option></select></label><div class="row">'+button('取消','cancel')+button('确认新建','start',true)+'</div>')
  on('cancel',pause)
  on('start',()=>{
   if(!/^[1-9]\d{0,8}$/.test($('seed').value)){$('seed').value=newSeed();return}
@@ -308,6 +330,15 @@ function helpStep(){
   guidePos=candidates.find(({o})=>pathTo(w,p,o.x,o.y,true))?.o
   return text
  }
+ if(mapleSlot&&!data.log.tier&&!stats.fires&&!inv.wood&&!data.loot.length&&!data.falls.length&&data.time<45){
+  if(!inv.fruit&&!data.log.pet&&w.nodes[key(-1,1)]?.t==='berry'){
+   guidePos=w.nodes[key(-1,1)];return '摘一丛红浆果，喂给白兔'
+  }
+  if(inv.fruit&&!data.log.pet&&view.nearbyRabbit())return '点白兔喂浆果，让松露帮你捡木材'
+  if(data.log.pet&&w.nodes[key(4,1)]?.t==='maple'){
+   guidePos=w.nodes[key(4,1)];return '点红枫挥斧，金光亮时再点可重击'
+  }
+ }
  const loot=data.loot.find(o=>Math.hypot(o.x-p.x,o.y-p.y)<3.25)
  if(loot){
   guidePos={x:loot.x,y:loot.y,drop:loot}
@@ -429,6 +460,10 @@ window.addEventListener('keydown',e=>{
  let k=e.key.toLowerCase()
  if(!menu&&(k===' '||k==='e'))e.preventDefault()
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+ if(menu==='inlet'){
+  if(k==='escape'||k==='enter'||k===' '){e.preventDefault();leaveInlet()}
+  return
+ }
  if(menu){if(k==='escape'||k==='m'&&menu==='map'||k==='b'&&menu==='build'||k==='i'&&menu==='bag')close();return}
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
  if(k==='escape')return mode!=='hand'||sim.target||sim.fishing?setMode('hand'):pause()
@@ -504,6 +539,7 @@ window.addEventListener('pageshow',()=>{last=performance.now();resize()})
 canvas.addEventListener('contextrestored',()=>{view.reset();resize()})
 function frame(now){
  const seconds=(now-last)/1000;last=now
+ if(menu==='inlet'&&!document.hidden)inlet.frame(now)
  if(!document.hidden&&!menu){
   if(sim.target||sim.job||sim.fishing)engaged=true
   const dt=engaged?advance(sim,seconds,direction(),()=>!!menu):clamp(seconds,0,.05)
@@ -521,7 +557,9 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-init(data||newGame(/^[1-9]\d{0,8}$/.test(seed)?+seed:newSeed()))
+const fresh=!badSave&&(!data||(!data.started&&!data.time&&!data.dead))
+init(data||newGame(/^[1-9]\d{0,8}$/.test(seed)?+seed:newSeed(),mapleSlot?2:0))
+if(fresh)openInlet()
 if(warn)note(warn)
 if(badSave){
  dialog('存档无法读取','<p>旧档仍保留在浏览器中。刷新可重试，也可以明确选择开始新世界。</p><div class="row">'+button('刷新','retry')+button('新世界','fresh')+'</div>','recovery',true)

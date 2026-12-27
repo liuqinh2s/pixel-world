@@ -1,5 +1,5 @@
 import {noise,cell,hash,at} from './world.js'
-import {shrub} from './forest.js'
+
 import {surface} from './pixels.js'
 import {ripples} from './harbor.js'
 
@@ -13,7 +13,7 @@ function clouds(){
   const a=i/320,b=j/224
   const val=(shade(x,y)*(1-a)+a*shade(x-320/52,y))*(1-b)+(shade(x,y-224/43)*(1-a)+a*shade(x-320/52,y-224/43))*b
   const index=(i+j*320)*4,alpha=Math.max(0,Math.min(6,Math.round((val-.40)*14)))
-  img.data.set([12,42,73,alpha*9],index)
+  img.data.set([12,42,73,alpha*4],index)
  }
  c.putImageData(img,0,0)
  return veil=c.canvas
@@ -25,7 +25,7 @@ export function daylight(c,W,H,t,off,sky,reduced){
  if(!sky.wet&&!sky.snow){
   c.globalCompositeOperation='screen'
   let a=c.createLinearGradient(0,0,W*.75,H*.8)
-  a.addColorStop(0,'#ffcc5838');a.addColorStop(.52,'#ffec8a09');a.addColorStop(1,'#ed6b3605')
+  a.addColorStop(0,'#ffda6818');a.addColorStop(.52,'#ffec8a07');a.addColorStop(1,'#ed6b3605')
   c.fillStyle=a;c.fillRect(0,0,W,H)
   c.globalCompositeOperation='source-over'
  }
@@ -51,30 +51,43 @@ export function groundLife(g,w,i,j,x,y,tm,sky){
   return
  }
  if(k>4)return
- const tree=at(w,i,j)?.t
+ const occ=at(w,i,j)?.t
  const bank=!cell(w,i+1,j)||!cell(w,i-1,j)||!cell(w,i,j+1)||!cell(w,i,j-1)
- const weight=noise(i*.45,j*.45,w.seed+15)
- if(bank||['oak','birch','maple','pine'].includes(tree)||!tree&&a<.065&&weight>.45){
-  let u=x+(b<.5?-1:1)*(7+Math.floor(a*4)),h=y+Math.round(b*12)-3
-  if(k===3)shrub(g,u,h,v,sky.season===3?3:2,true,b>.58)
-  else shrub(g,u,h,v,sky.season,bank||a>.66,b>.52)
-  if(bank&&a>.62){
-   for(let z=0;z<3;z++){
-    let X=x-9+z*5,Y=y+7+Math.round(2*Math.sin(z*4))
-    ellipse(X,Y,3,2,'#334746');box(X-2,Y-1,4,1,'#90a58c');dot(X-1,Y-2,'#ece3ad')
-   }
+ const winter=sky.season===3,fall=sky.season===2||k===3
+ const pale=winter?'#f5ffff':fall?'#fff4b3':'#eff595'
+ const straw=winter?'#a2adc2':fall?'#df913a':k===2?'#687334':'#8e9c39'
+ const shade=winter?'#8e8ba2':fall?'#a65e2e':'#6d7529'
+ const wave=tm*(sky.wind?3.6:2)+i*1.7+j
+ const breeze=.2*Math.sin(wave)+.09*Math.cos(wave*1.31)+(sky.wind?.28:0)
+ function spray(u,z,ht,l,n,col){
+  for(let q=0;q<n;q++){
+   const h=ht*(.35+hash(i+q,j,l)*.68),X=u+l*(hash(i,j-q,56)-.5)
+   line(X,z,X+h*(breeze+hash(i+q,j,12)-.61),z-h,col)
   }
  }
- if(!tree&&weight>.49&&b<.69&&sky.season!==3){
-  for(let q=0;q<4;q++){
-   let u=x+Math.round((hash(i,j,q)-.5)*24),z=y+Math.round((hash(i,j,q+4)-.5)*18)
-   const lean=Math.round(Math.sin(tm*(sky.wind?4:2)+x*.07)*1.45)
-   line(u,z,u-1+lean,z-3,'#578f42')
-   line(u+1,z,u+2+lean,z-2,'#70aa39')
-   dot(u-1+lean,z-3,'#e3ec71')
-   if(b<.12){box(u-1+lean,z-5,2,2,v%2?'#ff9365':'#fffde0');dot(u-1+lean,z-4,'#ffd141')}
+ const weight=noise(i*.5,j*.5,w.seed+15)
+ if(bank||!occ&&a<.24&&weight>.34){
+  let u=x+(b-.5)*18,z=y+5+Math.round((a-.5)*11)
+  const size=(bank?6:3)+b*(bank?6:4)
+  spray(u,z,size,14,10,bank?shade:straw)
+  spray(u-1,z-1,size*.91,14,7,bank?straw:pale)
+  if(bank&&a>.45){
+   ellipse(u-4,z+2,4,2,shade);ellipse(u-5,z+1,3,2,'#d68c50')
+   box(u-6,z,3,1,'#ffe693')
   }
  }
+ if(winter||occ)return
+ const patch=j===-1&&i===-3||j===-2&&(i===1||i===6)||j===2&&i===2
+ if(weight>.44&&b<.25||patch){
+  const total=(patch?20:11)+(a*19|0)
+  for(let q=0;q<total;q++){
+   const r=hash(i+q,j,16),h=hash(i,j-q,68)
+   const u=x+(r-.5)*36,z=y+(h-.5)*10-r*5
+   const dx=breeze*(h*4+3),c=['#3979a0','#548bb9','#6fb3d1','#fffad2','#ffeba0'][q%5]
+   if(q%3===0)line(u,z,u+dx,z-3,straw)
+   box(u+dx,z-4,1+(q%2),q%4?1:2,c)
+  }
+ }else if(b<.54)spray(x+12*a,y-5,3+3*b,10,4,b<.27?pale:straw)
 }
 export function birds(g,W,H,tm,off,sky){
  if(sky.wet||sky.weather==='blizzard')return
