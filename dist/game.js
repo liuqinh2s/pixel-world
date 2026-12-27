@@ -1,3 +1,4 @@
+import {baseLook,readLook,readCloset} from './looks.js'
 import {key,generate,cell,at,pass,solid,put,treeTypes,clamp,pathTo,groundNames,reveal,N,R,hash,project,unproject} from './world.js'
 import {climate,DAY,PERIOD,seasonNames,weatherNames,treeSeeds,foundSeeds,seedNames,crops,dishes,matchDish,growthRate} from './seasons.js'
 import {newLog,catchNames,species,boatEnabled,berth,mooring,repairCost,startFishing,fishingTick,vessel} from './lake.js'
@@ -36,7 +37,7 @@ export function advance(sim,seconds,input,paused){
  return elapsed
 }
 export function newGame(seed,firstSeason=0){
- const w=generate(seed),p={warm:0,cool:0,water:3,heat:50,x:0,y:0,hp:100,hunger:76,mind:92,torch:0,face:0,step:0,flip:false,walking:false}
+ const w=generate(seed),p={look:{...baseLook},closet:readCloset(),warm:0,cool:0,water:3,heat:50,x:0,y:0,hp:100,hunger:76,mind:92,torch:0,face:0,step:0,flip:false,walking:false}
  reveal(w,p)
  return {w,p,firstSeason,log:newLog(),loot:[],falls:[],inv:{carrotSeed:1},time:0,started:false,dead:false,guide:0,stats:{eaten:0,fires:0,digs:0,laid:0},home:null}
 }
@@ -50,6 +51,7 @@ export function loadData(str){
  for(const k in w.edits)w.tiles[k]=w.edits[k]
  if(!cell(w,o.p.x,o.p.y))throw Error('off map')
  const {p,inv,time,started,dead,guide,stats,home}=o
+ p.look=readLook(p.look);p.closet=readCloset(p.closet)
  if(o.v===1){
   Object.assign(p,{water:3,heat:50,warm:0,cool:0});inv.carrotSeed=1
   for(const n of Object.values(w.nodes)){
@@ -329,6 +331,7 @@ export function session(data,event=()=>{}){
   const treat=inv.fruit?'fruit':inv.veg?'veg':null
   if(!treat)return msg('野兔喜欢浆果和胡萝卜 · 带一份来投喂')
   stop();data.started=true;inv[treat]--
+  p.flip=project(b.x-p.x,b.y-p.y)[0]<0;p.face=1
   log.pet={x:b.x,y:b.y,left:b.left,day:day(),treat,since:data.time,seed:b.seed,friend:true,hop:0,running:false}
   p.mind=full(p.mind+10)
   petRoute=[];petGoal=null;rethink=0

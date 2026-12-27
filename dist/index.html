@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#182d37">
 <title>荒野拾光 · 灯船湖畔</title>
 <link rel="stylesheet" href="./game.css">
+<link rel="stylesheet" href="./wardrobe.css">
 </head>
 <body>
 <main id="game">
@@ -13,7 +14,7 @@
   <div class="left">
    <div id="vitals"></div>
    <div id="stores" class="strip"></div>
-   <button id="voyage" title="回到灯船"></button>
+   <div id="trail"><button id="portrait" title="捏人换装 C" aria-label="捏人换装"><canvas></canvas></button><button id="voyage" title="回到灯船"></button></div>
   </div>
   <div class="right">
    <button id="clock" class="frame" aria-label="节气和天气"><img class="icon" id="sky" alt=""><div><b id="day"></b><span id="hour"></span></div></button>
@@ -53,9 +54,10 @@
   </div>
   <div class="welcome">
    <h1>荒野拾光<small>灯船湖畔</small></h1>
-   <button class="primary" id="enter">出发</button>
+   <div class="setOut"><button id="dressLake"><canvas></canvas>捏人换装</button><button class="primary" id="enter">出发</button></div>
   </div>
  </section>
+ <section id="wardrobe" role="dialog" aria-label="捏人换装" aria-modal="true" hidden></section>
 </main>
 <script type="module" src="./main.js"></script>
 </body>

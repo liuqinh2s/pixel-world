@@ -6,7 +6,7 @@ export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1){
  const offer=fed>=0&&fed<.48
  const face=fishing||offer?1:p.face,flip=fishing?fishing.dx<0:p.flip
  drawTraveller(g,x,y,time,{
-  face,flip,walking:p.walking,step:p.step*.38,dip,throwing:offer||!!fishing||repel>.62,
+  look:p.look,smile:offer,face,flip,walking:p.walking,step:p.step*.38,dip:offer ? .42 : dip,throwing:offer||!!fishing||repel>.62,
   umbrella:wet&&!job&&!fishing&&p.torch<=0&&!offer,
   glow:p.torch>0&&!job&&!fishing,
   axe:act?job.progress:-1,pick:arm==='pick',tool:arm,aim:act?[job.dx,job.dy]:null

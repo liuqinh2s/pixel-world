@@ -2,7 +2,7 @@ import {panorama} from './lake-art.js'
 import {pic} from './icons.js'
 
 // A separate view of the pier. Looking at the lake never advances a save or its weather.
-export function waterfront({enter,fullscreen,reduced}){
+export function waterfront({enter,fullscreen,reduced,look}){
  const panel=document.getElementById('inlet'),lake=document.getElementById('panorama')
  const ctx=lake.getContext('2d',{alpha:false}),weather=document.getElementById('vista')
  const play=document.getElementById('enter'),full=document.getElementById('expandLake')
@@ -43,7 +43,7 @@ export function waterfront({enter,fullscreen,reduced}){
    weather.setAttribute('aria-label','船屋 · '+title+'，切换景色')
   }
   if(!reduced()||first||Math.abs(water-(step===1?1:0))>.001||Math.abs(dark-(step===2?1:0))>.001){
-   panorama(ctx,reduced()?1.1:t,water,dark)
+   panorama(ctx,reduced()?1.1:t,water,dark,look())
    panel.style.setProperty('--sky','rgb('+[130-69*water-120*dark,198-114*water-181*dark,241-129*water-175*dark].map(Math.round).join(',')+')')
    panel.style.setProperty('--soil','rgb('+[154-26*water-133*dark,91-11*water-66*dark,46-3*water+4*dark].map(Math.round).join(',')+')')
   }

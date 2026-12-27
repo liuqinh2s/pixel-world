@@ -1,3 +1,4 @@
+import {figure} from './avatar.js'
 /* 灯船湖畔 · 湖口。All positions in native pixels. */
 import {surface} from './pixels.js'
 const W=384,H=240,N=W*H
@@ -698,7 +699,7 @@ function drops(isTop=false){
   else{p(x-1,y,col);p(x+1,y-1,col)}
  }
 }
-function daylight(){
+function daylight(look){
  shore();flying();fixtures()
  z=8
  bridge()
@@ -708,7 +709,7 @@ function daylight(){
    for(let x=start;x<W;x++)if(depth[y*W+x]===6&&(x<236||y>=186)){let k=y*W+x;depth[k]=0;a[k]=0}
  }
  frontShore()
- alongPier()
+ alongPier(look)
  z=8
  const sx=318,sy=208
  z=12;skiff(sx,sy);z=8;smoothLine(timber[1],263,172,sx-35,sy-12,3)
@@ -738,10 +739,7 @@ function shadow(x,y,w=9,h=2,k='ac784b'){
   }
  }
 }
-const headA='.....lllllll/...lldssssssdl/..ldsstdssssssl/.ldsstssssssdddl/.ldsssssssssdddl/lddssssssdsddddl/ldddddssdsccdddl/lddddssdccnncccl/.ldddcdcnnnnnncl/.lddpcdcnnknnnck/..llpcdcnnkcnnnk/...llldpnpccnnpk/.....llccnnnnnl/.......lllpppl'
-const headB='....llllllll/...ldssssssdl/..ldststssssdl/.ldsssdssssssdl/.ldssdcssddssddl/.ldssccccnncdddl/.lddcnnnnnnnccdl/.ldcnnnnnnnnnncl/.ldcnknnnnnknncl/.ldcnknnnnnknncl/..lpppcnnnccppl/...llccnnnnccl/.....llpccpll/.......lpll'
-const headBack='....lllllll/...ldssssssdl/..ldsssstsssdl/.ldssstssssssdl/.ldssssddssdddl/lddssddssssssddl/ldddsssdsssssddl/lddddddddddddddl/.lddddddddddddl/.llddddddddddll/..lllldddddlll/....llllllll/......llpll'
-function player(x,y,{face=1,flip=false,walking=false,step=0,axe=-1,pick=false,dip=0,umbrella=false,glow=false,throwing=false,aim=null,tool=null}={}){
+function player(x,y,{look,smile=false,face=1,flip=false,walking=false,step=0,axe=-1,pick=false,dip=0,umbrella=false,glow=false,throwing=false,aim=null,tool=null}={}){
  x=I(x);y=I(y)
  let z0=z;z=9
  shadow(x-1,y,10,2)
@@ -751,38 +749,15 @@ function player(x,y,{face=1,flip=false,walking=false,step=0,axe=-1,pick=false,di
  let lean=I(kick*3-rise*2),low=I(dip*3)+(walking?(f%4===2?-1:0):S(clock*3)>.7?-1:0)+I(2*kick-rise)
  let dir=flip?-1:1
  local(x,y,()=>{
-   let draw=(s,x,y,w)=>sprite(s,people,dir===1?x:-x-w+1,y,dir===-1)
    let quad=(X,Y,w,h,col)=>b(dir===1?X:1-X-w,Y,w,h,col)
    let ln=(xx,yy,xx2,yy2,k,w=1)=>line(xx*dir,yy,xx2*dir,yy2,k,w)
-   for(let i of [-1,1]){
-    let tx=i*2+(face===1?i*walk:0),ty=-5-(walking&&((f>=4)===(i===1))?2:0)
-    if(face!==1)ty+=I(i*walk*.22)
-    draw('kkk/ktk/ksdk/kkkk',tx-1,ty+1,4)
-    ln(i*2-1,-9+low,tx-1,ty,people.k,3);ln(i*2,-9+low,tx,ty,people.b,2)
-   }
-   draw('..kkkkkkk/.kwwwwwhk/kwwwcwccwk/khwcwccwwk/khcctihhhk/kptiiihcsk/.kbbbbbbk/.kbjbbjbk/.kbbkbbbk/..kk.kkk',-4+lean,-17+low,10)
-   if(face!==2){
-    draw('.kkkkk/kgggggk/ktttttk/kicctik/kttttik/.kkkkk',-8+lean,-11+low,7)
-   }else draw('.kkkkkk/kttttttk/kcsssssk/kttggttk/kittttik/.kkkkkk',-3,-14+low,8)
-   if(face===1){
-    let tailY=walking?I(walk*.37):I(S(clock*4))
-    draw('...kkk/..ldddl/.lldddl/.ldddl/kddddl/kdddl/kddl/kl',-12+lean,-27+low+tailY,7)
-    draw('...kRorr/..kroorr/.krrooR/krrR',-13+lean,-24+low,8)
-   }
-   draw(face===1?headA:face===2?headBack:headB,-7+lean,-30+low,16)
-   if(face!==2&&(clock+.77)%3.12<.097){
-    let y=-21+low
-    if(face===1){quad(3+lean,y,1,1,people.n);quad(2+lean,y+1,2,1,people.k);quad(8+lean,y,1,1,people.n)}
-    else {quad(-2+lean,y-1,1,1,people.n);quad(4+lean,y-1,1,1,people.n)}
-   }
-   if(face===0){draw('krR.rr/rooror/RrrrR./.RR',-9+lean,-28+low,6)}
-   if(face===1){draw('krR.rr/rooror/RrrrR./.RR',-10+lean,-28+low,6)}
-   if(face===2)draw('rrr.rrr/roorrro/rrrRrrr/.r..rr/.r...rr/r....R',-3,-24+low,7)
-   quad(-3+lean,-17+low,8,2,people.r);quad(-4+lean,-16+low,3,2,people.R)
-   let sx=lean-1,sy=-14+low,tx=sx-walk,ty=sy+5
+   const working=axe>=0||dip>.1||throwing||umbrella||glow
+   const {sleeve,hand}=figure(p,look,{face,flip,walking,step,lean,low,working,smile},clock)
+   if(!working)return
+   let sx=lean+(umbrella?3:-1),sy=-14+low,tx=sx-walk,ty=sy+5
    if(dip>.1){tx=sx+4;ty=sy+I(4+dip*3)}
    if(throwing){tx=sx+8;ty=sy+1}
-   if(umbrella||glow){tx=sx+6;ty=sy+2}
+   if(umbrella||glow){tx=sx+(umbrella?7:6);ty=sy+2}
    if(axe>=0){
      let s=smo(q,.27,.62),ang=lerp(-1.41-rise*.83,.26,s)+(smo(q,.74,1)*-1.32)
      tx=sx+I(5+4*kick-3*rise);ty=sy+I(-5-5*rise+6*kick)
@@ -810,8 +785,8 @@ function player(x,y,{face=1,flip=false,walking=false,step=0,axe=-1,pick=false,di
      }
    }
    if(umbrella){
-    ln(tx,ty,tx,-34+low,people.k)
-    let y=-35+low
+    let y=(look?.hat===3?-45:look?.hat===2||look?.hat>=4?-41:-37)+low
+    ln(tx,ty,tx,y+1,people.k)
     local(1,0,()=>{
       poly('a7312a',-17,y+5,-12,y-2,-4,y-5,3,y-5,11,y-2,17,y+5)
       poly('ff7836',-16,y+4,-12,y-2,-4,y-5,2,y-5,-5,y+4)
@@ -823,8 +798,8 @@ function player(x,y,{face=1,flip=false,walking=false,step=0,axe=-1,pick=false,di
    }
    if(glow)lantern(dir*(tx+1),ty+3,.92)
    ln(sx-1,sy-1,tx-1,ty-1,people.k,4)
-   ln(sx,sy-1,tx,ty-2,people.w,2)
-   quad(tx-1,ty-1,3,3,people.c)
+   ln(sx,sy-1,tx,ty-2,sleeve,2)
+   quad(tx-1,ty-1,3,3,hand)
  })
  z=z0
 }
@@ -855,7 +830,7 @@ function sparkle(x,y,s){
  sprite('.rr.rr/rorrrr/rrrrrr/.rrrr/..rr',people,x-3,y)
  p(x-2,y+1,'fff3b7')
 }
-function alongPier(){
+function alongPier(look){
  let t=clock%32,walk=smo(t,.54,3.35),ret=smo(t,6.7,9.35)
  let pos=189+walk*59-ret*52-7*smo(t,28,31)
  let go=t>.54&&t<3.35||t>6.7&&t<9.35
@@ -867,7 +842,7 @@ function alongPier(){
  }
  white-=8*smo(t,28,31)
  const hop=(hopt*6+hop2*6+smo(t,28,31)*2)%1
- player(pos,172,{walking:go,step:(walk*4+ret*4),flip:go&&t>6,face:1,umbrella:rain>.48,glow:night>.46,dip:t>3.4&&t<4.8?1:0})
+ player(pos,172,{look,walking:go,step:(walk*4+ret*4),flip:go&&t>6,face:1,umbrella:rain>.48,glow:night>.46,dip:t>3.4&&t<4.8?1:0})
  bunny(white,174,!(hopt>0&&hopt<1),hop)
  if(t>4&&t<5)sparkle(white,151-I(5*(t-4)))
 }
@@ -973,7 +948,7 @@ function stamp(w,h,cx,cy,t,draw,dynamic=false){
 }
 export function drawTraveller(g,x,y,t,pose){
  const img=stamp(128,110,64,63,t,(u,v)=>player(u,v,pose),true)
- g.c.drawImage(img.img,x-img.cx,y-img.cy+I(pose.dip*5))
+ g.c.drawImage(img.img,x-img.cx,y-img.cy+I((pose.dip||0)*2))
 }
 export function drawTruffle(g,x,y,t,left,jump,nibble,friend){
  const cell=stamp(28,32,14,28,t,(u,v)=>{
@@ -988,10 +963,10 @@ export function drawTruffle(g,x,y,t,left,jump,nibble,friend){
  },true)
  g.c.drawImage(cell.img,x-cell.cx,y-cell.cy)
 }
-export function panorama(context,seconds,water,stars){
+export function panorama(context,seconds,water,stars,look){
  isSprite=false
  begin(seconds,water,stars)
- daylight()
+ daylight(look)
  context.putImageData(new ImageData(new Uint8ClampedArray(a.buffer),W,H),0,0)
 }
 export function boatArt(tier,winter){

@@ -1,0 +1,137 @@
+#trail,.setOut,#dressLake,#portrait{display:flex;align-items:center;gap:6px}
+#portrait{background:#e6b16a;clip-path:var(--cut);padding:0;box-shadow:inset 0 2px #ffe698,inset 0 -3px #af633b;justify-content:center;overflow:hidden}
+#portrait canvas,#dressLake canvas{width:39px;height:39px;pointer-events:none}
+.setOut{align-items:stretch;gap:10px}
+#dressLake{padding:2px 16px 4px 6px;font-size:17px;gap:5px;box-shadow:var(--rim)}
+#wardrobe[role]{visibility:visible;position:absolute;inset:0;display:grid;grid-template:100% / 100%;place-items:center;background:#13182bb8;z-index:25;touch-action:pan-x pan-y;
+ padding:max(env(safe-area-inset-top),10px) max(env(safe-area-inset-right),10px) max(env(safe-area-inset-bottom),10px) max(env(safe-area-inset-left),10px)}
+#tailor{width:min(884px,100%);height:min(608px,100%);min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:0 14px;
+ border:4px solid #251c2c;outline:2px solid #b37645;box-shadow:inset 0 0 0 3px #ce8945,inset 0 6px #ffe698,inset 0 -6px #7b3c30,0 6px 0 #15112099;
+ border-radius:8px;background:#23394c;--bd:#653831;--paper:#fff2ce;--tea:#472835;--muted:#884930}
+#tailor header,#tailor footer,#tailor h2,.wl,.wr,#lookTabs,#poses{display:flex;align-items:center}
+#tailor header,#tailor footer{gap:9px;min-height:68px}
+#tailor header{padding-top:4px}
+#tailor footer{padding-bottom:4px}
+#tailor button{white-space:nowrap;font-size:15px;min-height:41px;padding:6px 13px 9px;line-height:1.22;flex-shrink:0}
+#tailor h2{flex:1;margin:0;color:#ffe7a9;font-size:23px;text-shadow:0 3px #181d2e;gap:11px;letter-spacing:.06em}
+#tailor h2:before{display:none}
+#tailor #dismiss{font:700 27px/1 monospace;padding:1px 8px 6px;width:42px;color:#fff3cd;background:#9e423b;box-shadow:inset 0 3px #e58057,inset 0 -4px #702534}
+#tailor #rollLook{display:flex;align-items:center;gap:8px}
+.wi{display:inline-block;position:relative}
+.dice{background:#ffeabd;width:16px;height:16px;border-radius:3px;box-shadow:0 2px #b77746}
+.dice:before{content:'';position:absolute;inset:3px auto auto 3px;width:3px;height:3px;background:#7e4232;box-shadow:7px 7px #7e4232,3.5px 3.5px #7e4232}
+.hanger{width:28px;height:11px;box-shadow:0 3px #fcca71;transform:translateY(2px)}
+.hanger:before{content:'';position:absolute;bottom:2px;left:4px;box-shadow:-3px -3px #ffdd85;transform:scaleY(.5) rotate(45deg);transform-origin:0 100%;width:15px;height:15px;border:2px solid #fcca71;border-right:0;border-bottom:0}
+.hanger:after{content:'';position:absolute;top:-8px;left:11px;width:5px;height:6px;border:3px solid #ffdd85;border-bottom:0;border-left:0}
+#maker{display:grid;grid-template-columns:41fr 59fr;gap:12px;min-height:0;min-width:0}
+#mirror,#catalog{min-width:0;min-height:0;display:grid;overflow:hidden;gap:8px}
+#mirror{grid-template-rows:1fr auto}
+#stage{position:relative;border:3px solid #141b2c;border-radius:4px;overflow:hidden;background:#9bd8e5}
+#stage:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px #fff5be70,inset 0 -3px #27162544}
+#model{width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none}
+#stage button{position:absolute;top:50%;margin-top:-24px;left:9px;display:grid;place-content:center;font:700 32px/1 sans-serif;
+ width:39px;height:46px;padding:0 0 6px;color:#fff5cd;border:2px solid #221e2c;background:#1d374dd9}
+#stage button+button{left:auto;right:9px}
+#viewHint{position:absolute;left:8px;top:8px;font-size:13px;color:#fff6d7;background:#1c344acc;clip-path:var(--cut);padding:5px 13px;white-space:nowrap;pointer-events:none}
+#poses{gap:4px}
+#poses button{flex:1;padding-inline:0;min-width:0}
+#poses [aria-pressed=true],#lookTabs [aria-pressed=true]{color:#402331;background:#ffc661;text-shadow:none;box-shadow:inset 0 3px #ffeba0,inset 0 -4px #c37d42}
+#catalog{grid-template-rows:auto minmax(0,1fr);gap:0;border:3px solid #211928;background:#121d2d;border-radius:5px}
+#lookTabs{gap:2px}
+#lookTabs button{flex:1;padding-inline:0;min-width:0;border:0;border-radius:3px 3px 0 0;box-shadow:inset 0 2px #5d8994,inset 0 -3px #112133;background:#355366}
+#lookTabs [aria-pressed=true]{background:#ffedbd;box-shadow:inset 0 4px #ed9c3f}
+#samples{overflow:auto;overscroll-behavior:contain;scrollbar-color:#b77a48 #edd39b;scrollbar-width:thin;background:#ffedbd;color:var(--tea);padding:13px 15px 18px}
+.wl{justify-content:space-between;gap:7px;margin:0 0 8px;font-size:17px}
+.wl:not(:first-child){margin-top:13px}
+.wl em{font-style:normal;font-size:13px;color:var(--muted)}
+.wl button{margin-left:auto}
+.wr{flex-wrap:wrap;gap:7px}
+#samples button{font-size:15px;min-height:38px;background:#fff7da;color:var(--tea);text-shadow:none;border:2px solid #b77c4e;box-shadow:inset 0 2px #fffbed,inset 0 -3px #ebc98a;padding:6px 8px 8px}
+#samples button[aria-pressed=true]{border-color:#994521;background:#ffcb6e;box-shadow:inset 0 0 0 2px #ffea96,inset 0 -4px #e69640}
+#samples button:focus-visible{outline-color:#a85429}
+#samples .wl button{font-size:13px;min-height:33px;padding:3px 9px 5px}
+#samples .wl button[data-id=mode]:before{display:inline-block;content:'◇';margin-right:5px}
+#samples .wl button[data-id=mode][aria-pressed=true]:before{content:'✓'}
+#samples .costumes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#samples .costumes button{display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;gap:4px;padding:5px 0 9px}
+#samples .costumes canvas{width:auto;height:clamp(64px,15.6cqh,119px);max-width:100%;object-fit:contain}
+#samples .costumes b{display:grid;place-items:center;height:clamp(64px,15.6cqh,119px);font-size:28px;color:#ca9362}
+#samples .costumes [aria-pressed=true]:after{content:'✓';font:bold 14px/20px sans-serif;color:#fff9d1;background:#ad4825;position:absolute;top:0;right:0;width:21px;height:21px;border-bottom-left-radius:6px}
+#samples [data-mark]:before{position:absolute;top:6px;left:7px;content:attr(data-mark);color:#9d603f;font-size:12px}
+#samples .variants button{flex:1;min-width:max-content;padding-inline:4px}
+#samples .parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}
+#samples .parts button{padding-inline:0}
+#samples .wear canvas{height:80px}
+#samples .hair{margin-top:14px}
+#samples .hair canvas{height:49px}
+#samples .swatches{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+#samples .swatches.set6,#samples .swatches.set12{grid-template-columns:repeat(6,minmax(0,1fr))}
+#samples .swatches button{padding:3px;display:grid;place-items:stretch;min-height:39px}
+#samples .swatches i{display:block;min-height:28px;border:2px solid #74472d55;box-shadow:inset 0 3px #ffffff33,inset 0 -4px #34122e20}
+#samples .swatches [aria-pressed=true] i:after{content:'✓';font:bold 18px/27px sans-serif;color:white;text-shadow:1px 1px #321929,-1px 1px #321929,1px -1px #321929,-1px -1px #321929}
+#samples .set16 button{min-height:54px}
+#samples .set16 i{display:grid;place-items:center}
+#statusLook{flex:1;color:#b6d3cc;font-size:14px}
+#tailor #keepLook{min-width:136px;font-size:17px}
+@container (width < 760px) or (height < 510px){
+ #wardrobe[role]{padding:6px max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left))}
+ #tailor{padding:0 8px;border-width:3px}
+ #maker{gap:7px;grid-template-columns:38fr 62fr}
+ #tailor header,#tailor footer{min-height:50px;gap:5px}
+ #tailor button{font-size:14px;min-height:36px;padding:4px 8px 7px}
+ #tailor #keepLook{min-width:92px;font-size:15px}
+ #tailor h2{font-size:18px;gap:6px}
+ #samples{padding:8px}
+ #samples .costumes{gap:6px}
+ #samples button{font-size:13px}
+ #samples .costumes canvas,#samples .costumes b{height:64px}
+ #samples .costumes button{padding:3px 0 6px;gap:1px}
+ #samples .hair canvas{height:41px}
+ .wr{gap:5px}
+ #samples .swatches{gap:3px}
+ #samples .swatches button{padding:2px}
+ #tailor #poses button,#tailor #lookTabs button{padding-inline:0;font-size:14px}
+ .wl{font-size:15px;margin-bottom:6px}
+ #mirror{gap:4px}
+ #viewHint{font-size:12px;left:4px;top:4px;padding:3px 7px}
+ #samples .variants button{font-size:13px;padding-inline:2px}
+ #stage button{left:4px;width:33px;min-height:40px}
+ #stage button+button{left:auto;right:4px}
+ #portrait canvas,#dressLake canvas{width:34px;height:34px}
+ #portrait{min-height:39px}
+ #dressLake{font-size:15px;padding:0 8px 2px 4px}
+ #statusLook{font-size:13px}
+}
+@container (aspect-ratio < 9/10) or ((width < 545px) and (height > 480px)){
+ .setOut{flex-direction:column;gap:10px}
+ #dressLake{justify-content:center;min-height:44px}
+ #tailor{width:min(550px,100%);height:100%}
+ #maker{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,38fr) minmax(0,62fr);gap:8px}
+ #samples .costumes canvas,#samples .costumes b{height:min(11cqh,98px)}
+ #samples .hair canvas{height:48px}
+ #tailor #poses button{min-height:34px}
+ #viewHint{left:7px;top:5px;transform:none}
+ #tailor h2{font-size:17px;letter-spacing:0}
+ #statusLook{font-size:12px}
+ #tailor #dismiss{width:36px;font-size:22px}
+ #wardrobe[role]{padding:max(7px,env(safe-area-inset-top)) 7px max(7px,env(safe-area-inset-bottom))}
+}
+@container (height < 420px){
+ #tailor header,#tailor footer{min-height:45px}
+ #samples .costumes canvas,#samples .costumes b{height:50px}
+ #tailor #lookTabs button,#tailor #poses button{font-size:13px;min-height:32px}
+ #tailor #dismiss{font-size:20px;width:36px}
+ #tailor h2{font-size:16px;letter-spacing:0}
+}
+@container (width < 374px){
+ #tailor h2 i,#tailor #rollLook i{display:none}
+ #samples .variants{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tailor header button,#tailor footer button{font-size:13px;padding-inline:6px}
+ #tailor #keepLook{min-width:80px}
+ #tailor #lookTabs button{font-size:13px}
+}
+@container (height < 390px) and (width < 640px){
+ .setOut{gap:4px}
+ .welcome{gap:5px}
+ #enter{padding-inline:13px}
+}

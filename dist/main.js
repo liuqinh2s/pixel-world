@@ -1,3 +1,6 @@
+import {wardrobeUI} from './wardrobe.js'
+import {swatch} from './fitting.js'
+import {restoreStyle} from './looks.js'
 import {waterfront} from './inlet.js'
 import {key,xy,cell,pathTo,groundNames,mapColors,treeTypes,clamp,axes,iso,setProjection} from './world.js'
 import {newGame,session,advance,saveData,loadData,clock,name,food,itemOrder,recipes} from './game.js'
@@ -15,6 +18,7 @@ const params=new URL(location.href).searchParams
 const slot=params.get('slot'),shoreSlot=slot==='shore',mapleSlot=slot==='maple'
 const slotLabel=mapleSlot?'金枫存档':shoreSlot?'湖畔存档':'主存档'
 const STORE='pixelworld.v1'+(mapleSlot?'.maple':shoreSlot?'.shore':''),settings=STORE+'.preferences'
+const styleKey=STORE+'.wardrobe'
 const newSeed=()=>Math.floor(Math.random()*99999999)+1
 let gains=new Map(),camp,landscape=false,orientationChoice=null
 let pref={iso:false,sound:true,reduced:false,zoom:1},warn='',badSave=false
@@ -29,6 +33,7 @@ try{
   if(!raw)continue
   try{data=loadData(raw);if(k!==STORE)warn='已从上一次备份恢复';break}catch{badSave=true}
  }
+ restoreStyle(data,localStorage.getItem(styleKey))
 }catch{warn='此浏览器无法保存进度'}
 if(data)badSave=false
 setProjection(pref.iso)
@@ -80,10 +85,43 @@ function init(d){
  data=d;sim=session(data,handle);view=createView(canvas,sim);lastSave=d.time
  camp=campUI({sim,view,button,dialog,close,choice,cost,on,build,setMode,bag})
  $('floater').textContent='';$('message').textContent='';gains.clear();gainTime=0;notes=0
+ updatePortrait()
  engaged=false;mode='hand';dirty=true;stamp='';resize();hud()
  if(d.dead)death()
 }
-const inlet=waterfront({enter:leaveInlet,fullscreen:fullScreen,reduced:()=>pref.reduced})
+const inlet=waterfront({look:()=>data.p.look,enter:leaveInlet,fullscreen:fullScreen,reduced:()=>pref.reduced})
+function updatePortrait(){
+ for(const id of ['portrait','dressLake'])swatch($(id).querySelector('canvas'),data.p.look,true)
+}
+let prior=''
+const tryOn=wardrobeUI({rotated:()=>orient,reduced:()=>pref.reduced,finish(look,closet){
+ if(look){
+  const prev={look:data.p.look,closet:data.p.closet}
+  Object.assign(data.p,{look,closet})
+  if(!save()){Object.assign(data.p,prev);return false}
+  try{localStorage.setItem(styleKey,JSON.stringify({seed:data.w.seed,look,closet}))}catch{
+   try{localStorage.removeItem(styleKey)}catch{}
+  }
+  updatePortrait()
+ }
+ if(location.hash==='#wardrobe')try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+ menu=prior;last=performance.now()
+ if(look){
+  if(prior==='inlet')leaveInlet()
+  else close()
+  note('造型已保存')
+ }else if(!prior)close()
+ return true
+}})
+function dress(){
+ if(badSave||data.dead||!['','pause','inlet'].includes(menu))return
+ prior=menu;menu='wardrobe';release();quiet()
+ $('finger').hidden=true;tryOn(data.p)
+}
+on('portrait',dress);on('dressLake',dress)
+window.addEventListener('storage',e=>{
+ if(e.key===styleKey&&restoreStyle(data,e.newValue))updatePortrait()
+})
 function openInlet(){
  release();quiet();menu='inlet';overlay.hidden=true
  inlet.show(data.started?'继续旅程':sim.sky.season===2?'走进枫林':'走进荒野')
@@ -154,13 +192,13 @@ function on(id,f){$(id).onclick=f}
 on('close',close);overlay.onpointerdown=e=>{if(e.target===overlay)close()}
 function death(){
  dialog('第 '+sim.day()+' 天 · '+data.dead,'<p>次日清晨醒来时，背包、地图和营地都会保留。有帐篷时会回到帐篷旁。</p><div class="row">'+button('重新醒来','revive',true)+'</div>','death',true)
- on('revive',()=>{sim.revive();mode='hand';close();note('第 '+sim.day()+' 天 · 清晨醒来')})
+ on('revive',()=>{sim.revive();mode='hand';close();note('第 '+sim.day()+' 天 · 清晨醒来');if(location.hash==='#wardrobe')dress()})
 }
 function pause(){
  const ok=save()
  dialog('暂停 · '+slotLabel,'<p>世界种子 '+data.w.seed+'　'+(ok?'已保存在此浏览器':'进度暂未保存')+'</p><div class="choices">'+
- button('继续游戏','resume',true)+'<div class="row">'+button('音效 '+(pref.sound?'开':'关'),'sound')+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+'</div><div class="row">'+button('生存手册','help')+button('切换横竖屏','rotate')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div>'+'<div class="row">'+button('船屋看景','pier')+button('切换存档','slots')+'</div>'+'</div>','pause')
- on('pier',openInlet)
+ button('继续游戏','resume',true)+button('捏人换装','dressPause')+'<div class="row">'+button('音效 '+(pref.sound?'开':'关'),'sound')+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+'</div><div class="row">'+button('生存手册','help')+button('切换横竖屏','rotate')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div>'+'<div class="row">'+button('船屋看景','pier')+button('切换存档','slots')+'</div>'+'</div>','pause')
+ on('pier',openInlet);on('dressPause',dress)
  on('slots',()=>{
   const entries=[['main','主存档',''],['shore','湖畔存档','?slot=shore&seed=731'],['maple','金枫存档','?slot=maple&seed=731']]
   dialog('切换存档','<p>三份进度分别保存在此浏览器。当前为'+slotLabel+'。</p><div class="choices">'+entries.map(([id,label])=>button(label,id+'Slot',label===slotLabel)).join('')+button('返回','prev')+'</div>','slots')
@@ -193,7 +231,7 @@ function manual(){
  '<p>按 R 或点钓鱼走到岸边。鱼漂一沉就按住收线或空格，松手时指针会退回。留在绿色区直到下方进度条蓄满。雨夜更容易遇到月光鱼。</p>'+
  '<p>割草、摘浆果、割芦苇、采花和蘑菇分别能得到五种种子。点空菜圃播种，点岸边的水装满水壶。雨天不用浇水。</p>'+
  '<p>烹饪锅放四份食材，另加一块木材。菜谱可一键配料。点右上角时钟看天气，冬季生火取暖，夏日到树下乘凉。</p>'+
- '<p>电脑用 WASD 或方向键移动，空格采集附近物品。Q 铲地，T 铺地，F 进食，B 建造，I 背包，M 地图，Esc 返回。</p>'+
+ '<p>电脑用 WASD 或方向键移动，空格采集附近物品。Q 铲地，T 铺地，F 进食，B 建造，I 背包，M 地图，C 捏人换装，Esc 返回。</p>'+
  '<p>先采浆果，捡木枝和碎石，割干草。石灶需要 2 木材、1 干草和 1 碎石。靠近火光能恢复精神，饱食超过 55 时还能回血。点击石灶烤食物或添柴。</p>'+
  '<p>20 点前后日落，23 点多入夜，6 点天亮。夜魇怕火，靠近时按采集可消耗 3 精神击退。没赶回家时可以做火把，或在黄昏后进帐篷过夜。饱食和精神耗尽都会损血，花瓣能安神。</p>'+
  '<p>在空地铲起地皮，再把它铺到裸土上。树桩和空浆果丛可铲除。草甸地皮能种菜，湿地上移动稍慢。点击建筑可以收回材料。</p>'+
@@ -205,7 +243,9 @@ function newWorld(){
  on('cancel',pause)
  on('start',()=>{
   if(!/^[1-9]\d{0,8}$/.test($('seed').value)){$('seed').value=newSeed();return}
-  init(newGame(+$('seed').value,+$('season').value));save();close()
+  init(newGame(+$('seed').value,+$('season').value))
+  if(save())try{localStorage.removeItem(styleKey)}catch{}
+  close()
  })
 }
 function cost(o,labels=false){
@@ -454,13 +494,16 @@ function action(){
  const o=sim.nearby()
  if(o){setMode('hand');sim.order(o.x,o.y)}else note('走近树木、石块或植物')
 }
-game.addEventListener('pointerdown',e=>{unlocked=true;if(!menu&&!e.target.closest('#pauseBtn,#fullBtn,#clock,#mapBtn'))engaged=data.started=true},true)
+game.addEventListener('pointerdown',e=>{unlocked=true;if(!menu&&!e.target.closest('#pauseBtn,#fullBtn,#clock,#mapBtn,#portrait'))engaged=data.started=true},true)
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT'].includes(e.target.tagName)&&menu)return
  let k=e.key.toLowerCase()
  if(!menu&&(k===' '||k==='e'))e.preventDefault()
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+ if(menu==='wardrobe')return
+ if(k==='c')return dress()
  if(menu==='inlet'){
+  if(e.target.closest?.('button')&&(k===' '||k==='enter'))return
   if(k==='escape'||k==='enter'||k===' '){e.preventDefault();leaveInlet()}
   return
  }
@@ -560,6 +603,8 @@ function frame(now){
 const fresh=!badSave&&(!data||(!data.started&&!data.time&&!data.dead))
 init(data||newGame(/^[1-9]\d{0,8}$/.test(seed)?+seed:newSeed(),mapleSlot?2:0))
 if(fresh)openInlet()
+if(location.hash==='#wardrobe')dress()
+window.addEventListener('hashchange',()=>{if(location.hash==='#wardrobe')dress()})
 if(warn)note(warn)
 if(badSave){
  dialog('存档无法读取','<p>旧档仍保留在浏览器中。刷新可重试，也可以明确选择开始新世界。</p><div class="row">'+button('刷新','retry')+button('新世界','fresh')+'</div>','recovery',true)
