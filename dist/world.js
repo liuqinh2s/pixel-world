@@ -26,7 +26,7 @@ export const treeTypes=['oak','pine','maple','birch']
 export const solid=t=>treeTypes.includes(t)||['rock','tent','fire','bed','ripe','lamp','pot'].includes(t)
 export const cell=(w,x,y)=>Math.abs(x)>R+.49||Math.abs(y)>R+.49?0:w.tiles[key(x,y)]
 export const at=(w,x,y)=>w.nodes[key(x,y)]
-export const pass=(w,x,y)=>!!cell(w,x,y)&&!solid(at(w,x,y)?.t)
+export const pass=(w,x,y)=>Math.abs(x)<R+.49&&Math.abs(y)<R+.49&&(!!cell(w,x,y)||!!w.eco?.cuts[key(x,y)]||!!w.eco?.ice&&Math.abs(x)<R-.5&&Math.abs(y)<R-.5)&&!solid(at(w,x,y)?.t)
 export function put(w,x,y,t,extra={}){return w.nodes[key(x,y)]={x,y,t,...extra}}
 function grow(b,r,u){
  switch(b){

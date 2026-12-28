@@ -92,6 +92,18 @@ function draw(d,r,t,v,season){
  const {box,dot,line,ellipse,poly}=d
  switch(t){
  case 'pot':pot(d,v);break
+ case 'shoot':
+  ellipse(0,0,5,2,'#864639');box(-2,-1,4,1,'#af7e46')
+  for(let i of [-1,0,1]){
+   const h=4+v*2+i
+   line(i,-1,i*4,-h,'#35562e',2);line(i,-2,i*4,-h,'#a1cd4d')
+   if(v>0)box(i*4,-h,2,1,'#edee79')
+  } break
+ case 'fungus':
+  box(-5,-6,11,7,B[1]);ellipse(0,-6,6,2,T[3]);box(-3,-4,1,3,B[4])
+  for(let [x,y] of [[-3,-8],[3,-6],[0,-10]]){
+   box(x,y,2,4,T[6]);ellipse(x,y,3,2,'#8a3529');ellipse(x,y-1,2,1,'#e66739');dot(x-1,y-1,'#fff1cd')
+  }break
  case 'sapling':
   line(0,0,0,-7-v*4,B[2],2);line(0,0,0,-7-v*4,B[4])
   for(let i=0;i<3+v;i++){let x=(i%2?1:-1)*4,y=-5-i*(2+v)

@@ -13,15 +13,29 @@ export const catchCount=inv=>species.reduce((v,k)=>v+(inv[k]||0),0)
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export function mooring(w,p,water=null){
  // Try shoreline cells near the selected fishing spot, then walk the route.
- const near=water||p,reach=water?4:18,candidates=[]
+ const near=p,reach=18,candidates=[]
+ if(water){
+  const bob={x:Math.round(water.x),y:Math.round(water.y)}
+  if(cell(w,bob.x,bob.y))return
+  for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]])for(let n=1;n<=2;n++){
+   const x=bob.x+i*n,y=bob.y+j*n
+   if(pass(w,x,y)&&(cell(w,x,y)||w.eco?.ice)){
+    const shore={x,y}
+    candidates.push({shore,bob,score:distance(shore,p)+n*.05})
+   }
+   if(cell(w,x,y)&&!pass(w,x,y))break
+  }
+ }
+ if(!water)
  for(let x=Math.round(near.x)-reach;x<=Math.round(near.x)+reach;x++){
   for(let y=Math.round(near.y)-reach;y<=Math.round(near.y)+reach;y++){
-   if(!pass(w,x,y)||at(w,x,y)?.t==='stump')continue
+   if(!pass(w,x,y)||!cell(w,x,y)||at(w,x,y)?.t==='stump')continue
    for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){
     if(cell(w,x+i,y+j)||Math.abs(x+i)>46||Math.abs(y+j)>46)continue
     let shore={x,y},bob={x:x+i,y:y+j}
     if(!cell(w,x+2*i,y+2*j)&&distance({x:x+2*i,y:y+2*j},vessel)>1.42)bob={x:x+2*i,y:y+2*j}
-    const score=distance(shore,p)+(water?distance(bob,water)*4:0)+(distance(bob,vessel)<1.34?7:0)
+    if(w.eco?.cuts[key(bob.x,bob.y)]&&!w.eco.cuts[key(bob.x,bob.y)].linked)continue
+    const score=distance(shore,p)+(distance(bob,vessel)<1.34?7:0)
     candidates.push({shore,bob,score})
    }
   }
@@ -44,11 +58,12 @@ export function berth(w,p){
  }
 }
 export function boatEnabled(d){
- return d.log.tier>=2&&distance(d.p,vessel)<5.7
+ return d.log.tier>=2&&!d.log.off&&(!d.log.beam||(d.p.x-vessel.x)*d.log.beam[0]+(d.p.y-vessel.y)*d.log.beam[1]>=-.02)&&distance(d.p,vessel)<5.7
 }
-export function startFishing(data,sky,bob,dark){
+export function startFishing(data,sky,bob,dark,habitat=null){
  const roll=hash(Math.round(data.time*3),key(bob.x,bob.y),data.w.seed)
- const fish=dark&&roll<.77||sky.wet&&roll<.33?'moonfish':roll>.57?'carp':'perch'
+ const moon=habitat?habitat.fish(bob.x,bob.y,sky)||(!habitat.bright(bob.x,bob.y)&&roll<(dark?.19:sky.wet?.11:0)):dark&&roll<.77||sky.wet&&roll<.33
+ const fish=moon?'moonfish':roll>.57?'carp':'perch'
  const [dx,dy]=project(bob.x-data.p.x,bob.y-data.p.y)
  return {bob,dx,dy,fish,roll,t:0,bite:1.3+roll*1.5,level:.31,goal:.5,held:false,phase:'cast',amount:.16,
   size:Math.round(16+roll*34+(fish==='moonfish'?26:fish==='carp'?14:0)),zone:data.log.tier?.225:.178}

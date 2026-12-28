@@ -1,3 +1,4 @@
+import {wildlife,signs,colony,iris} from './living.js'
 import {paint,surface} from './pixels.js'
 import {terrain,shadow,tileMark as diamond} from './terrain.js'
 import {hero,spectre,rabbit} from './actors.js'
@@ -13,7 +14,7 @@ import {treeSeeds} from './seasons.js'
 const variety=(x,y,t,seed)=>t==='maple'&&y===1&&x===4?0:t==='maple'&&y===3&&x===5?9:
  t==='oak'&&x===-2&&y===-1?4:t==='oak'&&x===3&&y===-1?3:
  Math.floor(hash(x,y,seed)*(treeTypes.includes(t)?10:3))
-const smallTargets=new Set(['stone','twig','flower','mush','berry','grass','reed','stump','ripe'])
+const smallTargets=new Set(['stone','twig','flower','mush','berry','grass','reed','stump','ripe','shoot','fungus'])
 const edgeSamples=[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]]
 
 // Sample the exact pixels displayed, including the brief displacement on impact.
@@ -52,6 +53,7 @@ export function coversHarvest(it,points){
 export function createView(canvas,sim){
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],animals=[],pointer,mode='hand',reduce=false
+ let preview=[]
  let W=0,H=0,caught=null
  const fx=feedback(g,sim)
  function recenter(){cam=project(p.x,p.y);items=[];land.reset();fx.reset()}
@@ -72,14 +74,23 @@ export function createView(canvas,sim){
   veil.canvas.width=W;veil.canvas.height=H
  }
  function pick(u,v,tool=mode){
+  if(tool==='study'||tool==='spore'){
+   const [i,j]=unproject(u-offset[0],v-offset[1]).map(Math.round)
+   const base=at(w,i,j),o=pickSprite(items,u,v)
+   if(base&&(!o||treeTypes.includes(o.t)&&o!==base||tool==='spore'&&base.t==='stump'))return base
+   if(o)return o
+  }
   if(tool==='hand'){
    const drop=items.find(a=>a.d&&Math.hypot(a.x-u,a.y-a.height-4-v)<9)
    if(drop)return {x:drop.d.x,y:drop.d.y,t:drop.d.id,drop:drop.d}
-   const bunny=items.find(it=>it.rabbit&&Math.abs(it.x-u)<15&&v<=it.y+3&&v>it.y-(sim.data.inv.fruit&&!sim.data.log.pet?42:29))
+   const picked=pickSprite(items,u,v)
+   const bunny=items.find(it=>it.rabbit&&Math.abs(it.x-u)<11&&v<=it.y+3&&v>it.y-18)
+   if(picked&&(bunny?.rabbit.friend||smallTargets.has(picked.t)||!bunny))return picked
    if(bunny&&!items.some(it=>it.big&&it.y>bunny.y&&!it.fade&&it.art?.opaque(u-it.x,v-it.y)))
     return {x:bunny.rabbit.x,y:bunny.rabbit.y,rabbit:bunny.rabbit,t:'rabbit'}
-   const picked=pickSprite(items,u,v)
    if(picked)return picked
+   const treat=!sim.data.log.pet&&sim.data.inv.fruit&&items.find(it=>it.rabbit&&!it.rabbit.running&&Math.abs(it.x-u)<7&&Math.abs(it.y-v-35)<8&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4)
+   if(treat)return {...treat.rabbit,rabbit:treat.rabbit,t:'rabbit'}
    const [u0,v0]=screen(vessel.x,vessel.y)
    const art=hull(sim.data.log.tier,sim.sky.season)
    if(art.opaque(u-u0,v-v0))return {...vessel,t:'sail'}
@@ -95,23 +106,28 @@ export function createView(canvas,sim){
    if(i < -R||i>R||j < -R||j>R)continue
    const [x,y]=screen(i,j)
    if(x<-120||y<-120||x>W+120||y>H+120)continue
-   if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25)groundLife(g,w,i,j,x,y,t,sky)
+   if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25){groundLife(g,w,i,j,x,y,t,sky);signs(g,w,i,j,x,y,sky,t)}
    const o=at(w,i,j);if(!o)continue
    let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
    if(o.t==='fire'&&o.fuel>0)lights.push([x,y-6,118])
    if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41])
-   if(o.t==='lamp')lights.push([x+5,y-14,80])
+   if(o.t==='lamp'&&!o.off)lights.push([x,y,80,o.beam])
    if(x<-52||y<-17||x>W+52||y>H+108)continue
    shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k})
   }
   const [bx,by]=screen(vessel.x,vessel.y),tier=sim.data.log.tier
   if(bx>-65&&by>-60&&bx<W+65&&by<H+100){
    const art=hull(tier,season)
-   boatWater(g,bx,by,art,t)
+   if(!w.eco.ice)boatWater(g,bx,by,art,t)
    objects.push({x:bx,y:by,boat:true})
-   if(tier>=2){lights.push([bx-30,by-27,118]);lights.push([bx+14,by-50,105])}
+   if(tier>=2&&!sim.data.log.off)lights.push([bx,by,169,sim.data.log.beam])
   }
-  if(mode!=='hand'){
+  if(mode==='channel')for(const a of preview.length?preview:sim.furrow){
+   const [x,y]=screen(a.x,a.y)
+   const ok=!w.tiles[key(a.x,a.y)]||w.eco.cuts[key(a.x,a.y)]||!sim.check(a.x,a.y,mode)
+   diamond(c,x,y,ok?'#51f9ffff':'#f04655aa',true)
+  }
+  if(!['hand','study','aimLight'].includes(mode)){
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
     let i=Math.round(p.x)+a,j=Math.round(p.y)+b,[x,y]=screen(i,j)
     if(!sim.check(i,j,mode))diamond(c,x,y,'#fffad370')
@@ -119,7 +135,7 @@ export function createView(canvas,sim){
   }
   let aim=sim.target||focus
   if(aim?.visit||aim?.bob||aim?.t==='sail'||aim?.rabbit||aim?.drop)aim=null
-  if(aim){
+  if(aim&&!['study','aimLight'].includes(mode)){
    const [x,y]=screen(aim.x,aim.y),no=sim.check(aim.x,aim.y,mode)
    if(mode!=='hand'||!aim.t||sim.target){
     diamond(c,x,y,no?'#ff453650':'#fff7b83a',true);diamond(c,x,y,no?'#ff7451':'#fff8bf')
@@ -157,7 +173,7 @@ export function createView(canvas,sim){
   let grip,cover
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
   shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})
-  if(p.torch>0)lights.push([px,py-15,103])
+  if(p.torch>0)lights.push([px,py-10,62])
   const pet=sim.data.log.pet
   if(pet){
    const [x,y]=screen(pet.x,pet.y)
@@ -178,6 +194,10 @@ export function createView(canvas,sim){
    }
    if(b.timer<=0||d<1.2&&!b.running){
     let a=d<1.8?Math.atan2(b.y-p.y,b.x-p.x):interested?Math.atan2(p.y-b.y,p.x-b.x):Math.random()*6.28
+    if(!interested&&d>1.8){
+     const food=objects.find(o=>['berry','ripe','grass'].includes(o.obj?.t)&&Math.hypot(o.obj.x-b.x,o.obj.y-b.y)<3.6)
+     if(food)a=Math.atan2(food.obj.y-b.y,food.obj.x-b.x)
+    }
     b.running=!b.running||d<1.6;b.timer=b.running?.56+Math.random()*.53:1.5+Math.random()*3
     b.dx=Math.cos(a);b.dy=Math.sin(a);b.fright=d<1.8;b.hop=0
    }
@@ -201,7 +221,7 @@ export function createView(canvas,sim){
    let {x,y,obj:o,v,big,k}=it
    if(it.boat){
     if(y>py&&hull(tier,season).opaque(px-x,py-y-17))c.globalAlpha=.38
-    boat(g,x,y,tier,season,reduce?0:sim.flourish);c.globalAlpha=1;continue
+    boat(g,x,y,tier,season,reduce?0:sim.flourish,sim.data.log.off);c.globalAlpha=1;continue
    }
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
@@ -221,6 +241,7 @@ export function createView(canvas,sim){
     continue
    }
    if(o.t==='pot')v=o.dish?(o.finish<=sim.data.time?4:1+Math.floor(t*6)%3):0
+   if(o.t==='shoot')v=clamp(Math.floor(o.age/5),0,2)
    if(o.t==='sapling')v=Math.min(2,Math.floor((sim.data.time-o.planted)/98))
    const kind=o.t==='fire'&&o.fuel<=0?'ashes':o.t
    const art=it.art=sprite(kind,kind==='fire'?Math.floor(t*9)%3:v,season)
@@ -241,6 +262,11 @@ export function createView(canvas,sim){
    c.globalAlpha=1;if(o===focus)c.filter='none'
    if(o.t==='pot')kettle(g,x,y,o,t,sim.data.time)
    if(['bed','ripe'].includes(o.t))farm(g,x,y,o,sky)
+   if(!it.fade)colony(g,o,x,y,sim.data.time)
+   if(o.wild&&big&&!it.fade&&sim.data.time-o.born>DAY*8){
+    g.box(x-3,y-6,4,3,'#415032');g.box(x-2,y-7,2,2,'#88944a')
+    g.box(x+2,y-10,3,1,'#cc8c54');g.box(x+3,y-11,2,1,'#ffe4af')
+   }
    if(o.hits&&big){
     g.box(x-4,y-7,4+o.hits,2,'#482537');g.line(x-4,y-7,x-1+o.hits,y-8,'#ffcc74')
    }
@@ -260,9 +286,9 @@ export function createView(canvas,sim){
     const h=(t*(9+j)+j*4)%29
     g.box(x+Math.sin(h*.4+j)*5,y-7-h,1,1,h<16?'#ffe67c':'#efa463')
    }
-   if(o.t==='lamp')g.box(x+4,y-17,3,4,'#fff9af')
+   if(o.t==='lamp'&&!o.off)g.box(x+4,y-17,3,4,'#fff9af')
   }
-  if(!reduce&&season!==3&&!sky.wet)for(let i=0;i<27;i++){
+  if(!reduce&&!sim.dark()&&season!==3&&!sky.wet)for(let i=0;i<27;i++){
    let a=(i*143+offset[0]+Math.sin(i+t*.52)*11)%W,b=(i*127+offset[1]+Math.cos(i+t*.73)*8)%H
    let x=(a+W)%W,y=(b+H)%H
    if(i%7===0&&!sim.dark()){
@@ -286,6 +312,7 @@ export function createView(canvas,sim){
    if(u>=1)caught=null
    else fishIcon(g,Math.round(x+(px-x)*u),Math.round(y+(py-y)*u-42*Math.sin(Math.PI*u)-8*u),caught.fish)
   }
+  wildlife(g,sim,screen,t,false,reduce)
   if(!sim.dark())daylight(c,W,H,offset,sky)
   atmosphere(g,W,H,sky,t,reduce,offset,sim.data.time,cover)
   const tm=sim.timeOfDay(),dawn=clamp((DAY-tm)/10,0,1)
@@ -295,10 +322,12 @@ export function createView(canvas,sim){
    veil.fillStyle='rgba(177,54,29,'+red*.34+')';veil.fillRect(0,0,W,H)
    veil.fillStyle='rgba(9,22,73,'+night*.76+')';veil.fillRect(0,0,W,H)
    veil.globalCompositeOperation='destination-out'
-   for(let [x,y,r] of [...lights,[px,py-12,36]]){
+   for(let [x,y,r,beam] of [...lights,[px,py-12,36]]){
+    iris(veil,x,y,beam)
     let grad=veil.createRadialGradient(x,y,0,x,y,r)
     grad.addColorStop(0,'#000e');grad.addColorStop(.45,'#0009');grad.addColorStop(1,'#0000')
     veil.fillStyle=grad;veil.fillRect(x-r,y-r,r*2,r*2)
+    if(beam)veil.restore()
    }
    if(night>.01){
     c.globalCompositeOperation='luminosity'
@@ -308,14 +337,16 @@ export function createView(canvas,sim){
    c.drawImage(veil.canvas,0,0)
   }
   c.globalCompositeOperation='screen'
-  for(let [x,y,r] of lights){
+  for(let [x,y,r,beam] of lights){
+   iris(c,x,y,beam)
    const rad=r*(.55+night*.45+.027*Math.sin(t*11))
    let grd=c.createRadialGradient(x,y,0,x,y,rad)
    grd.addColorStop(0,'#ffb437ad');grd.addColorStop(.32,'#f5862b61');grd.addColorStop(1,'#f1710300')
    c.fillStyle=grd;c.fillRect(x-r*2,y-r*2,r*4,r*4)
-   if(night>.2)for(let i=0;i<14;i++)g.box(x+Math.sin(t*.4+i*6.11)*r*.82,y-r*.2+Math.cos(t+i*2.12)*r*.45,1,1,'#fff675')
+   if(beam)c.restore()
   }
   c.globalCompositeOperation='source-over'
+  wildlife(g,sim,screen,t,true,reduce)
   for(let s of sim.shades){let [x,y]=screen(s.x,s.y);spectre(g,x,y+Math.sin(t*4)*2,t)}
   if(sim.hurt>0&&!reduce){c.fillStyle='rgba(244,62,45,'+sim.hurt*.65+')';c.fillRect(0,0,W,H)}
   if(sim.job&&['axe','pick'].includes(sim.job.tool)){
@@ -356,6 +387,6 @@ export function createView(canvas,sim){
   }
   return nearest
  }
- return {frame,nearbyRabbit,befriend:o=>{animals=animals.filter(b=>b!==o.b)},catchFish:o=>{caught={...o,start:t}},resize,screen,pick,burst,recenter,reset:land.reset,hover:a=>pointer=a,
+ return {frame,preview:a=>preview=a,nearbyRabbit,befriend:o=>{animals=animals.filter(b=>b!==o.b)},catchFish:o=>{caught={...o,start:t}},resize,screen,pick,burst,recenter,reset:land.reset,hover:a=>pointer=a,
   get focus(){return pointer?pick(...pointer):null}}
 }

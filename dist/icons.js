@@ -5,6 +5,8 @@ import {mapColors} from './world.js'
 import {fishIcon} from './harbor.js'
 const cache={}
 export function icon(id){
+ const alias={reedRoot:'reed',spore:'mush',daisy:'flower',berrySeed:'berry',logBed:'stump',aimLight:'lamp',garden:'sod4',sow:'sapling'}
+ id=alias[id]||id
  if(cache[id])return cache[id]
  const c=surface(24,24),{poly,box,line,ellipse,dot,grid}=paint(c),cream='#fff0bf'
  const palette={k:dark,w:'#fff6ce',p:'#ff9391',l:'#ff624a',s:'#cc283b',r:'#801b37',b:'#ae4b51',c:'#fac794',m:'#eb847c'}
@@ -44,6 +46,25 @@ export function icon(id){
   line(4,18,14,3,B[1],3);line(4,18,14,3,'#ffc567',2)
   poly([9,5,12,2,19,7,21,10,17,15,12,11,13,8],R[2],dark)
   line(15,12,19,7,R[4],2);line(16,14,20,9,R[6],2);line(11,4,16,7,R[5]);break
+ case 'study':
+  line(14,15,20,21,B[0],4);line(14,15,20,21,T[4],2)
+  ellipse(10,10,8,8,dark);ellipse(10,10,7,7,T[4]);ellipse(10,10,6,6,'#367481');ellipse(9,9,5,5,'#72c8ba')
+  box(7,5,4,1,cream);line(5,8,7,6,cream);box(5,9,1,2,cream)
+  line(9,13,13,8,G[1],2);box(11,9,3,2,G[5]);break
+ case 'channel':case 'fill':
+  poly([1,11,12,4,22,10,22,15,12,21,1,16],B[2],dark)
+  poly([1,10,12,3,22,9,12,16],id==='channel'?'#98bc52':'#e79846',dark)
+  if(id==='channel'){
+   poly([5,13,16,5,20,8,9,16],'#3faabd','#296486');line(8,13,16,7,'#c4f8f6');line(11,13,15,10,'#ffecc3')
+  }else{box(10,1,4,6,cream);poly([7,6,16,6,11,11],cream)}
+  break
+ case 'pour':
+  poly([5,9,15,7,18,17,9,20],'#5fbad0',dark)
+  line(7,9,3,6,R[4],2);line(3,6,2,11,'#77cdd1',2);line(11,9,17,3,T[4],2)
+  box(16,2,4,2,cream);line(18,4,21,7,'#99f4ed')
+  box(19,9,2,3,'#b1f8ea');dot(21,14,'#c4feef');box(8,11,2,5,cream,2);break
+ case 'return':
+  poly([2,11,11,3,11,8,19,8,22,12,22,19,18,15,11,14,11,19],T[5],dark);line(4,11,10,6,cream);break
  case 'dig':
   line(6,15,17,4,B[2],3);line(6,15,17,4,T[4],2)
   poly([14,4,17,2,21,6,19,9,16,8],T[4],B[0]);line(16,5,18,7,B[1])

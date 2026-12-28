@@ -1,6 +1,6 @@
 // Pointer coordinates and gesture ownership stay in the same space after rotation.
 export const coordinates=(x,y,width,rotated)=>rotated?[y,width-x]:[x,y]
-export function gestures({point,move,tap,zoom,getZoom,commitZoom}){
+export function gestures({point,move,tap,zoom,getZoom,commitZoom,trace,finishTrace}){
  const points=new Map()
  let first,state,startDist,initialZoom
  function span(){
@@ -31,11 +31,12 @@ export function gestures({point,move,tap,zoom,getZoom,commitZoom}){
   if(!first)return
   const a=x-first[0],b=y-first[1],d=Math.hypot(a,b)
   if(d>10)state='stick'
-  if(state==='stick')move(first,a,b,d)
+  if(state==='stick'&&!trace?.(first,[x,y]))move(first,a,b,d)
  }
  function up(e){
   if(!points.has(e.pointerId))return
   if(state==='tap')tap(e)
+  if(state==='stick')finishTrace?.()
   points.delete(e.pointerId)
   if(!points.size){if(state==='pinch')commitZoom();reset()}
  }
@@ -53,4 +54,20 @@ export function reelGuard(){
   pending(now){return ending&&(fingers.size>0||now<until)},
   reset(){fingers.clear();until=0;ending=false}
  }
+}
+
+// Keep channels four-connected even on fast diagonals. Retracing shortens the line.
+export function pencil(line,point){
+ const {x,y}=point
+ if(!line.length)line.push({x,y})
+ let a=line.at(-1)
+ while(a.x!==x||a.y!==y){
+  const dx=x-a.x,dy=y-a.y
+  a=Math.abs(dx)>=Math.abs(dy)?{x:a.x+Math.sign(dx),y:a.y}:{x:a.x,y:a.y+Math.sign(dy)}
+  const i=line.findIndex(o=>o.x===a.x&&o.y===a.y)
+  if(i>=0)line.length=i+1
+  else if(line.length<64)line.push(a)
+  else break
+ }
+ return line
 }

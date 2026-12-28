@@ -29,7 +29,7 @@ export function boatWater(g,x,y,art,t){
   box(x+(i%2?1:-1)*(u*12+10+i),y+Math.sin(i*3.4+t)*2+u*3,1+(1-u)*7,1,i%3?'#afe7d8':'#fcfff2')
  }
 }
-export function boat(g,x,y,tier,season,flourish=0){
+export function boat(g,x,y,tier,season,flourish=0,off=false){
  const a=hull(tier,season),{c,line,ellipse,box,dot}=g
  c.drawImage(a.img,x-a.cx,y-a.cy)
  if(flourish>0){
@@ -50,7 +50,8 @@ export function boat(g,x,y,tier,season,flourish=0){
    box(x+8+k,y-65+h,1,1,fire)
    if(k===4)box(x+8+k,y-65+h,1,5,cream)
   }
-  box(x+13,y-51,3,4,ivory);box(x-31,y-29,3,4,ivory)
+  const glass=off?'#49616e':ivory
+  box(x+13,y-51,3,4,glass);box(x-31,y-29,3,4,glass)
  }
 }
 export function lure(g,x,y,f,t,grip){

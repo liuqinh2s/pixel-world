@@ -37,6 +37,7 @@ export function groundLife(g,w,i,j,x,y,tm,sky){
  const a=hash(i,j,w.seed+199),b=hash(i,j,w.seed+23)
  const v=a*11|0
  if(k===0){
+  if(sky.season===3)return
   if(a<.075&&b>.3){
    const X=x+Math.sin(tm*.58+b*10)*8,Y=y+Math.cos(tm*.75)*2,side=Math.cos(tm*.58+b*10)>0?1:-1
    ellipse(X,Y,5,2,'#104d6f9b')

@@ -1,6 +1,7 @@
+import {plantTips} from './ecology.js'
 import {pic} from './icons.js'
 import {food,name} from './game.js'
-import {ingredients,dishes,matchDish,seedNames,crops,treeSeeds,growthRate,seasonNames,weatherNames,climate,PERIOD,DAYS_PER_SEASON} from './seasons.js'
+import {ingredients,dishes,matchDish,seedNames,crops,treeSeeds,seasonNames,weatherNames,climate,PERIOD,DAYS_PER_SEASON} from './seasons.js'
 
 const $=id=>document.getElementById(id)
 const stats=id=>food[id].map((n,i)=>n?['饱食','生命','精神'][i]+(n>0?'+':'')+n:'').filter(Boolean).join('　')
@@ -11,10 +12,10 @@ export function campUI({dialog,close,choice,button,cost,on,build,setMode,bag,sim
  const {inv,p}=sim.data
  function fields(o){
   if(o.crop){
-   const crop=crops[o.crop],left=Math.ceil((1-o.growth)*crop.time/growthRate(o,sim.sky))
-   const moist=sim.sky.wet||o.moist>15
+   const crop=crops[o.crop],left=Math.ceil((1-o.growth)*crop.time/sim.eco.cropsAt(o,sim.sky))
+   const moist=sim.eco.survey(o.x,o.y,sim.sky).moist>=60||o.moist>15
    dialog(crop.name,'<div class="dish">'+pic(o.crop)+'<div>生长 '+Math.floor(o.growth*100)+'%　约 '+left+' 秒成熟<small>'+
-    (sim.sky.wet?'雨水滋养':moist?'土壤湿润':'土壤偏干，浇水可加快生长')+'</small></div></div><p>成熟后收获 '+crop.yield+' 份，留种 2 份。点岸边的水装满水壶。</p><div class="row">'+
+    (sim.sky.wet?'雨水滋养':moist?'土壤湿润':'土壤偏干，浇水可加快生长')+'</small></div></div><p>'+(o.pollinated?'蜜蜂已授粉，多收 1 份。':'三格内种雏菊，晴天招蜂授粉。')+'成熟后收获 '+(crop.yield+(o.pollinated?1:0))+' 份，留种 2 份。点岸边的水装满水壶。</p><div class="row">'+
     (!moist&&p.water?button('浇水　'+p.water+'/3','water',true):button(moist?'继续照料':'去打水','back',true))+'</div>','building')
    if($('water'))on('water',()=>{sim.water(o);close()});else on('back',close)
    return
@@ -83,7 +84,7 @@ export function campUI({dialog,close,choice,button,cost,on,build,setMode,bag,sim
   if(snack&&buddy&&!sim.data.log.pet)html+=button('喂附近的野兔 · '+snack+' × 1','feed')
   if(sim.data.log.pet)html+='<p>松露同行中　帮你拾取材料，清晨回窝</p>'
   for(let k of list){
-   let desc=k.startsWith('sod')?'铺回裸土':treeSeeds[k]?'点空地种下'+name(treeSeeds[k]):seedNames[k]?'在空菜圃上选种':food[k]?'食用　'+benefit(k):({wood:'建造、烹饪或添柴',fiber:'生火、搭帐篷或建菜圃',stone:'建石灶、烹饪锅或萤灯'})[k]
+   let desc=plantTips[k]|| (k.startsWith('sod')?'铺回裸土':treeSeeds[k]?'点空地种下'+name(treeSeeds[k]):seedNames[k]?'在空菜圃上选种':food[k]?'食用　'+benefit(k):({wood:'建造、烹饪或添柴',fiber:'生火、搭帐篷或建菜圃',stone:'建石灶、烹饪锅或萤灯'})[k])
    html+=choice(k,name(k)+' × '+inv[k],desc)
   }
   dialog('背包','<div class="choices">'+html+'</div>','bag')
@@ -93,7 +94,7 @@ export function campUI({dialog,close,choice,button,cost,on,build,setMode,bag,sim
    const k=el.dataset.item
    close()
    if(food[k])sim.eat(k)
-   else if(k.startsWith('sod')||treeSeeds[k])setMode(k)
+   else if(k.startsWith('sod')||treeSeeds[k]||plantTips[k])setMode(k)
    else if(seedNames[k]){
     let beds=Object.values(sim.data.w.nodes).filter(o=>o.t==='bed'&&!o.crop)
     if(!beds.length)return build()

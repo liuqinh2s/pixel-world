@@ -66,7 +66,13 @@ function bake(w,bx,by,season){
   if(!g){
    let dep=1
    while(dep<9&&!elev[k-dep*ww])dep++
-   if(dep<=4){
+   if(season===3){
+    const ice=noise(i/26,j/9,s+4)+l*.65
+    col=dep<=2||elev[k+ww]?0xe2f4ff:dep<=4?0xb7e3ed:ice>.94?0x9ac8df:ice>.66?0x8abdd6:0x76accd
+    const vein=(i+j*2+Math.round(10*noise(i/25,j/21,s+1))+4400)%63
+    if(vein<2&&h>.42)col=0xcaf2f7
+    if(vein===3&&h>.6||a<.002)col=0xf3fdff
+   }else if(dep<=4){
     const t=noise(i/5,j/12,s),streak=hash(Math.floor(i/2),Math.floor(j/4),s)
     col=dep===1?soil[4]:soil[clamp(Math.floor(4.6+t*1.3+streak-.94*dep),0,5)]
    }else{

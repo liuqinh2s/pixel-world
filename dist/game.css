@@ -225,3 +225,8 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 #dock button.selected{background:#97442b;box-shadow:inset 0 0 0 3px #ffb44e,inset 0 5px #fff1ae,inset 0 -6px #69332e}
 #dock button.charged{background:#ffd161}
 .strip{background:#212d43ec;box-shadow:inset 0 2px #55667d,0 2px #281d3640}
+
+#dock:not(.landmode) .fieldtool,#dock.landmode button:not(.fieldtool){display:none}
+#dock .fieldtool:not(.selected){background:#1c4949;box-shadow:inset 0 0 0 2px #407068,inset 0 4px #79b193,inset 0 -5px #16353b}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);margin:12px 0;text-align:center;background:#192637;border:2px solid #142131;color:#b1d3c0;font-size:14px;padding:8px 0}
+.metrics b{display:block;font-size:17px;color:#ffdc86;margin-top:4px}

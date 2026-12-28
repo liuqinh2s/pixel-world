@@ -106,7 +106,7 @@ export function feedback(g,sim){
     add('spark',u,v,Math.cos(a)*s,Math.sin(a)*s*.5,9,Math.sin(a)*s*.7+45,'#fffbd0',.15+rnd()*.18,'#ff9223')
    }
   }
-  const soil=mode==='dig'||mode?.startsWith('sod')||t==='plant',building=mode&&!soil&&mode!=='hand'
+  const soil=['dig','channel','fill','spore','logBed','reedRoot','daisy','berrySeed'].includes(mode)||mode?.startsWith('sod')||t==='plant',building=mode&&!soil&&mode!=='hand'
   const n=reduce?2:walk?3:sparkle?8:land?24:last&&rock?23:rock?9:10
   const p=tree?bark:rock?slate:building?['#e0933e','#ffcb72','#f0b65b','#fee19c']:soil?['#844428','#c17942','#efb55c']:water?['#a5e6ec','#e9fdff','#7ac2e6']:
    t==='bite'||sparkle?['#ffe952','#fffbc3','#ffb141']:walk?['#deca89','#ebd493','#fff8c5']:t==='berry'?['#eb4854','#ffe792','#83ac36']:greens

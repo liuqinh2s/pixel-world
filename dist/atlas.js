@@ -1,4 +1,4 @@
-import {key,xy,cell,groundNames,treeTypes,clamp,R} from './world.js'
+import {key,xy,cell,pass,groundNames,treeTypes,clamp,R} from './world.js'
 import {vessel} from './lake.js'
 import {name} from './game.js'
 import {paint} from './pixels.js'
@@ -7,6 +7,8 @@ import {landmarks,markTypes,mapSymbol,travellerPin} from './marks.js'
 const size=304,half=size/2
 const biomes=['#54abb7','#c0d478','#6fa674','#f0b057','#84bfa0','#bcb0a4','#f6d697','#b98b63','#d39153']
 const channels=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
+const frozen=channels('#b5e0ef')
+const label=(w,g)=>!g&&w.eco?.ice?'冰面':groundNames[g]
 const colors=biomes.map(channels),deep=channels('#213749'),mist=channels('#38576a')
 const project=(x,y,iso)=>iso?[x-y,(x+y)*.5]:[x,y]
 const unproject=(u,v,iso)=>iso?[v+u*.5,v-u*.5]:[u,v]
@@ -67,7 +69,7 @@ function terrain(c,m){
  for(let j=0,k=0;j<size;j++)for(let i=0;i<size;i++,k++){
   const t=land[k],l=i?land[k-1]:t,r=i<size-1?land[k+1]:t,a=j?land[k-size]:t,b=j<size-1?land[k+size]:t
   const edge=Math.min(l,r,a,b)
-  let base=t<0?deep:colors[t],tone=0
+  let base=t<0?deep:!t&&w.eco?.ice?frozen:colors[t],tone=0
   if(t<0){
    if(Math.max(l,r,a,b)>=0)base=mist
    else if((i+13)%28===0||(j+13)%28===0)tone=4
@@ -143,7 +145,7 @@ export function fromChart(items,u,v){
 
 export function showAtlas(data,iso,coords,dialog,day,go){
  const model=atlasModel(data,iso),pin=travellerPin(data.p.look)
- const legend=model.types.map(k=>'<span><i style="background:'+biomes[k]+'"></i>'+groundNames[k]+'</span>').join('')
+ const legend=model.types.map(k=>'<span><i style="background:'+(!k&&data.w.eco?.ice?'#b5e0ef':biomes[k])+'"></i>'+label(data.w,k)+'</span>').join('')
  dialog('地图 · 第 '+day+' 天',
   '<div id="atlas"><canvas id="chart" width="304" height="304" aria-label="已探索的地图，拖动查看，双指或滚轮缩放"></canvas>'+
   '<div id="mapTools"><div id="mapReadout" role="status"></div><button id="mapGo" class="primary" hidden>前往</button>'+
@@ -160,11 +162,11 @@ export function showAtlas(data,iso,coords,dialog,day,go){
  }
  function inspect(node){
   const t=node.t
-  if(t==='player')return reset('你在这里 · '+groundNames[cell(data.w,node.x,node.y)])
+  if(t==='player')return reset('你在这里 · '+label(data.w,cell(data.w,node.x,node.y)))
   if(t==='sail'||!t)return go(node)
   selected=node
   const title=t==='ripe'?name(node.crop||'veg')+'已成熟':name(t)
-  info.textContent=title+' · '+groundNames[cell(data.w,node.x,node.y)]
+  info.textContent=title+' · '+label(data.w,cell(data.w,node.x,node.y))
   button.textContent=landmarks.includes(t)&&t!=='ripe'?'前往':treeTypes.includes(t)?'去砍树':t==='rock'?'去采矿':'去采集'
   button.hidden=false
  }
@@ -173,7 +175,7 @@ export function showAtlas(data,iso,coords,dialog,day,go){
   if(icon)inspect(icon)
   else{
    const node=model.target(u,v)
-   if(!node?.ground)reset('请选择已探索的陆地')
+   if(!node||!node.ground&&!pass(data.w,node.x,node.y))reset('请选择已探索的落脚处')
    else inspect(data.w.nodes[key(node.x,node.y)]||node)
   }
   refresh()

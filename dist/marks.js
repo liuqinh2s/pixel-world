@@ -31,6 +31,8 @@ const shapes={
  ripe:'...kk..kk/..khmkklmk/..kllmlmk/.kffskfsrk/ksysyssysk/ksrfrsrrrk/kkrrkrkkak/koaboboabk/kayyyyyoak/.kkkkkkkk',
  sail:'......kk/......kskk/......krssk/.....kskkrrrk/.....kbkkkk/....kwbkkkk/...kwwbkck/..kwiwbkwck/.kwwiwbkwick/kwiiiwbkwick/.kkkkkbkkkkkk/kayyaabaaaook/.kobbbboobok/..kbbbbbbbk/.ktijwiiitjk/..kttppptkk'
 }
+shapes.fungus=shapes.mush
+shapes.shoot='...kk...k/.kklk.khk/.kjgkkhlk/..kgklmk/...kkgk/..kkbkk/.kobbobk/..kkkkk'
 const rgb=Object.fromEntries(Object.entries(palette).map(([k,c])=>[k,'#'+c]))
 const memo=new Map()
 export const landmarks=['fire','tent','pot','lamp','bed','ripe']
