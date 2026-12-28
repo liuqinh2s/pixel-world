@@ -58,6 +58,11 @@ function arm(x,y,rows){
  return {x,y,rows,grip}
 }
 const arms={
+ crook: arm(-1,-1,'..kkk...kk/.kwwwk.kp@k/kwffftkcttk/.kftttttkk/..kkkkkk'),
+ cradle:arm(-1,-2,'........kk/..kkk..kp@k/.kwwwkkcttk/kwffftttkk/.kftttkk/..kkkk'),
+ shade: arm(-1,-1,'.kk.kk/kwwp@k/kwftck/.kttk/..kk'),
+ brace: arm(-1,-2,'....kk/.kkp@k/kwwtck/kfftk/.kkk'),
+ clasp: arm(-1,-1,'.kkk/kwffkk/kwtp@k/.kttck/..kkk'),
  quiet: arm(-1,0,'kwfk/kwwk/kftk/ktdk/kp@k/.kk'),
  settle:arm(-1,0,'kfkk/kwfk/kwwk/kftk/kttk/kp@k/.kk'),
  tucked:arm(-1,0,'kwfk/kftk/ktdk/kp@k/.kk'),
@@ -186,9 +191,10 @@ export function frameFor(pose={},time=0){
  }
  const [tx,ty,hx,hy,right,left,legsPose]=poseRow
  const hips=legs(face,legsPose||stance,n)
- const base=side?0:5
+ const base=side?(phase>=0||angling||offer!=null||gather!=null||glow||umbrella?0:-2):5
  const prop=phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':glow?'light':null
- const wrist=prop==='umbrella'||prop==='light'?(side?'carry':'gate'):right
+ const umbrellaArm=side?walking&&n%4===1?'cradle':'crook':walking&&n%4===1?'brace':!walking&&time%3.8>2.3&&time%3.8<3?'clasp':'shade'
+ const wrist=prop==='umbrella'?umbrellaArm:prop==='light'?(side?'carry':'gate'):right
  const near=arms[wrist],far=arms[left]
  const shoulder=base+tx,level=-13+ty
  const hand=[shoulder+near.grip[0],level+near.grip[1]]

@@ -1,6 +1,6 @@
 import {drawTraveller,drawTruffle} from './lake-art.js'
 
-export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1){
+export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1,rain={}){
  const arm=job?.tool,act=!!arm
  const angling=!job&&fishing,free=!job&&!angling
  const offer=free&&fed>=0&&fed<.52&&!p.walking
@@ -9,7 +9,7 @@ export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1){
   look:p.look,smile:offer,face,flip,walking:free&&p.walking,step:p.step*.4,
   angling,offer:offer?fed/.52:undefined,gather:job&&!act?job.progress:undefined,
   throwing:free&&!offer&&!p.walking&&repel>.62,
-  umbrella:wet&&free&&p.torch<=0,glow:p.torch>0&&free,
+  umbrella:wet&&free&&p.torch<=0,storm:rain.storm,reduce:rain.reduce,onCover:rain.onCover,glow:p.torch>0&&free,
   axe:act?job.progress:-1,tool:arm,aim:act?[job.dx,job.dy]:null
  })
 }

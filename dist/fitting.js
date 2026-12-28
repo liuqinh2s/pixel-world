@@ -56,8 +56,8 @@ export function fitting(canvas){
   const ratio=canvas.clientWidth/Math.max(1,canvas.clientHeight)
   if(!Number.isFinite(ratio)||ratio<=0)return
   const frontStrike=action===2&&poses[side].face===0
-  const height=near?26:action===3?66:frontStrike?71:action===2?59:ratio>1.24?49:58
-  const w=Math.max(near?28:action===2?57:46,Math.round(height*ratio))
+  const height=near?26:action===3?76:frontStrike?71:action===2?59:ratio>1.24?49:58
+  const w=Math.max(near?28:action===2||action===3?57:46,Math.round(height*ratio))
   const h=Math.max(height,Math.round(w/ratio))
   const y=((h-height)>>1)+(near?(v.hat===3?40:36):height-(frontStrike?25:height<54?7:10))
   const key=w+','+h+','+y
@@ -68,7 +68,7 @@ export function fitting(canvas){
   ctx.drawImage(bg,0,0)
   const pose={look:v,...poses[side],walking:action===1,umbrella:action===3,step:t*1.42,axe:action===2?Math.min(1,(t%1.1)/.86):-1}
   if(action===4&&t%1.2<.86)pose.gather=(t%1.2)/.86
-  const center=(w>>1)+(action===2&&pose.face===1?(pose.flip?5:-5):0)
+  const center=(w>>1)+(action===3?(pose.flip?5:-5):action===2&&pose.face===1?(pose.flip?5:-5):0)
   drawTraveller({c:ctx},center,y,t,pose)
  }
 }

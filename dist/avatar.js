@@ -8,7 +8,7 @@ const art={k:ink,l:'532c36',d:'74373a',w:'fff6d9',f:'fff4ce',s:'ffdcaa',t:'e7b98
  W:milk,P:'ffa194',z:'f2b988',I:flax,N:'ffc569',K:'ffd981',G:'a54a24',g:'d27326',y:'f4a330',j:'fed053'}
 const smooth=[
  '.....kkkkkk/...kkcccccckk/..kccnnnnnncck/.kccnnnnnnnnnck/.kcnnnnnnnnnnnk/kpcnnnnnnnnnccpk/kpcnnnnnnnnnccpk/kpcnnennnnnencpk/.kcnnennnnnencpk/.kccZZnnnnnZZck/..kdnnnncnnnndk/...kpcnnnnncpk/....kkccccckk',
- '.....kkkkkk/...kkcccccckk/..kccnnnnnncck/.kccnnnnnnnnnck/.kcnnnnnnnnnnnck/kpcnnnnnnnnnnnnk/kpcnncnnnnnnnnnk/kpcnccpnnnennnenk/.kpccppnnnennnenk/.kpcdppnnnZZnnnck/..kpccnnnnnncnnk/...kkpccnnnnnnk/.....kkpccccck',
+ '.....kkkkkk/...kkcccccckk/..kccnnnnnncck/.kccnnnnnnnnnck/.kcnnnnnnnnnnnck/kpcnnnnnnnnnnnnk/kpcnncnnnnnnnnnk/kpcnccnennnnnenck/.kpcccnennnnnenck/.kpcpcZZnnnnnZZck/..kpccnnnncnnnck/...kkpccnnnnnck/.....kkpccccck',
  '.....kkkkkk/...kkcccccckk/..kccnnnnnncck/.kccnnnnnnnnnck/.kcnnnnnnnnnnnk/kpcnnnnnnnnnccpk/kpcnnnnnnnnnccpk/kpccnnnnnnnnccpk/.kpccnnnnnnccpk/..kpccccccccpk/...kppccccppk/....kkkkkkkkk'
 ]
 const crop=[
@@ -67,7 +67,7 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
    stamp((reverse?-tx:tx)+3,-15+ty,'kkk./fwfk/ftffk/.ftk',back?shade:sleeve,reverse)
   }
  }
- if(side)hand(far,tx+2,shade)
+ if(side)hand(far,tx+4,shade)
  else if(back)hand(far,tx-5,shade,true)
  if(back)hand(near,shoulder,shade)
  if(v.bag&&side)stamp(tx-7,-13+ty,packs[v.bag][1],bag)
@@ -77,6 +77,7 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  if(v.bag&&back)stamp(tx-4,-13+ty,packs[v.bag][0],bag)
  // The collar overlaps the chin and body even in the deepest gathering pose.
  const collar=v.scarf?body:{...body,r:cloth[2],R:cloth[0],O:cloth[3]}
+ if(side)stamp(tx-3,-18+ty,'kpppppk/kcppcck',collar)
  stamp(tx-3,-17+ty,back?'kRRRRRk/krrrrrk':'kpppppk/kccpcck',collar)
  stamp(tx-4,-15+ty,'kROOrrrrk/kRRrrrrRk',collar)
  if(v.scarf===2&&!back)stamp(tx+(side?1:-3),-15+ty,'kr...rk/krOrrOk/kRrOrRk/.kR.Rk.',body)
@@ -131,21 +132,28 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
     if(actual===4)dot(x+outward,y+1,eye)
    }
   }
-  const [x,y]=anchors[0]||[-3,-21],mid=side?x+2:0
+  const [x,y]=anchors[0]||[-3,-21],mid=side?x+3:0
   if(v.cheek===2)for(const u of side?[x]:[-3,3]){dot(u-1,y+2,skin[0]);dot(u+1,y+2,skin[0]);dot(u,y+3,hair[1])}
   if(v.cheek===3)dot(x-1,y+2,eye)
   if(v.cheek===4)bar(mid-1,y+2,3,milk)
   if(v.cheek===5)grid(mid-3,y+3,side?'d.d..d/.ddddk':'d.....d/.ddddd',head)
   if(v.glasses){
-   const frames=v.glasses===2?'kkkkk/k...k/k...k/kkkkk':'.kkk./k...k/k...k/.kkk.'
-   for(const [gx,gy] of anchors.slice(0,v.glasses===3?1:2)){
-    grid(gx-2,gy-1,frames,{k:ink});dot(gx-1,gy-1,flax)
-   }
-   if(v.glasses!==3)bar(x+2,y,Math.max(1,(anchors[1]?.[0]??x+5)-x-3),ink)
+   const square=v.glasses===2,single=v.glasses===3
+   const lens={d:square?'3a3146':single?'86422e':'6f3940',b:square?'68516a':single?'d98234':'b05c42',a:single?'ffd368':'d2834c',w:'fffdf1'}
+   const round=!square&&y<-20
+   const rim=square?'ddddd/dw..d/b...b/bbbbb':round?'.bbb./dw..d/d...d/b...b/.bab.':'.bbb./dw..d/b...b/.bab.'
+   const top=y-(round?2:1)
+   if(!single&&anchors.length>1){
+    const [rx]=anchors[1]
+    bar(x+2,y,rx-x-3,lens.d)
+    grid(rx-2,top,rim,lens)
+    if(side)bar(x-5,y,3,lens.b)
+   }else if(single)grid(x-3,y+2,'a/w/b',lens)
+   grid(x-2,top,rim,lens)
   }
  }
  if(!hidden&&pony&&face===0&&[0,1,5,7].includes(v.hat))grid(2,-31,'krrk/krRrk/.kkk',body)
- if(v.hat===1)grid(back?3:side?-5:-9,-27,'..l../.lfl./lfWfl/fWIfW/lZfZl/.ltl.',{...art,f:hat[3],W:v.hatColor===6?milk:hat[2],Z:hat[1],t:hat[2]})
+ if(v.hat===1)grid(back?3:side?-8:-9,-27,'..l../.lfl./lfWfl/fWIfW/lZfZl/.ltl.',{...art,f:hat[3],W:v.hatColor===6?milk:hat[2],Z:hat[1],t:hat[2]})
  if(v.hat===2)grid(-12,-35,straw[face],hatPal)
  if(v.hat===4)grid(-9,-34,'......llllll/....lljjjjjjll/...ljjjjyjyyyyl/..ljjyyjyyyyyygl/.ljyyyyygyyygyygl/.lyyyygygyyygyggl/.lyyygggggggggggl/lyjjyyyyyyyyyyyygl/lggggggggggggggggl/.llllllllllllllll',hatPal)
  if(v.hat===5)grid(back?-5:-10,back?-25:-31,'.kkk...kkk/kjyyk.kyyyk/kygjykyjgyk/kgGyjjyGggk/.kkygyggkk/..kgk.kgk/..kk...kk',hatPal)

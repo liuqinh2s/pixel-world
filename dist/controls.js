@@ -41,3 +41,16 @@ export function gestures({point,move,tap,zoom,getZoom,commitZoom}){
  }
  return {down,drag,up,reset}
 }
+
+// Keep ownership through the last held press and an immediate follow-up tap.
+export function reelGuard(){
+ const fingers=new Set()
+ let until=0,ending=false
+ return {
+  down(id){fingers.add(id)},
+  up(id,now){if(fingers.delete(id)&&ending)until=Math.max(until,now+300)},
+  finish(now){ending=true;until=now+350},
+  pending(now){return ending&&(fingers.size>0||now<until)},
+  reset(){fingers.clear();until=0;ending=false}
+ }
+}

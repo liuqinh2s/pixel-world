@@ -7,7 +7,7 @@ img,canvas{image-rendering:pixelated}
 img{pointer-events:none}
 .icon{width:36px;aspect-ratio:1;object-fit:contain;display:block}
 [hidden]{display:none!important}
-#top,.left,.right,.quick,#vitals,#dock,.row,.panelhead,.cost,.strip,.item,#foot,#clock,#stores span,.choices button,.route,#voyage,#angling,.berth,.dish{display:flex;align-items:center}
+#top,.left,.right,.quick,#vitals,#dock,.row,.panelhead,.cost,.strip,.item,#foot,#clock,#stores span,.choices button,#voyage,#angling,.berth,.dish{display:flex;align-items:center}
 #top,#foot,#tip,#floater,#finger,#message,#stick{position:absolute;pointer-events:none}
 #top,#foot{--edge:clamp(12px,2.3cqh,25px);--size:clamp(52px,7cqh,68px)}
 #top{top:max(env(safe-area-inset-top),var(--edge));left:max(env(safe-area-inset-left),var(--edge));right:max(env(safe-area-inset-right),var(--edge));align-items:flex-start;justify-content:space-between}
@@ -86,7 +86,7 @@ h2:before{content:'';display:inline-block;width:10px;height:10px;margin:0 12px 2
 h3{font-size:15px;color:var(--gold);margin:16px 0 10px}
 #close{font-size:26px;line-height:1;width:44px;height:44px}
 #content{padding:2px 15px 18px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#72978f transparent;line-height:1.55}
-.row,.route{gap:9px;flex-wrap:wrap;justify-content:center;min-width:0}
+.row{gap:9px;flex-wrap:wrap;justify-content:center;min-width:0}
 .row>*{flex:1;white-space:nowrap}
 .cost,.item{gap:5px}
 .cost{font-size:14px;font-weight:600;flex-wrap:wrap}
@@ -101,9 +101,24 @@ p{margin:6px 0 12px;font-size:16px;font-weight:500;color:#ebead8}
 .choices small{display:block;font-size:14px;font-weight:500;color:#e1e5cc}
 .choices button.dim{background:#223746;box-shadow:inset 0 2px #465d64}
 .choices button.dim .art{box-shadow:0 2px #3c535e}
-#chart{display:block;margin:auto;background:#243141;max-width:100%;width:min(390px,55cqh);aspect-ratio:1;cursor:crosshair;border:2px solid #141d2d}
-.route{margin:8px 0;font-size:14px}
-.key{display:inline-block;margin-right:5px;width:11px;height:11px}
+#chart{display:block;margin:5px auto 10px;max-width:100%;width:min(380px,calc(90cqh - 206px));aspect-ratio:1;cursor:crosshair;background:#213749;touch-action:none;outline:2px solid #121623;box-shadow:0 0 0 4px #987048}
+#mapTools{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(44px,auto) auto auto;align-items:center;gap:6px;min-width:0}
+#mapReadout{grid-column:1;line-height:1.25;font-size:15px;text-align:center}
+#mapReadout:has(+button[hidden]),.mapView,#mapLegend{grid-column:1/-1}
+#mapGo{grid-column:2;grid-row:1;padding:6px 12px;line-height:1.2}
+.mapView,#mapLegend,#mapLegend span{display:flex;align-items:center;justify-content:center;gap:8px}
+.mapView button{flex:1;padding:7px 4px;white-space:nowrap}
+#mapLegend{font-size:13px;gap:2px 10px;flex-wrap:wrap;color:#f1e2bf;margin-top:3px}
+#mapLegend span{gap:4px;white-space:nowrap}
+#mapLegend i{width:11px;height:11px;box-shadow:0 0 0 1px #161724,inset 0 -2px #17223a33}
+@container (height < 550px) and (width >= 500px){
+ #panel:has(#atlas){width:min(680px,100%)}
+ #atlas{display:flex;align-items:center;gap:16px}
+ #chart{width:min(49%,calc(92cqh - 94px));margin:5px}
+ #mapTools{flex:1}
+ #mapReadout{font-size:14px}
+ .mapView button{font-size:14px}
+}
 input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;border:2px solid var(--ink);font:inherit;user-select:text;-webkit-user-select:text;margin:4px 0 16px;color:var(--ink)}
 #game.rotated #top{top:max(env(safe-area-inset-right),var(--edge));left:max(env(safe-area-inset-top),var(--edge));right:max(env(safe-area-inset-bottom),var(--edge))}
 #game.rotated #foot{bottom:max(var(--edge),env(safe-area-inset-left))}
@@ -162,7 +177,7 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
  #game:has(#message:not(:empty)) #guide{display:none}
  #region{padding:2px 6px}
  #message{top:5%;max-width:45%}
- #chart{width:50cqh}#overlay{padding:5px}
+ #overlay{padding:5px}
  .panelhead{padding:5px 8px 4px 14px}
  .choices{gap:6px}
 }

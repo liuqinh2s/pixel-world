@@ -87,14 +87,19 @@ export function groundLife(g,w,i,j,x,y,tm,sky){
   }
  }else if(b<.54)spray(x+12*a,y-5,3+3*b,10,4,b<.27?pale:straw)
 }
-export function birds(g,W,H,tm,off,sky){
+// A flight has the same phase across resizes. Only the camera adds parallax.
+export function flockCenter(tm,cam){
+ const u=(tm*37-cam[0]*.16+240)/1120
+ return [((u-Math.floor(u))*1120-320)/480,.30+(Math.sin(tm*.54)*14-cam[1]*.055)/270]
+}
+export function birds(g,W,H,tm,cam,sky){
  if(sky.wet||sky.weather==='heavySnow')return
  const {line,dot,box,ellipse}=g
+ const [u,v]=flockCenter(tm,cam)
  for(let i=0;i<3;i++){
-  let x=(W+210+(tm*37+off[0]*.16)%(W+600))%(W+600)-210-i*16
-  let y=H*.32+Math.sin(tm*.54)*14-i*6+off[1]*.09
+  const x=Math.round(W*(u-i*.052)),y=Math.round(H*(v-i*.048))
   let f=Math.round(Math.sin(tm*7+i)*3)
-  ellipse(x+4,y+43,5,1,'#17314644')
+  ellipse(x+4,y+Math.round(H*.16),5,1,'#17314644')
   line(x-6,y-f,x,y+1,'#284254',2);line(x,y+1,x+6,y-f,'#284254',2)
   line(x-6,y-f,x,y,'#fff3c3');line(x,y,x+5,y-f,'#fffdde')
   box(x-1,y,5,2,'#fff7df');dot(x+4,y,'#ff9843')

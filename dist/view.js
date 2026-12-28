@@ -154,7 +154,7 @@ export function createView(canvas,sim){
    }
   }
   const [px,py]=screen(p.x,p.y)
-  let grip
+  let grip,cover
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
   shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})
   if(p.torch>0)lights.push([px,py-15,103])
@@ -205,7 +205,12 @@ export function createView(canvas,sim){
    }
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
-   if(it.player){grip=hero(g,x,y,p,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since);continue}
+   if(it.player){
+    grip=hero(g,x,y,p,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since,{
+     storm:sky.weather==='storm',reduce,onCover:d=>{cover={x:x+d.x,y:y+d.y,feet:y}}
+    })
+    continue
+   }
    if(it.rabbit){
     rabbit(g,x,y,it.rabbit,t,sim.data.time)
     if(!pet&&sim.data.inv.fruit&&!it.rabbit.running&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4){
@@ -265,7 +270,7 @@ export function createView(canvas,sim){
     g.box(x-2,y-flap,2,flap+1,'#fff9dc');g.box(x+1,y+flap,2,1,'#fffefa');g.dot(x,y,'#ce714a')
    }else if(Math.sin(i+t*1.4)>.24)g.dot(x,y,'#fff6bf')
   }
-  if(!sim.dark()&&!reduce)birds(g,W,H,t,offset,sky)
+  if(!sim.dark()&&!reduce)birds(g,W,H,t,cam,sky)
   if(pet&&sim.data.time-pet.since<.52){
    const [x,y]=screen(pet.x,pet.y),u=Math.max(0,((sim.data.time-pet.since)/.52-.5)*2)
    const sign=x<px?-1:1
@@ -282,7 +287,7 @@ export function createView(canvas,sim){
    else fishIcon(g,Math.round(x+(px-x)*u),Math.round(y+(py-y)*u-42*Math.sin(Math.PI*u)-8*u),caught.fish)
   }
   if(!sim.dark())daylight(c,W,H,offset,sky)
-  atmosphere(g,W,H,sky,t,reduce,offset,sim.data.time)
+  atmosphere(g,W,H,sky,t,reduce,offset,sim.data.time,cover)
   const tm=sim.timeOfDay(),dawn=clamp((DAY-tm)/10,0,1)
   const dusk=clamp((tm-DUSK+10)/24,0,1),night=clamp((tm-NIGHT+13)/21,0,1)*dawn,red=dusk*(1-night)*dawn
   if(dusk>0){

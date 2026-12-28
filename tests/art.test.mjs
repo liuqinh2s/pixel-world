@@ -228,3 +228,17 @@ test('forecast has no wind events, precipitation falls vertically and no leaves 
  }
  assert.deepEqual(seen,new Set(['sun','cloud','rain','storm','snow','heavySnow']))
 })
+
+test('a tent above the player remains visible and selectable on a compact full map',async t=>{
+ raster(t)
+ const {atlasModel,drawAtlas,fromChart}=await import('../dist/atlas.js')
+ const {put}=await import('../dist/world.js')
+ const d=newGame(731)
+ put(d.w,0,-1,'tent');put(d.w,-1,-1,'fire')
+ const model=atlasModel(d,false)
+ model.focus(true)
+ const items=drawAtlas(destination().getContext('2d'),model)
+ const tent=items.find(a=>a.node.t==='tent'),player=items.find(a=>a.node.t==='player')
+ assert.equal(fromChart(items,tent.cx,tent.cy).t,'tent')
+ assert.ok(Math.abs(player.cx-tent.cx)>=(player.w+tent.w)/2||Math.abs(player.cy-tent.cy)>=(player.h+tent.h)/2)
+})

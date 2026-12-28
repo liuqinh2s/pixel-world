@@ -1,7 +1,7 @@
 // Original head sprites. Front, profile, back. Origin x = -12.
 export const heads=[
  '..............kk/........kkkkkkhk/.......kduuuuuuhkk/......khuuiiiuuuuhk/.....khuiiuuuuuiuuhk/.....khuuuuhuuuuuuhk/....klhuuuhhuhuuhuulk/....kldhhddnhdhuuhhlk/....kldhhpcnnpdhhdpdk/....klddcnnnnnncnncdk/....ldhpnennnnnennhlk/...kldhcnennnnnenndlk/...kldhcZZnnnnnZZchlk/...kldhdnnnnpnnnndhlk/....kkhldpnnnnnpdlhkk/....kllkkkpppppkkllk',
- '..............kk/........kkkkkkhk/.......kduuuuuuhkk/......khuuiiiuuuuhk/.....khuiiuuuuuiuuhk/.....luuuuuuuuuuuuuhk/....khuhuhhuuuuhuuuhk/....klhldhhhuhuulhhlk/....klhhhhdhdpddcpdk/....klhddhhddnnnnnck/....klhcphdnnennnnenk/...kldhpchdnnennnnenk/...kldhdpddcnZZnnnnck/...kldhllddcnnncnnck/....kllhhlldnnnnnnk/....kllkkkldpppppk',
+ '..............kk/........kkkkkkhk/.......kduuuuuuhkk/......khuuiiiuuuuhk/.....khuiiuuuuuiuuhk/.....luuuuuuuuuuuuuhk/....khuhuhhuuuuhuuuhk/....klhldhhuuhuulhhlk/....klhhhddpcpdhhdpdk/....klhddpcnnnnnnnck/....klhpcnnennnnnenck/...kldhpcnnennnnnenck/...kldhdpcZZnnnnnZZck/...kldhldpcnnncnnnck/....kllhhdpcnnnnnck/....kllkkkppccccck',
  '..............kk/........kkkkkkhk/.......kduuuuuuhkk/......khuuiiiuuuuhk/.....khuiiuuuuuiuuhk/.....luuuuuuuuuuuuhk/....khuhuuhuuuuuhuuhk/....khhuuuuuuhuuhuhk/....klhhuuuuhuhuhhdhk/....klhhhhuhuhuhdhhlk/....ldhdhhhuhhhhhdhdk/...kldhddhhhdhhhdhhdk/...kldhldhhddhdhddhlk/...kldhdllddhhdlldhlk/....klhlddlllllddlhlk/....kllkkdlddddlkkllk'
 ]
 export const straw=[
@@ -11,12 +11,12 @@ export const straw=[
 ]
 export const brimFace=[
  '.....BkcppccccppcckB/....kpdcnennnnnencdpk/....kpccnennnnnenccpk/.....BpcZZnnnnnZZcpB/.....kBdnnnncnnnndBk/......kBkpcnnnncpkBk/.......lrkcccccckk',
- '.....BBBdcpBkcnnnnnnk/.....BBkpcpkcnennnenk/.....kBdpcdkcnennnenk/.....kBkddBkcZZnnnnck/......kkBkBkcnnnnnnk/........kkBkdpnnnnck/.......lRrrkkkcccck',
+ '.....BBBdcppcnnnnnnnk/....BBkpcnnennnnnenck/....kBdpccnennnnnenck/.....kBpcnZZnnnnnZZck/......kkppcnnncnnnck/.......kkdpcnnnnnck/.......lRrkkpcccck',
  '.....BBBDBBBDBDBDBBB/....kpdBBBBBBBBBBBBpk/....kpcBkBBBBBBBkBcpk/.....kpBBkBBBkBkBBpk/.....kBBkkBkBBkBkkBk/......kkkkkkkkkkkkkk/.......lRrrOOOrrRk'
 ]
 export const hood=[
  '.......kk/......kWwk/......kWPk.....kkk/......kWPk....kWwwk/......kwPsk..kWPskwk/.......kwPk..kwPskkk/.......kwPskkwPsk/........kwwwWWwk/.......kkwwwwwwwkk/......kWWwwwwwwwwwk/.....kWwwwwwwwwwwwwk/....kWwwwssdddddssswk/....kWwsddhhhhhhhddwk/...kwwsdhhuuuhhhhuhdwk/...kwwldhhuhdhhdhddlwk/...kwslhdddccpdcpcdlsk/...kwslddncnnnnnncdlsk/...kwsldcennnnnencdlsk/...kwslncennnnnencklsk/...kwskcnZZnnnZZncklzk/...kwskpnnnncnnnnpdzzk/....kzskdnnnnnnndkzzk/.....kzzldpcnncplzzk/......kkzsllllllzkk',
- '......kk/.....kWwk/.....kWPk.....kkk/.....kWPk....kWwwk/.....kwPsk..kWPskwk/......kwPk..kwPskkk/......kwPskkwPsk/.......kwwwWWwkk/.......kwwwwwwWwkk/......kWWwwwwwwwwwk/.....kWwwwwwwwwwwwwk/....kWwwwwwwssssdddsk/....kWwwwwwsddhuhuhhk/...kwwwwwwldhhhhuhhdhk/...kwwwwwsldhhhddhpcdk/...kwwwwwldhhhpcnncck/...kwwwwwlddhdnnnnnnk/...kwswwwlddhcnennnnek/...kwsswwlkdhcnennnnek/...kwssswskddcZZnnnnck/...kwssswskdpcnnnpnnk/....kssszzlddpnnnnnck/.....kzzzzzkldpcnnpk/......kkzzzsllllllk',
+ '......kk/.....kWwk/.....kWPk.....kkk/.....kWPk....kWwwk/.....kwPsk..kWPskwk/......kwPk..kwPskkk/......kwPskkwPsk/.......kwwwWWwkk/.......kwwwwwwWwkk/......kWWwwwwwwwwwk/.....kWwwwwwwwwwwwwk/....kWwwwwwwssssdddsk/....kWwwwwwsddhuhuhhk/...kwwwwwwldhhhhuhhdhk/...kwwwwslhhddpnhhpcdk/...kwwwssldpccnnnnnck/...kwswwwlpcnnnnnnnck/...kwswwldcennnnnenck/...kwsswldcennnnnenck/...kwssszpcZZnnnnnZck/...kwssszldcnnnpcnnk/....kssszzldpcnnnck/.....kzzzzzkldpccpk/......kkzzzsllllllk',
  '.......kk/......kWwk/......kWPk.....kkk/......kWPk....kWwwk/......kwPsk..kWPskwk/.......kwPk..kwPskkk/.......kwPskkwPsk/........kwwwWWwk/.......kkwwwwwwwkk/......kWWwwwwwwwwwk/.....kWwwwwwwwwwwwwk/....kWwwwwwwwwwwwwwwk/....kWwwwwwwwwwwwwwwk/...kwwwwwwwwwwwwwwwwwk/...kwwwwwwwwwwwwwwwswk/...kwwwwwwwwwwwwwwwswk/...kwwwwwwwwwwwwwwsssk/...kwwwwwwwwwwwwwwsssk/...kwswwwwwwwwwwwssssk/...kwswwwwwwwwwssssssk/...kwsswwwwwssssssszzk/....ksssssssssssszzzk/.....kzssssssszzzzzk/......kkzzzzzzzzzkk'
 ]
 // Garments have no hands, legs or sleeves baked in. Each row of the bodice

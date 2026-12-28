@@ -1,3 +1,4 @@
+import {ceiling} from './umbrella.js'
 import {project,key,hash,clamp,treeTypes} from './world.js'
 import {sprite,vegetable} from './objects.js'
 import {FALL} from './game.js'
@@ -187,7 +188,7 @@ export function feedback(g,sim){
  return {burst,step,draw,ground,reset,since:k=>clock-hit.get(k)}
 }
 
-export function atmosphere(g,W,H,sky,t,reduce,offset,gameTime){
+export function atmosphere(g,W,H,sky,t,reduce,offset,gameTime,cover){
  const {weather,wet,snow}=sky
  const {box,dot,line}=g
  if(wet){
@@ -208,10 +209,13 @@ export function atmosphere(g,W,H,sky,t,reduce,offset,gameTime){
   const r=hash(i,7,4),s=hash(i,5,13),d=hash(i,9,4)
   const x=wrap(r*W+offset[0],W),y=wrap(s*H+offset[1]+t*(wet?137:21)*(1+d),H)
   if(wet){
-   if(i%5)line(x,y,x,y+4+3*d,i%3?'#b5e0ef8c':'#dff7fbab')
+   if(i%5){
+    const last=cover&&y<=cover.feet?Math.min(y+4+3*d,ceiling(cover,x)-1):y+4+3*d
+    if(last>=y)line(x,y,x,last,i%3?'#b5e0ef8c':'#dff7fbab')
+   }
    else {
     let v=t*2+r,k=Math.floor(v),a=hash(i,k,1)*W,b=hash(i,k,2)*H,f=v-k
-    if(f<.44){box(a-5*f,b,2,1,'#c3e3e7be');box(a+5*f,b,2,1,'#c3e3e7be');dot(a,b-3*f,'#defbff')}
+    if(f<.44&&(!cover||b>cover.feet||b<ceiling(cover,a))){box(a-5*f,b,2,1,'#c3e3e7be');box(a+5*f,b,2,1,'#c3e3e7be');dot(a,b-3*f,'#defbff')}
    }
   }else box(x,y,d>.7?2:1,d>.7?2:1,d>.5?'#fffefe':'#e4faffbc')
  }

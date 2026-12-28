@@ -2,14 +2,14 @@ import {wardrobeUI} from './wardrobe.js'
 import {swatch} from './fitting.js'
 import {restoreStyle} from './looks.js'
 import {waterfront} from './inlet.js'
-import {key,xy,cell,pathTo,groundNames,mapColors,treeTypes,clamp,axes,iso,setProjection} from './world.js'
+import {key,cell,pathTo,groundNames,treeTypes,clamp,axes,iso,setProjection} from './world.js'
 import {newGame,session,advance,saveData,loadData,clock,name,food,itemOrder,recipes} from './game.js'
 import {createView} from './view.js'
 import {icon,pic} from './icons.js'
-import {paint} from './pixels.js'
-import {gestures,coordinates} from './controls.js'
+import {showAtlas} from './atlas.js'
+import {gestures,coordinates,reelGuard} from './controls.js'
 import {hull} from './harbor.js'
-import {vessel,repairs,repairCost,catchCount,species} from './lake.js'
+import {repairs,repairCost,catchCount,species} from './lake.js'
 import {campUI} from './camp.js'
 import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 
@@ -305,29 +305,11 @@ function openBuilding(o){
  if(tent)on('sleep',()=>{sim.sleep();close()})
 }
 function map(){
- const {w,p}=data,icons={pot:'#6ee4fd',tent:'#ffe988',fire:'#ff6443',lamp:'#fffad7',bed:'#ffb24f',ripe:'#ffb24f'}
- let set=new Set(),radius=12
- w.seen.forEach((s,i)=>{if(s){set.add(w.tiles[i]);const [x,y]=xy(i);radius=Math.max(radius,(iso?Math.abs(x)+Math.abs(y):Math.max(Math.abs(x),Math.abs(y)))+2)}})
- dialog('地图 · 第 '+sim.day()+' 天','<canvas id="chart" width="372" height="372" aria-label="已探索的地图"></canvas><div class="route">'+Array.from(set).sort().map(i=>'<span><span class="key" style="background:'+mapColors[i]+'"></span>'+groundNames[i]+'</span>').join('')+'</div><p>白点是你，红点是石灶，黄点是帐篷。点帆船返回湖岸，或点陆地前往。</p>','map')
- const chart=$('chart'),c=chart.getContext('2d'),g=paint(c,186,186),r=183/radius
- const pos=(x,y)=>iso?[(x-y)*r,(x+y)*r]:[x*r,y*r]
- w.seen.forEach((s,k)=>{if(s){let [x,y]=pos(...xy(k));if(iso)g.poly([x-r-1,y,x,y-r-1,x+r+1,y,x,y+r+1],mapColors[w.tiles[k]]);else g.box(x-r/2,y-r/2,r+1,r+1,mapColors[w.tiles[k]])}})
- for(let o of Object.values(w.nodes))if(icons[o.t]){
-  let [x,y]=pos(o.x,o.y);g.ellipse(x,y,6,6,'#311f2c');g.ellipse(x,y,5,5,icons[o.t])
- }
- const [vx,vy]=pos(vessel.x,vessel.y)
- const img=$('voyage').querySelector('img')
- c.imageSmoothingEnabled=false
- if(img?.naturalWidth)c.drawImage(img,Math.round(vx+173),Math.round(vy+173),26,26)
- const [a,b]=pos(p.x,p.y);g.ellipse(a,b,5,5,'#151824');g.ellipse(a,b,4,4,'white')
- chart.onclick=e=>{
-  const box=chart.getBoundingClientRect(),[u,v]=coords(e.clientX,e.clientY),[l,t]=coords(orient?box.right:box.left,box.top)
-  const i=(u-l)/box.width*372-186,j=(v-t)/box.height*372-186
-  if(Math.hypot(i-vx,j-vy)<13){close();return visitShip()}
-  let x=Math.round(iso?(j+i)/(2*r):i/r),y=Math.round(iso?(j-i)/(2*r):j/r),k=key(x,y)
-  if(!w.seen[k]||!cell(w,x,y)){$('content').querySelector('p').textContent='请选择已经探索过的陆地。';return}
-  close();setMode('hand');sim.order(x,y)
- }
+ showAtlas(data,iso,coords,dialog,sim.day(),node=>{
+  close()
+  if(node.t==='sail')return visitShip()
+  setMode('hand');sim.order(node.x,node.y)
+ })
 }
 
 function visitShip(){setMode('hand');sim.visit()}
@@ -335,6 +317,7 @@ function castLine(){
  if(sim.fishing||sim.target?.bob)return setMode('hand')
  setMode('hand');sim.cast()
 }
+const reelInput=reelGuard()
 const tools=[['hand','采集','E'],['rod','钓鱼','R'],['dig','铲地','Q'],['sod','铺地','T'],['eat','进食','F'],['build','建造','B'],['bag','背包','I']]
 const buttons={rod:castLine,hand:()=>mode==='hand'?action():setMode('hand'),dig:()=>setMode(mode==='dig'?'hand':'dig'),sod,eat:()=>sim.eat(),build,bag}
 $('dock').innerHTML=tools.map(([id,label,key])=>'<button id="'+id+'" title="'+label+' '+key+'"><kbd>'+key+'</kbd>'+pic(id)+'<span>'+label+'</span><mark hidden></mark></button>').join('')
@@ -342,9 +325,11 @@ for(let [id] of tools)on(id,buttons[id])
 on('voyage',visitShip)
 on('quitFish',()=>setMode('hand'))
 $('pull').onpointerdown=e=>{
- e.preventDefault();$('pull').setPointerCapture(e.pointerId);sim.reel(true)
+ e.preventDefault();reelInput.down(e.pointerId);$('pull').setPointerCapture(e.pointerId);sim.reel(true)
 }
-$('pull').onpointercancel=$('pull').onpointerup=$('pull').onlostpointercapture=()=>sim.reel(false)
+$('pull').onpointercancel=$('pull').onpointerup=$('pull').onlostpointercapture=e=>{
+ reelInput.up(e.pointerId,performance.now());sim.reel(false)
+}
 $('mapBtn').innerHTML=pic('map');$('pauseBtn').innerHTML=pic('pause')
 on('mapBtn',map);on('pauseBtn',pause);on('fullBtn',fullScreen);on('clock',()=>camp.forecast())
 $('finger').src=icon('finger')
@@ -417,11 +402,20 @@ function guide(){
  f.hidden=false;f.style.left=x+2+'px';f.style.top=y+(guideId==='voyage'?4:guideId?-36:2)+'px'
 }
 function handleActivity(){
- const f=sim.fishing,key=f?.phase||''
+ const f=sim.fishing,now=performance.now()
+ if(!f&&phase&&phase!=='done')reelInput.finish(now)
+ const key=f?.phase||(reelInput.pending(now)?'done':'')
  if(key!==phase){
   phase=key;dirty=true
-  game.classList.toggle('angling',!!f)
-  $('angling').hidden=!f
+  game.classList.toggle('angling',!!key)
+  $('angling').hidden=!key
+  if(!key||key==='cast')reelInput.reset()
+  if(key==='done'){
+   $('angling').dataset.phase=key
+   $('fishHint').textContent='已收竿'
+   $('pull').classList.remove('held')
+   $('pull').textContent='结束'
+  }
   if(f){
    $('angling').dataset.phase=phase
    $('fishHint').textContent=phase==='cast'?'等鱼漂下沉…':phase==='bite'?'咬钩了！现在按住收线':'按住往右，松开往左，留在绿区'
@@ -516,6 +510,7 @@ window.addEventListener('keydown',e=>{
   else if(k==='r')setMode('hand')
   return
  }
+ if((k===' '||k==='e')&&reelInput.pending(performance.now()))return
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){pressed.add(k);return}
  const f=({' ':action,e:action,r:castLine,q:buttons.dig,t:sod,f:buttons.eat,b:build,i:bag,m:map})[k]
  if(f)f()

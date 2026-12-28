@@ -1,3 +1,4 @@
+import {coverAt,parasol,ceiling} from './umbrella.js'
 import {figure} from './avatar.js'
 /* 灯船湖畔 · 湖口。All positions in native pixels. */
 import {surface} from './pixels.js'
@@ -229,18 +230,36 @@ function leaves(x,y,w,h,style,side=1){
  }
 }
 const walnut=ramp('512b27 694332 885836 a9713c'), sage=ramp('453538 665036 7e6935 9a7e3c'), mapled=ramp('943827 c35224 e97b27 ffad35'),moss=ramp('5b3626 97562b c58b35 e7b447')
-function tree(x,y,s,kind=walnut,sid=15,narrow=false){
+function tree(x,y,s,kind=walnut,sid=15,narrow=false,birch=false){
  seed=7381+sid
  let hh=I(s*83),wd=narrow?.68:1
  function xx(v){return x+I(v*s*wd)}
  function yy(v){return y-I(s*v)}
- fork(x,y,x-4*s,yy(36),xx(-3),yy(66),max(2,I(5*s)),'60362b','b36536')
- fork(x-3*s,yy(31),xx(-14),yy(49),xx(-23),yy(57),max(1,I(4*s)),'5e3229','935239')
- fork(x-4*s,yy(39),xx(10),yy(53),xx(18),yy(67),max(2,I(3*s)),'603229','a05730')
- path('723b2b',1,x-4*s,yy(35),xx(-23),yy(45),xx(-28),yy(59))
- path('743b28',1,x-2*s,yy(22),xx(17),yy(46),xx(14),yy(55))
- line(xx(15),yy(44),xx(22),yy(45),'673a2f')
- b(x-4*s,y-7*s,2*s,7*s,'8a4b2f')
+ if(birch){
+  const white='fffae7',pale='f3e9c8',shade='c4af92',mark='735057'
+  const width=max(3,I(5*s)),left=I(width/2)
+  fork(x,y,x-4*s,yy(36),xx(-3),yy(66),width,shade,white)
+  path(pale,max(1,width-2),x-left+1,y-2,x-4*s-left+1,yy(36),xx(-3),yy(59))
+  fork(x-3*s,yy(31),xx(-14),yy(49),xx(-23),yy(57),max(1,I(3*s)),shade,white)
+  fork(x-4*s,yy(39),xx(10),yy(53),xx(18),yy(67),max(2,I(3*s)),shade,white)
+  path(white,1,x-4*s,yy(35),xx(-23),yy(45),xx(-28),yy(59))
+  path(pale,1,x-2*s,yy(22),xx(17),yy(46),xx(14),yy(55))
+  line(xx(15),yy(44),xx(22),yy(45),white)
+  for(let j=3;j<I(s*45);j+=4+(j+sid)%3){
+   const u=I(x-min(j/9,s*4))
+   b(u+(j%2?-left+1:0),y-j,2,1,mark)
+   if(j%3===0)p(u+1,y-j-2,'a98c77')
+  }
+  b(x-left,y-2,2,2,shade)
+ }else{
+  fork(x,y,x-4*s,yy(36),xx(-3),yy(66),max(2,I(5*s)),'60362b','b36536')
+  fork(x-3*s,yy(31),xx(-14),yy(49),xx(-23),yy(57),max(1,I(4*s)),'5e3229','935239')
+  fork(x-4*s,yy(39),xx(10),yy(53),xx(18),yy(67),max(2,I(3*s)),'603229','a05730')
+  path('723b2b',1,x-4*s,yy(35),xx(-23),yy(45),xx(-28),yy(59))
+  path('743b28',1,x-2*s,yy(22),xx(17),yy(46),xx(14),yy(55))
+  line(xx(15),yy(44),xx(22),yy(45),'673a2f')
+  b(x-4*s,y-7*s,2*s,7*s,'8a4b2f')
+ }
  let form=sid%2?[[9,54,16,12],[-17,54,15,15],[2,61,18,19],[-14,67,15,14],[7,76,18,15]]:[[-4,45,13,11],[9,52,14,12],[-8,57,16,11],[6,64,12,11],[-2,70,13,13]]
  for(let [u,v,w,h] of form)leaves(xx(u),yy(v),I(w*s*wd),I(h*s),kind)
  for(let i=0;i<12;i++){
@@ -679,7 +698,7 @@ function waterline(y=190){
   }
  }
 }
-function drops(isTop=false){
+function drops(isTop=false,cover){
  if(rain<.02)return
  seed=7764
  for(let i=0;i<538;i++){
@@ -688,7 +707,7 @@ function drops(isTop=false){
   let len=ri(3,9),k=one('b3d6dc','98c5d7','e6f8e5'),op=(.11+.20*r())*rain
   for(let j=0;j<len;j++){
    let xx=x,yy=y+j,idx=yy*W+xx
-   if(xx>=0&&xx<W&&yy>=0&&yy<H)a[idx]=mix(a[idx],c(k),op)
+   if(xx>=0&&xx<W&&yy>=0&&yy<H&&(!cover||yy>172||yy<ceiling(cover,xx)))a[idx]=mix(a[idx],c(k),op)
   }
  }
  for(let i=0;i<110;i++){
@@ -709,11 +728,11 @@ function daylight(look){
    for(let x=start;x<W;x++)if(depth[y*W+x]===6&&(x<236||y>=186)){let k=y*W+x;depth[k]=0;a[k]=0}
  }
  frontShore()
- alongPier(look)
+ const shelter=alongPier(look)
  z=8
  const sx=318,sy=208
  z=12;skiff(sx,sy);z=8;smoothLine(timber[1],263,172,sx-35,sy-12,3)
- atmosphere();waterline(186);drops()
+ atmosphere();waterline(186);drops(false,shelter)
  seed=23589
  for(let i=0;i<32;i++){
     let u=r()*W,xx=I(u+2*S(i+clock)),yy=I(ri(116,216)+5*C(i+clock*.86)-3*S(i*3+clock*1.2))
@@ -780,17 +799,9 @@ function held(f,dir,pose){
    if(color)p(dir*(ex+h),ey+j,color)
   }
  }else if(f.prop==='umbrella'){
-  const hat=pose.look?.hat
-  const top=(hat===3?-45:hat===2||hat>=4?-41:-37)+f.hy
-  line(dir*x,y+2,dir*x,top+1,people.k)
-  local(dir,top,()=>{
-   poly('a7312a',-17,5,-12,-2,-4,-5,3,-5,11,-2,17,5)
-   poly('ff7836',-16,4,-12,-2,-4,-5,2,-5,-5,4)
-   poly('ed4426',-6,4,-2,-5,3,-5,7,4)
-   poly('ffaf47',-14,0,-6,-4,-2,-4,-8,0)
-   b(-1,-7,2,3,earth[1]);b(-17,4,34,1,chalk[5])
-   b(-7,5,15,1,brick[4])
-  })
+  const cover=coverAt(f,dir,pose.look?.hat)
+  parasol(p,cover,clock,pose.storm,pose.reduce)
+  pose.onCover?.(cover)
  }else if(f.prop==='light')lantern(dir*(x+1),y+2,.92)
 }
 function player(x,y,pose={}){
@@ -842,9 +853,11 @@ function alongPier(look){
  white-=8*smo(t,28,31)
  const hop=(hopt*6+hop2*6+smo(t,28,31)*2)%1
  const offering=t>3.4&&t<4.8
- player(pos,172,{look,walking:go,step:(walk*4+ret*4),flip:go&&t>6,face:1,umbrella:rain>.48,glow:night>.46,offer:offering?(t-3.4)/1.4:undefined,smile:offering})
+ let shelter
+ player(pos,172,{look,onCover:({x,y})=>{shelter={x:I(pos)+x,y:172+y}},walking:go,step:(walk*4+ret*4),flip:go&&t>6,face:1,umbrella:rain>.48,glow:night>.46,offer:offering?(t-3.4)/1.4:undefined,smile:offering})
  bunny(white,174,!(hopt>0&&hopt<1),hop)
  if(t>4&&t<5)sparkle(white,151-I(5*(t-4)))
+ return shelter
 }
 
 
@@ -1000,12 +1013,7 @@ export function makeTree(t,v,colors,scale,season){
  return stamp(92,114,46,101,.3,(x,y)=>{
   seed=1957+v
   if(t==='pine')pine(x,y,scale,colors,13+v)
-  else tree(x,y,scale,colors,31+v,t==='birch'||v===7)
-  if(t==='birch'){
-   let ht=I(30*scale)
-   line(x-1,y,x-4,y-ht,'e6c185',3);line(x-2,y,x-5,y-ht,'fff1ca')
-   for(let i=3;i<ht;i+=5)b(x-I(i*.09),y-i,2,1,'7e5748')
-  }
+  else tree(x,y,scale,colors,31+v,t==='birch'||v===7,t==='birch')
   if(season===3){
    for(let i=0;i<32;i++){
     let xx=x+ri(-17,17)
