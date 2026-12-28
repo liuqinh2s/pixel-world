@@ -154,6 +154,7 @@ export function createView(canvas,sim){
    }
   }
   const [px,py]=screen(p.x,p.y)
+  let grip
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
   shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})
   if(p.torch>0)lights.push([px,py-15,103])
@@ -204,7 +205,7 @@ export function createView(canvas,sim){
    }
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
-   if(it.player){hero(g,x,y,p,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since);continue}
+   if(it.player){grip=hero(g,x,y,p,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since);continue}
    if(it.rabbit){
     rabbit(g,x,y,it.rabbit,t,sim.data.time)
     if(!pet&&sim.data.inv.fruit&&!it.rabbit.running&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4){
@@ -266,12 +267,14 @@ export function createView(canvas,sim){
   }
   if(!sim.dark()&&!reduce)birds(g,W,H,t,offset,sky)
   if(pet&&sim.data.time-pet.since<.52){
-   const [x,y]=screen(pet.x,pet.y),u=(sim.data.time-pet.since)/.52
-   const xx=px+(x+(pet.left?-12:12)-px)*u,yy=py+(y-py)*u-11-19*Math.sin(Math.PI*u)
+   const [x,y]=screen(pet.x,pet.y),u=Math.max(0,((sim.data.time-pet.since)/.52-.5)*2)
+   const sign=x<px?-1:1
+   const startX=px+(u===0?grip[0]:8*sign),startY=py+(u===0?grip[1]:-10)-2
+   const xx=startX+(x+(pet.left?-8:8)-startX)*u,yy=startY+(y-8-startY)*u-15*Math.sin(Math.PI*u)
    g.ellipse(xx,yy,4,3,'#351e31');g.ellipse(xx,yy,3,2,pet.treat==='fruit'?'#ed3050':'#ff8832')
    g.box(xx+1,yy-4,3,2,'#b0ee49');g.box(xx-2,yy-1,2,1,'#fffbb0')
   }
-  if(sim.fishing)lure(g,px,py,sim.fishing,t,reduce)
+  if(sim.fishing)lure(g,px,py,sim.fishing,t,grip)
   fx.draw(dt,offset)
   if(caught){
    const [x,y]=screen(caught.bob.x,caught.bob.y),u=(t-caught.start)/.72
@@ -314,8 +317,14 @@ export function createView(canvas,sim){
    const j=sim.job,[x,y]=screen(j.x,j.y)
    const ready=j.progress>=.43&&!j.perfect&&(!j.hit||j.count>1)
    if(ready){
-    g.ellipse(x,y-8,5,5,'#542338');g.ellipse(x,y-8,4,4,'#ffae26');g.ellipse(x,y-8,2,2,'#fffedc')
-    for(const s of [-1,1])g.box(x+7*s,y-9,2,3,'#fff795')
+    // Keep the centre open so the contact cel remains visible under the cue.
+    for(const u of [-1,1])for(const v of [-1,1]){
+     const a=x+u*7,b=y-8+v*7
+     const left=Math.min(a,a-u*4),top=Math.min(b,b-v*4)
+     g.box(left-1,b-1,7,4,'#542338');g.box(a-1,top-1,4,7,'#542338')
+     g.box(left,b,6,2,'#ffae26');g.box(a,top,2,6,'#ffae26')
+     g.box(left,b,6,1,'#fff795');g.box(a,top,1,6,'#fffedc')
+    }
    }
   }
   if(sim.repel>.82){

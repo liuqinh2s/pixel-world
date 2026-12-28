@@ -1,0 +1,196 @@
+// Native pixel cels. Keep the sole at y=-1 and the waist at -7. The rows
+// include both feet so the leg passing behind the other has no stray toe.
+// q/b/B = fabric, t/T = socks, a/o/m/u = boot, g = sole.
+const planted=[
+ '..kbbbbbbbk../..kBBbqbBBk../..kbbqkqbbk../..ktTk.ktTk../.kaook.kaook./.koomk.koomk./.kgggk.kgggk.',
+ '...kbbbbbbk../...kBBbqBbk../...kbbkqbbk../...ktTkkTtk../..kooakkooak./..kmuaakoouak/..kgggkkggggk',
+ '..kbbbbbbbk../..kbbBqBbbk../..kqbqkqbqk../..kTtk.kTtk../.kommk.kommk./.kmmmk.kmmmk./.kgggk.kgggk.'
+]
+const down=[
+ '..kbbbbbbbk../..kBBBbqbbk../..kbbbkqTtk../..kttTkmoak../.kaoookgugk../.kooamkkkk.../.kggggk......',
+ '..kbbbbbbbk../..kBBbbqbbk../..kbbbkqbqk../..ktTkkTtk.../..kaookoak.../.kaoomkggk.../.kggggk......',
+ '..kbbbbbbbk../..kBBbqBbbk../..kbbqkttk.../...ktTkook.../..kaookggk.../..koomkkk..../..kgggk......',
+ '..kbbbbbbbk../..kBbbqBBBk../..kbqkkbbbk../..kTtkkttTk../..kooakkaook./..kmmukkoomk./..kgggkkgggk.'
+]
+const up=[
+ '..kbbbbbbbk../..kbbqbBBbk../..ktTqkqbbk../.kommkkkTtk../.kmguk.kmmok./.kkkk..kmmmk./.......kgggk.',
+ '..kbbbbbbbk../..kbbqbBBbk../..kqqkkqbbk../...kTtkkTtk../..kmmokkommk./..kgggkkmmmk./.......kgggk.',
+ '..kbbbbbbbk../..kbbqbBBbk../...ktTkqbbk../...kmokTtk.../...kggkommok./....kkkmmmk../......kgggk..',
+ '..kbbbbbbbk../..kbbBqbBbk../..kbbqkqbbk../..ktTk.kTtk../.kmmmk.kommk./.kmmmk.kmmmk./.kgggk.kgggk.'
+]
+const profile=[
+ '....kbbbbbbbk..../....kbbqbBBBbk.../...kTtqkkbBBbk.../..kookk..ktTtk.../.komkk....kaook../.kgok.....kmooak./..kk......kggggk.',
+ '....kbbbbbbbk..../....kqqbBBBbk..../...kmmkkbBBbk..../..komTk.ktTtk..../..kggk..kaook..../...kk...kmooak.../........kggggk...',
+ '....kbbbbbbbk..../....kqbBBbbk...../....kkbBBbqk...../....kotTTkkk...../....kmooak......./.....kmooak....../.....kggggk......',
+ '....kbbbbbbbk..../....kbBBbqbbk..../....kbBbkkTtk..../....ktTtkkooak.../....kaookkgggk.../...kmooak.kkk..../...kggggk........',
+ '....kbbbbbbbk..../...kbBBbbqqbk..../...kbBBbkkbqbk.../..ktTtkk..kTtk.../.kaook....kmmok../.kgmmk....kmooak./..kkk.....kggggk.',
+ '....kbbbbbbbk..../...kbbBBbqqbk..../..kookbBBkqbk..../..kaTtkkktTtk..../..kgggk.kmook..../...kkk..kmooak.../........kggggk...',
+ '....kbbbbbbbk..../....kqqbBBBbk..../.....kqkbBBbk..../.....ktTktTtk..../.....kmooaook..../.....kmmkgggk..../.....kgggk.......',
+ '....kbbbbbbbk..../....kqqqbBBbk..../....kqbkkbBBbk.../....kTtk.ktTtk.../....kmok.kaooak../...kmmookkggggk../...kggggk........'
+]
+const braced=[
+ '..kbbbbbbbk../..kbBbbBBbk../.kbbqkkqbbbk./.ktTk..kttTk./kaook..kaooak/koomk..koommk/kgggk..kggggk',
+ '....kbbbbbbbk..../...kbbqbBBBbbk.../..kbbqkkqbbBBk.../..ktTk..kkTttk.../.kmook....kaook../.kmooak...kmooak./.kggggk...kggggk.',
+ '..kbbbbbbbk../..kbBbbBBbk../.kbbqkkqbbbk./.ktTk..kttTk./koomk..koommk/kmmmk..kmmmmk/kgggk..kggggk'
+]
+const squat=[
+ '..kbbbbbbbk../.kbbbqqbbbbk./.kBBbqqbBBBk./.kbbqkkqbbbk./.ktTk..kTttk./kaoook.kaoook/kggggk.kggggk',
+ '....kbbbbbbbk..../....kbbBbbqbk..../....kbqbbBBbbk.../...kkqqbbBBbbk.../..kookkkbqTtk..../.kmoooukkmooak.../.kgggggkkggggk...',
+ '..kbbbbbbbk../.kbbqbbqbbbk./.kBBbqqbBBBk./.kbbqkkqbbbk./.kTtk..kTttk./kommmk.kommmk/kggggk.kggggk'
+]
+function legs(face,state,n){
+ if(state==='step'){
+  if(face===1)return [profile[n],-8,false]
+  return [(face===2?up:down)[n%4],-6,n>=4]
+ }
+ return [(state==='plant'?braced:state==='bend'?squat:planted)[face],face===1&&state!=='rest'?-8:-6,false]
+}
+
+// Arm drawings are local to one shoulder. Each includes its own cuff and
+// fingers. @ marks the one grip pixel the artist placed in that particular cel.
+function arm(x,y,rows){
+ const cells=rows.split('/')
+ let grip
+ for(let j=0;j<cells.length;j++){
+  const i=cells[j].indexOf('@')
+  if(i!==-1)grip=[x+i,y+j]
+ }
+ return {x,y,rows,grip}
+}
+const arms={
+ quiet: arm(-1,0,'kwfk/kwwk/kftk/ktdk/kp@k/.kk'),
+ settle:arm(-1,0,'kfkk/kwfk/kwwk/kftk/kttk/kp@k/.kk'),
+ tucked:arm(-1,0,'kwfk/kftk/ktdk/kp@k/.kk'),
+ front: arm(-2,0,'.kffk/kwfwk/kwftk/kttdk/kp@ck/.kkk'),
+ back:  arm(0,0,'kfk/kffk/kttk/kp@k/.kk'),
+ sway:  arm(-1,0,'kwfk/kwffk/.kftk/.kttk/.kp@k/..kk'),
+ curl:  arm(-2,0,'..kfk/.kwfk/kwftk/kttdk/kp@k/.kk'),
+ // Profile walk: contact, loading, passing, lift and follow-through.
+ ahead: arm(-1,0,'kwwk/kwwfk.kk/.kwftkp@k/..kfttcck/...kkkkk'),
+ swing: arm(-1,0,'kwwk/kwffk/.kwftk/.kfttkk/..kkp@k/....kk'),
+ pass:  arm(-1,0,'kwwk/kwwk/kffk/kttk/kp@k/.kk'),
+ trail: arm(-3,0,'..kwwk/.kwfwk/.kfttk/kttdk/kp@k/.kk'),
+ behind:arm(-6,0,'.....kwwk/.kk.kwffk/k@pktffk/kccttdk/.kkkkk'),
+ jog:   arm(-4,0,'...kwwk/..kwfwk/.kwftk/kttdk/k@ck/.kk'),
+ // Holding, offering, squatting, and swinging a tool.
+ cup:   arm(-1,0,'kwfk.kk/kwffkp@k/.kfttcck/..kkkkk'),
+ carry: arm(-1,-1,'.........kk/kwwkkk..kp@k/kwwffkkkttck/.kwftttttkk/..kkkkkkk'),
+ offer: arm(-1,0,'kwwk....kk/kwwffkkp@ck/.kfttttcck/..kkkkkkk'),
+ bend:  arm(-1,0,'kwfk/kwwfk/.kfftk/..kttk/..kp@k/...kk'),
+ reach: arm(-1,0,'kwwk/kwwwkk/.kwffkk/..kffttkk/...kkttcp@k/.....kkkcck/........kk'),
+ pluck: arm(-1,0,'kwfk/kwwfk/.kwffk/..kfttkk/...kttp@k/....kkcck/......kk'),
+ draw:  arm(-1,-1,'.......kk/......kp@k/kwwkkkttck/kwffttttk/.kffttkk/..kkkk'),
+ coil:  arm(-1,-4,'........kk/.......kp@k/.......kcck/......kftk/.kkkkkwftk/kwwwwwffk/kwffftkk/.kkkkk'),
+ high:  arm(-1,-6,'.........kk/........kp@k/........kcck/........kttk/.......kffk/..kkkkkffk/.kwwwwwfk/kwffffkk/kftkkk/.kk'),
+ arc:   arm(-1,-5,'.........kk/........kp@k/........kcck/.......kftk/......kfftk/.kkkkkwwwk/kwwwwfffk/kwfttkkk/.kkk'),
+ drive: arm(-1,-3,'........kk/.......kp@k/......kttck/.kkkkkwftk/kwwwffftk/kwfttkkk/.kkk'),
+ chop:  arm(-1,0,'kwwkk...kk/kwwwffkkp@k/.kwfftttcck/..kkkkkkkk'),
+ push:  arm(-1,0,'kwfk/kwwwkkk.kk/.kwfffkkp@k/..kfttttcck/...kkkkkkk'),
+ drop:  arm(-1,0,'kwfk/kwwfk/.kwffk/..kfftk/...ktttk/....kp@k/.....kk'),
+ gate:  arm(-1,-1,'....kk/.kkkp@k/kwwttck/kffttk/.kkk'),
+ up:    arm(-1,-5,'..kk/.kp@k/.kcck/.kttk/kfftk/kwffk/kwfk/kkk'),
+ wind:  arm(-1,-4,'...kk/..kp@k/..kcck/.ktttk/kwffk/kwwfk/.kkk'),
+ mid:   arm(-1,0,'kwfk.kk/kwwtkp@k/.kfttcck/..kkkkk'),
+ close: arm(-3,0,'..kffk/.kwfwk/.kfttk/kp@ck/.kkk'),
+ lower: arm(-3,0,'..kffk/.kwwk/.kwfk/.kftk/kttk/kp@k/.kk'),
+ plunge:arm(-5,0,'....kffk/...kwwfk/..kwwfk/..kwffk/.kfftk/.kttk/kttk/kp@k/kcck/.kk')
+}
+
+// Timing is in fractions of one strike, using the same .62 contact as the
+// simulation. A hit and its follow-through get longer exposures than the arc.
+const cuts=[.09,.18,.28,.39,.48,.55,.62,.74,.84,.93]
+const indexAt=(q,at)=>{const i=at.findIndex(v=>q<v);return i<0?at.length:i}
+// Torso, head, visible-side arm, opposite arm, stance. The head lags the
+// shoulders on wind-up and catches up after contact.
+const sideStrike=[
+ [0,0,0,0,'cup','tucked'],[-1,0,-1,0,'draw','cup'],
+ [-1,0,-2,-1,'coil','tucked'],[-1,0,-2,-1,'high','trail'],
+ [0,0,-1,0,'arc','jog'],[1,0,0,0,'drive','trail','plant'],
+ [1,1,2,1,'chop','trail','plant'],[2,1,3,2,'push','behind','plant'],
+ [2,1,3,2,'drop','jog','plant'],[1,1,2,1,'swing','tucked','plant'],
+ [0,0,0,0,'cup','tucked']
+]
+const frontStrike=[
+ [0,0,0,0,'close','quiet'],[0,0,0,0,'gate','curl'],
+ [0,0,-1,0,'wind','close'],[0,0,-1,-1,'up','close'],
+ [0,0,-1,0,'wind','close'],[0,0,0,0,'gate','curl','plant'],
+ [0,1,0,1,'lower','front','plant'],[0,3,0,5,'plunge','sway','bend'],
+ [0,3,0,4,'plunge','sway','bend'],[0,2,0,2,'lower','front','plant'],
+ [0,0,0,0,'close','quiet']
+]
+const backStrike=[
+ [0,0,0,0,'sway','quiet'],[0,0,0,0,'mid','sway'],
+ [0,0,-1,0,'gate','front'],[0,0,-1,0,'wind','front'],
+ [0,0,0,-1,'up','sway'],[0,0,0,-1,'wind','sway','plant'],
+ [0,0,0,-1,'gate','tucked','plant'],[0,1,0,0,'curl','tucked','plant'],
+ [0,1,0,1,'tucked','sway','plant'],[0,0,0,0,'gate','sway','plant'],
+ [0,0,0,0,'sway','quiet']
+]
+const stepSide=[
+ [0,0,0,0,'behind','ahead'],[0,1,1,1,'jog','swing'],
+ [0,0,1,0,'pass','pass'],[0,0,0,-1,'swing','trail'],
+ [0,0,0,0,'ahead','behind'],[0,1,1,1,'swing','jog'],
+ [0,0,1,0,'pass','pass'],[0,0,0,-1,'trail','swing']
+]
+const stepFront=[
+ [0,0,0,0,'front','back'],[0,1,0,1,'curl','tucked'],
+ [0,0,0,0,'quiet','settle'],[0,0,0,-1,'back','sway'],
+ [0,0,0,0,'back','front'],[0,1,0,1,'tucked','curl'],
+ [0,0,0,0,'settle','quiet'],[0,0,0,-1,'sway','back']
+]
+const squatSide=[
+ [0,0,0,0,'quiet','tucked'],[0,1,1,1,'swing','cup'],
+ [1,2,2,3,'bend','tucked','plant'],[2,3,4,5,'reach','tucked','bend'],
+ [2,3,4,5,'pluck','tucked','bend'],[1,2,3,4,'swing','tucked','bend'],
+ [1,1,1,1,'cup','tucked']
+]
+const squatDown=[
+ [0,0,0,0,'quiet','quiet'],[0,1,0,1,'front','front'],
+ [0,2,0,3,'curl','front','plant'],[0,3,0,5,'plunge','close','bend'],
+ [0,3,0,5,'lower','plunge','bend'],[0,2,0,3,'close','lower','bend'],
+ [0,1,0,1,'close','curl']
+]
+const treat=[
+ [0,0,0,0,'tucked','quiet'],[0,1,0,1,'curl','tucked'],
+ [0,2,1,2,'cup','cup','bend'],[1,2,2,3,'mid','cup','bend'],
+ [1,2,2,3,'offer','tucked','bend'],[1,1,2,2,'push','tucked','plant'],
+ [0,1,1,1,'swing','tucked']
+]
+const rest=[
+ [0,0,0,0,'quiet','quiet'],[0,0,0,0,'settle','settle'],[0,0,0,1,'settle','settle']
+]
+export function frameFor(pose={},time=0){
+ const {face=0,walking=false,step=0,axe=-1,offer,gather,throwing,umbrella,glow,angling}=pose
+ let n=walking?Math.floor(step*8)&7:0,phase=-1,stance=walking?'step':'rest'
+ const side=face===1,back=face===2
+ let poseRow
+ if(axe>=0){
+  phase=indexAt(axe,cuts)
+  poseRow=(side?sideStrike:back?backStrike:frontStrike)[phase]
+  stance='rest'
+ }else if(offer!=null){
+  poseRow=treat[indexAt(offer,[.11,.24,.4,.5,.67,.83])]
+  stance='rest'
+ }else if(gather!=null){
+  const at=indexAt(gather,[.1,.26,.44,.56,.7,.87])
+  poseRow=(side?squatSide:squatDown)[at]
+  stance='rest'
+ }else if(angling){
+  poseRow=angling.held?[-1,0,-1,-1,'coil','tucked','plant']:[0,0,0,0,'carry','tucked']
+ }else if(throwing){
+  poseRow=side?[1,0,1,0,'offer','tucked','plant']:[0,0,0,0,'mid','front','plant']
+ }else if(walking)poseRow=side?stepSide[n]:stepFront[(n+(back?4:0))%8]
+ else{
+  const t=time%3.8
+  poseRow=rest[t>=2.38&&t<2.93?2:t>=2.15&&t<3.22?1:0]
+ }
+ const [tx,ty,hx,hy,right,left,legsPose]=poseRow
+ const hips=legs(face,legsPose||stance,n)
+ const base=side?0:5
+ const prop=phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':glow?'light':null
+ const wrist=prop==='umbrella'||prop==='light'?(side?'carry':'gate'):right
+ const near=arms[wrist],far=arms[left]
+ const shoulder=base+tx,level=-13+ty
+ const hand=[shoulder+near.grip[0],level+near.grip[1]]
+ return {face,side,back,tx,ty,hx,hy,near,far,hips,hand,phase,shoulder,level,prop}
+}

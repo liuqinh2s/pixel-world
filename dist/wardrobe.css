@@ -29,7 +29,7 @@
 #stage{position:relative;border:3px solid #141b2c;border-radius:4px;overflow:hidden;background:#9bd8e5}
 #stage:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2px #fff5be70,inset 0 -3px #27162544}
 #model{width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none}
-#stage button{position:absolute;top:50%;margin-top:-24px;left:9px;display:grid;place-content:center;font:700 32px/1 sans-serif;
+#stage button{position:absolute;bottom:8px;left:9px;display:grid;place-content:center;font:700 32px/1 sans-serif;
  width:39px;height:46px;padding:0 0 6px;color:#fff5cd;border:2px solid #221e2c;background:#1d374dd9}
 #stage button+button{left:auto;right:9px}
 #viewHint{position:absolute;left:8px;top:8px;font-size:13px;color:#fff6d7;background:#1c344acc;clip-path:var(--cut);padding:5px 13px;white-space:nowrap;pointer-events:none}

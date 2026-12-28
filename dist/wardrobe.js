@@ -1,7 +1,7 @@
 import {sets,parts,colors,skins,dyes,hairs,irises,preset,shuffleLook,maxLooks,sameLook,readCloset,readLook} from './looks.js'
 import {swatch,fitting} from './fitting.js'
 
-const tabs=['套装','捏脸','发型','换装','染色','收藏'],actions=['站立','走路','挥斧','撑伞']
+const tabs=['套装','捏脸','发型','换装','染色','收藏'],actions=['站立','走路','挥斧','撑伞','采摘']
 const labels={skin:'肤色',jaw:'脸型',eyes:'眼型',iris:'瞳色',cheek:'脸部',hat:'头饰',hair:'发型',hairColor:'发色',shirt:'上衣',bag:'背包',scarf:'领巾',legs:'下装',shoes:'鞋子',glasses:'眼镜'}
 const wear=['hat','glasses','shirt','legs','shoes','scarf','bag']
 const dyeTypes=['topColor','legColor','hatColor','shoeColor','bagColor','scarfColor','hairColor','iris']
@@ -21,7 +21,7 @@ export function wardrobeUI({finish,rotated,reduced}){
  <button data-id="close" id="dismiss" aria-label="取消换装">×</button></header>
  <div id="maker">
   <section id="mirror">
-   <div id="stage"><canvas id="model" aria-label="角色试穿，左右拖动可转身"></canvas>
+   <div id="stage"><canvas id="model" aria-label="角色试穿，左右拖动转身，按住暂停动作"></canvas>
     <button data-id="left" aria-label="向左转">‹</button><button data-id="right" aria-label="向右转">›</button>
     <span id="viewHint"></span>
    </div>
@@ -58,7 +58,7 @@ export function wardrobeUI({finish,rotated,reduced}){
  }
  function paint(now=performance.now()){
   const look=bare()?{...draft,hat:0}:draft
-  render(look,side,action,near(),reduced()&&!action?0:(now-clock)*.001)
+  render(look,side,action,near(),reduced()&&!action?0:Math.max(0,(drag?.time??now)-clock)*.001)
   prev=now
  }
  function tick(t){
@@ -142,7 +142,7 @@ export function wardrobeUI({finish,rotated,reduced}){
    case 'right':return turn(1)
    case 'close':return leave(false)
    case 'save':return leave(true)
-   case 'pose':action=i;clock=performance.now();if(i===2&&side%2===0)side=1;return draw()
+   case 'pose':action=i;clock=performance.now();if((i===2||i===4)&&side%2===0)side=1;return draw()
    case 'mode':withHair=!withHair;draw();return status(withHair?'套装同时换发型':'保留当前发型')
    case 'tab':tab=i;slot=-1;action=0;replacing=false;side=tab===3&&part===6||tab===4&&dye===4?2:0;return draw(true)
    case 'part':case 'find':part=i;tab=3;side=part===6?2:0;return draw(true)
@@ -164,13 +164,19 @@ export function wardrobeUI({finish,rotated,reduced}){
    case 'undo':if(history.length){({draft,list}=history.pop());slot=-1;replacing=false;draw()}return
   }
  }
- model.onpointerdown=e=>{model.setPointerCapture(e.pointerId);drag=rotated()?e.clientY:e.clientX}
- model.onpointerup=e=>{
-  if(drag===null)return
-  const d=(rotated()?e.clientY:e.clientX)-drag
-  drag=null;turn(d< -12?-1:1)
+ model.onpointerdown=e=>{
+  if(drag)return
+  model.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:rotated()?e.clientY:e.clientX,time:performance.now()}
  }
- model.onpointercancel=()=>drag=null
+ model.onpointerup=model.onpointercancel=model.onlostpointercapture=e=>{
+  if(!drag||drag.id!==e.pointerId)return
+  const d=(rotated()?e.clientY:e.clientX)-drag.x
+  const held=performance.now()-drag.time
+  if(clock<=drag.time)clock+=held
+  drag=null
+  if(e.type==='pointerup'&&(Math.abs(d)>12||held<240))turn(d< -12?-1:1)
+ }
  root.onkeydown=e=>{
   e.stopPropagation()
   if(e.key==='Escape'){e.preventDefault();leave(false)}

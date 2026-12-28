@@ -2,14 +2,15 @@ import {drawTraveller,drawTruffle} from './lake-art.js'
 
 export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1){
  const arm=job?.tool,act=!!arm
- const dip=job&&!act?Math.sin(job.progress*Math.PI):0
- const offer=fed>=0&&fed<.48
- const face=fishing||offer?1:p.face,flip=fishing?fishing.dx<0:p.flip
- drawTraveller(g,x,y,time,{
-  look:p.look,smile:offer,face,flip,walking:p.walking,step:p.step*.38,dip:offer ? .42 : dip,throwing:offer||!!fishing||repel>.62,
-  umbrella:wet&&!job&&!fishing&&p.torch<=0&&!offer,
-  glow:p.torch>0&&!job&&!fishing,
-  axe:act?job.progress:-1,pick:arm==='pick',tool:arm,aim:act?[job.dx,job.dy]:null
+ const angling=!job&&fishing,free=!job&&!angling
+ const offer=free&&fed>=0&&fed<.52&&!p.walking
+ const face=angling||offer?1:p.face,flip=angling?angling.dx<0:p.flip
+ return drawTraveller(g,x,y,time,{
+  look:p.look,smile:offer,face,flip,walking:free&&p.walking,step:p.step*.4,
+  angling,offer:offer?fed/.52:undefined,gather:job&&!act?job.progress:undefined,
+  throwing:free&&!offer&&!p.walking&&repel>.62,
+  umbrella:wet&&free&&p.torch<=0,glow:p.torch>0&&free,
+  axe:act?job.progress:-1,tool:arm,aim:act?[job.dx,job.dy]:null
  })
 }
 export function rabbit(g,x,y,b,tm,clock){

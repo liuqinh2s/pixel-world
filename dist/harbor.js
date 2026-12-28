@@ -53,15 +53,16 @@ export function boat(g,x,y,tier,season,flourish=0){
   box(x+13,y-51,3,4,ivory);box(x-31,y-29,3,4,ivory)
  }
 }
-export function lure(g,x,y,f,t,reduce){
+export function lure(g,x,y,f,t,grip){
  const {line,box,ellipse,dot}=g
  const sign=f.dx<0?-1:1
  const tx=Math.round(x+sign*18+f.dx*.16),ty=Math.round(y-29+Math.sin(t*5)*1.5-(f.held?6:0))
  const a=Math.min(f.t/.36,1)
  let X=Math.round(x+f.dx*a),Y=Math.round(y+f.dy*a-24*Math.sin(a*Math.PI))
  if(f.phase==='fight'){X+=Math.round(Math.sin(f.t*4)*9);Y+=Math.round(Math.cos(f.t*5)*3)}
- line(x+sign*5,y-8,tx,ty,'#352031',2);line(x+sign*5,y-8,tx,ty,'#ffbc60')
- ellipse(x+sign*9,y-12,3,3,ink);ellipse(x+sign*9,y-12,2,2,'#fa9138')
+ const gx=x+grip[0]+sign,gy=y+grip[1]-1
+ line(gx,gy,tx,ty,'#352031',2);line(gx,gy,tx,ty,'#ffbc60')
+ ellipse(gx+sign*3,gy,2,2,ink);ellipse(gx+sign*3,gy,1,1,'#fa9138')
  const mx=(X+tx)/2,my=(Y+ty)/2+(f.held?0:4)
  line(tx,ty,mx,my,'#fff9debb');line(mx,my,X,Y-2,'#fff9debb')
  if(a<1)return

@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {baseLook,count,keys,maxLooks,parts,colors,readCloset,readLook,sameLook,sets,preset,shuffleLook,restoreStyle} from '../dist/looks.js'
+import {baseLook,count,keys,maxLooks,parts,colors,skins,readCloset,readLook,sameLook,sets,preset,shuffleLook,restoreStyle} from '../dist/looks.js'
 import {figure} from '../dist/avatar.js'
+import {frameFor} from '../dist/poses.js'
 import {newGame,loadData,saveData,session} from '../dist/game.js'
 
 test('existing players keep their world and receive a default outfit without sharing state',()=>{
@@ -67,13 +68,13 @@ test('trying on a set preserves the face, optionally the hair, without mutating 
  }
  assert.deepEqual(source,{...baseLook,...features,hair:8,hairColor:3})
 })
-function snapshot(look,pose={}){
+function snapshot(look,pose={},time=.11){
  const pixels=new Map()
  figure((x,y,color)=>{
   assert.ok(Number.isInteger(x)&&Number.isInteger(y)&&Math.abs(x)<=16&&y>=-43&&y<=0)
   assert.match(color,/^[0-9a-f]{6}$/i)
   pixels.set(x+','+y,color)
- },look,pose,.11)
+ },look,pose,time)
  assert.ok(pixels.size>=225)
  return pixels
 }
@@ -88,16 +89,43 @@ test('all styles correspond to painted changes in the shared front, side and bac
   assert.equal(variants.size,count(k),k)
  }
 })
-test('all walking poses have a grounded sole, including mirrored profiles and work animations',()=>{
+const strikeTimes=[0,.12,.23,.36,.46,.51,.6,.62,.76,.86,.95]
+test('each walking cel is distinct and grounded in both directions',()=>{
  for(const {look} of sets)for(const face of [0,1,2])for(const flip of [false,true]){
   const poses=new Set()
   for(let frame=0;frame<8;frame++){
-   const pixels=snapshot(look,{face,flip,walking:true,step:frame/8,low:frame%4===2?-1:0})
+   const pixels=snapshot(look,{face,flip,walking:true,step:frame/8})
    assert.ok([...pixels.keys()].some(s=>s.endsWith(',-1')))
    poses.add(JSON.stringify([...pixels]))
   }
-  assert.ok(poses.size>=3)
-  snapshot(look,{face,flip,working:true,lean:3,low:2})
+  assert.equal(poses.size,8)
+ }
+})
+test('breathing and blinking keep every waistband, knee and shoe pixel still',()=>{
+ for(const {look} of sets)for(const face of [0,1,2])for(let legs=0;legs<count('legs');legs++)for(let shoes=0;shoes<count('shoes');shoes++){
+  const lower=t=>[...snapshot({...look,legs,shoes},{face},t)].filter(([key])=>+key.split(',')[1]>=-6).sort()
+  const planted=lower(0)
+  for(const t of [.54,2.21,2.37,2.6,3.11,3.79])assert.deepEqual(lower(t),planted)
+ }
+})
+test('outfits stay connected from chin to waist and sole through each work cel',()=>{
+ const actions=[{},...Array.from({length:8},(_,i)=>({walking:true,step:i/8})),
+  ...strikeTimes.map(axe=>({axe})),...Array.from({length:7},(_,i)=>({gather:i/6})),{umbrella:true},{glow:true}]
+ const profile=[...actions,...Array.from({length:7},(_,i)=>({offer:i/6})),{angling:{}},{angling:{held:true}}]
+ const looks=[...sets.map(s=>s.look),...Array.from({length:count('shirt')},(_,i)=>({...baseLook,hat:i,shirt:i,hair:i,bag:0}))]
+ for(const look of looks)for(const face of [0,1,2])for(const act of face===1?profile:actions){
+  const pose={face,...act},pixels=snapshot(look,pose),f=frameFor(pose,.11)
+  for(let y=-15;y<=-6;y++)for(let x=-2;x<=2;x++)assert.ok(pixels.has(x+','+y),'open seam '+[x,y,look.shirt,face])
+  if(act.axe!=null)assert.equal(f.phase,strikeTimes.indexOf(act.axe))
+  if(f.prop&&!f.back)assert.equal(pixels.get(f.hand.join(',')),skins[look.skin][2])
+  assert.ok([...pixels.keys()].some(key=>key.endsWith(',-1')))
+  const area=new Set([...pixels.keys()].map(s=>{const [x,y]=s.split(',');return 100*y+Number(x)}))
+  const stack=[-700]
+  while(stack.length){
+   const pixel=stack.pop()
+   if(area.delete(pixel))for(const delta of [-101,-100,-99,-1,1,99,100,101])stack.push(pixel+delta)
+  }
+  assert.equal(area.size,0,'detached pixels on '+[look.shirt,face,JSON.stringify(act)])
  }
 })
 test('every combination of hat and hair leaves front eyes visible',()=>{

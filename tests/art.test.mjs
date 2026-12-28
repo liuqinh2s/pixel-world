@@ -9,6 +9,8 @@ import {farm,atmosphere} from '../dist/effects.js'
 import {climate,PERIOD} from '../dist/seasons.js'
 import {fieldArt} from '../dist/forest.js'
 import {boatArt,panorama,drawTraveller,drawTruffle} from '../dist/lake-art.js'
+import {hero} from '../dist/actors.js'
+import {frameFor} from '../dist/poses.js'
 
 // The pixel painter only needs a buffer and a place to copy the finished pixels.
 class Pixels {
@@ -69,7 +71,7 @@ test('moving sprites never leak into a later panorama or change a cached hit mas
  const frames=[]
  const g={c:{drawImage:img=>frames.push(img.pixels)}}
  for(const aim of [[28,0],[-28,0],[0,-28],[0,28]]){
-  drawTraveller(g,0,0,1,{aim,flip:aim[0]<0,face:aim[0]?1:aim[1]<0?2:0,dip:0,axe:.62})
+  drawTraveller(g,0,0,1,{aim,flip:aim[0]<0,face:aim[0]?1:aim[1]<0?2:0,axe:.62})
  }
  drawTruffle(g,0,0,1,true,.5,false,true)
  for(const frame of frames)assert.ok(frame.some(v=>v>0))
@@ -83,6 +85,34 @@ test('moving sprites never leak into a later panorama or change a cached hit mas
  assert.equal(tree.opaque(0,-1),mask)
 })
 
+test('a tool, rod or offered berry occupies one hand even in rain or torchlight',t=>{
+ raster(t)
+ const p=newGame(731).p
+ const draw=(job,rod,fed)=>{
+  let image
+  const g={c:{drawImage:img=>{image=img.pixels}}}
+  const render=(wet,light)=>{
+   const grip=hero(g,0,0,{...p,torch:light},1,job,rod,0,wet,fed)
+   return {grip,image}
+  }
+  const plain=render(false,0)
+  assert.deepEqual(render(true,0),plain)
+  assert.deepEqual(render(true,10),plain)
+  return plain.grip
+ }
+ p.face=1
+ for(const dir of [-1,1]){
+  p.flip=dir<0
+  const check=(actual,pose)=>{
+   const [x,y]=frameFor({face:1,...pose},1).hand
+   assert.deepEqual(actual,[x*dir,y])
+  }
+  for(const tool of ['axe','pick','hammer','spade'])check(draw({tool,progress:.62,dx:28*dir,dy:0}),{axe:.62})
+  for(const held of [false,true])check(draw(null,{held,dx:dir*50}),{angling:{held}})
+  check(draw(null,null,.26),{offer:.5})
+  check(draw({progress:.5}),{gather:.5})
+ }
+})
 const weatherCases=[[0,0],[0,1],[0,2],[1,2],[2,1],[2,4],[3,0],[3,3]]
 test('only a direct impact can displace a tree, without moving the camera',t=>{
  raster(t)

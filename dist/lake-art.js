@@ -739,69 +739,68 @@ function shadow(x,y,w=9,h=2,k='ac784b'){
   }
  }
 }
-function player(x,y,{look,smile=false,face=1,flip=false,walking=false,step=0,axe=-1,pick=false,dip=0,umbrella=false,glow=false,throwing=false,aim=null,tool=null}={}){
+// Tool tips are exposed on the same cels as the grip. The last part of a
+// strike accounts for the actual tile under both camera projections.
+const tips=[
+ [[19,-16],[21,-24],[16,-30],[12,-33],[18,-29],[24,-18],[16,6],[0,21],[2,20],[13,7],[19,-16]],
+ [[18,-22],[16,-26],[13,-32],[9,-36],[15,-34],[22,-27],[26,-18],[26,-7],[23,-4],[20,-11],[18,-22]],
+ [[19,-19],[22,-25],[17,-29],[13,-34],[10,-38],[7,-40],[4,-39],[0,-35],[1,-33],[13,-29],[19,-19]]
+]
+const toolHeads={
+ axe:['...kkk...','..kffsk..','..kvsdk..','..kmomk..','..kvvsk..','.kvvssk..','.kvsssdk.','.kfffffk.','..kkkkk..'],
+ pick:['..kkk..','...kfk.','...kfvk','...kfvk','...kvsk','...kvsk','..kmomk','..kmmmk','...kvsk','...kvsk','..kfsk.','..kfvk.','.kfvk..','kffk...','.kk....'],
+ hammer:['.kkkkkkk.','.khhhhok.','.kammoak.','..kmmmk..','..kmmmk..','.kaomoak.','.koaaaok.','.kkkkkkk.'],
+ spade:['..kkkkk..','..komok..','..kmmmk..','.kfvvvsk.','.kfvsvsk.','.kfvsvsk.','.kfvsvsk.','..kvsvk..','...kfk...','....k....']
+}
+const metal={k:'362436',d:'42415a',s:'52708a',v:'a2c6d2',f:'fffce2',m:'824138',a:'c97a43',o:'f5ac56',h:'ffdc7e'}
+function held(f,dir,pose){
+ const [x,y]=f.hand
+ if(f.prop==='tool'){
+  const i=f.phase,tool=pose.tool||'axe',pick=tool==='pick'
+  let [ex,ey]=tips[f.face][i]
+  const weight=[0,0,0,0,0,.15,.48,1,.92,.4,0][i]
+  if(weight){
+   const [u,v]=tips[f.face][7]
+   const [dx,dy]=pose.aim||[f.side?28:0,f.side?0:f.back?-28:28]
+   ex+=I((max(0,abs(dx)-(pick?6:2))-u)*weight)
+   ey+=I((dy-(pick?10:7)-v)*weight)
+   if(f.face===0&&ey>10)ey-=I(4*weight)
+  }
+  const r=Math.hypot(ex-x,ey-y)||1,cs=(ex-x)/r,sn=(ey-y)/r
+  const X=dir*(x-I(cs*2)),Y=y-I(sn*2)
+  for(const [u,v] of [[1,0],[-1,0],[0,-1],[0,1]])line(X+u,Y+v,dir*ex+u,ey+v,metal.k)
+  line(X,Y,dir*ex,ey,metal.o)
+  const blade=toolHeads[tool]||toolHeads.axe,ox=blade[0].length>>1,oy=blade.length>>1
+  const forward=f.face===0&&(i===7||i===8)&&abs(ex)<7
+  // In the front view the cutting edge is on the leading, lower edge.
+  const ux=forward?1:cs,uy=forward?0:sn
+  const span=max(ox,oy)+2
+  for(let j=-span;j<=span;j++)for(let h=-span;h<=span;h++){
+   const color=metal[blade[oy+I(j*ux-h*uy)]?.[ox+I(h*ux+j*uy)]]
+   if(color)p(dir*(ex+h),ey+j,color)
+  }
+ }else if(f.prop==='umbrella'){
+  const hat=pose.look?.hat
+  const top=(hat===3?-45:hat===2||hat>=4?-41:-37)+f.hy
+  line(dir*x,y+2,dir*x,top+1,people.k)
+  local(dir,top,()=>{
+   poly('a7312a',-17,5,-12,-2,-4,-5,3,-5,11,-2,17,5)
+   poly('ff7836',-16,4,-12,-2,-4,-5,2,-5,-5,4)
+   poly('ed4426',-6,4,-2,-5,3,-5,7,4)
+   poly('ffaf47',-14,0,-6,-4,-2,-4,-8,0)
+   b(-1,-7,2,3,earth[1]);b(-17,4,34,1,chalk[5])
+   b(-7,5,15,1,brick[4])
+  })
+ }else if(f.prop==='light')lantern(dir*(x+1),y+2,.92)
+}
+function player(x,y,pose={}){
+ const z0=z;z=9
  x=I(x);y=I(y)
- let z0=z;z=9
  shadow(x-1,y,10,2)
- let f=walking?I(step*8)%8:0,walk=walking?[0,2,3,2,0,-2,-3,-2][f]:0
- let q=axe>=0?axe:0,kick=axe>=0?smo(q,.32,.6)*(1-smo(q,.79,1)):0
- let rise=axe>=0?smo(q,0,.26)*(1-smo(q,.3,.62)):0
- let lean=I(kick*3-rise*2),low=I(dip*3)+(walking?(f%4===2?-1:0):S(clock*3)>.7?-1:0)+I(2*kick-rise)
- let dir=flip?-1:1
- local(x,y,()=>{
-   let quad=(X,Y,w,h,col)=>b(dir===1?X:1-X-w,Y,w,h,col)
-   let ln=(xx,yy,xx2,yy2,k,w=1)=>line(xx*dir,yy,xx2*dir,yy2,k,w)
-   const working=axe>=0||dip>.1||throwing||umbrella||glow
-   const {sleeve,hand}=figure(p,look,{face,flip,walking,step,lean,low,working,smile},clock)
-   if(!working)return
-   let sx=lean+(umbrella?3:-1),sy=-14+low,tx=sx-walk,ty=sy+5
-   if(dip>.1){tx=sx+4;ty=sy+I(4+dip*3)}
-   if(throwing){tx=sx+8;ty=sy+1}
-   if(umbrella||glow){tx=sx+(umbrella?7:6);ty=sy+2}
-   if(axe>=0){
-     let s=smo(q,.27,.62),ang=lerp(-1.41-rise*.83,.26,s)+(smo(q,.74,1)*-1.32)
-     tx=sx+I(5+4*kick-3*rise);ty=sy+I(-5-5*rise+6*kick)
-     const goalX=aim?abs(aim[0]):24,goalY=aim?aim[1]:0
-     // Resolve the strike in projected pixels for every direction, including a diagonal reach.
-     const endX=max(0,goalX-(pick?6:2)),endY=goalY-(pick?10:7)
-     const move=s*cl(1-smo(q,.79,1))
-     tx=I(lerp(tx,min(14,I(endX*.43)),move))
-     ty=I(lerp(ty,cl(-10+(endY+9)*.34,-19,-3),move))
-     let fx=I(lerp(tx+15*C(ang),endX,move)),fy=I(lerp(ty+15*S(ang),endY,move))
-     ang=lerp(ang,Math.atan2(fy-ty,fx-tx),move)
-     ln(tx-1,ty,fx,fy,timber[0],2);ln(tx,ty,fx,fy,timber[4])
-     let corner=(u,v)=>[dir*(fx+u*C(ang)-v*S(ang)),fy+u*S(ang)+v*C(ang)]
-     if(tool==="hammer"){quad(fx-3,fy-3,7,6,timber[0]);quad(fx-2,fy-3,5,4,timber[4]);quad(fx-2,fy-3,5,1,timber[6])}
-     else if(tool==="spade"){quad(fx-3,fy-3,7,6,blue[0]);quad(fx-2,fy-2,5,4,blue[4]);quad(fx-1,fy+2,3,1,chalk[7])}
-     else if(pick){
-       poly(blue[0],...corner(-2,-8),...corner(2,-5),...corner(3,1),...corner(2,5),...corner(-2,8),...corner(-1,4),...corner(-1,-4))
-       path(blue[4],2,...corner(-2,-8),...corner(1,-3),...corner(1,2),...corner(-1,6))
-       path('fff8d6',1,...corner(-1,-8),...corner(2,-4),...corner(2,2),...corner(-1,6))
-       quad(fx-2,fy-1,3,2,timber[2])
-     }else{
-     poly(blue[0],...corner(-2,-3),...corner(2,-3),...corner(4,5),...corner(-3,5))
-     poly(blue[4],...corner(-1,-2),...corner(1,-2),...corner(3,4),...corner(-2,4))
-     line(...corner(-3,4),...corner(3,4),chalk[7])
-     }
-   }
-   if(umbrella){
-    let y=(look?.hat===3?-45:look?.hat===2||look?.hat>=4?-41:-37)+low
-    ln(tx,ty,tx,y+1,people.k)
-    local(1,0,()=>{
-      poly('a7312a',-17,y+5,-12,y-2,-4,y-5,3,y-5,11,y-2,17,y+5)
-      poly('ff7836',-16,y+4,-12,y-2,-4,y-5,2,y-5,-5,y+4)
-      poly('ed4426',-6,y+4,-2,y-5,3,y-5,7,y+4)
-      poly('ffaf47',-14,y,-6,y-4,-2,y-4,-8,y)
-      b(-1,y-7,2,3,earth[1]);b(-17,y+4,34,1,chalk[5])
-      b(-7,y+5,15,1,brick[4])
-    })
-   }
-   if(glow)lantern(dir*(tx+1),ty+3,.92)
-   ln(sx-1,sy-1,tx-1,ty-1,people.k,4)
-   ln(sx,sy-1,tx,ty-2,sleeve,2)
-   quad(tx-1,ty-1,3,3,hand)
- })
+ let frame
+ local(x,y,()=>{frame=figure(p,pose.look,pose,clock,(cel,dir)=>held(cel,dir,pose))})
  z=z0
+ return [frame.hand[0]*(pose.flip?-1:1),frame.hand[1]]
 }
 const fur={k:'452e37',o:'78423c',p:'ff9890',h:'fff8d7',v:'ffdbac',w:'ffffff',c:'f2b288',d:'613648'}
 const sitting='...kkkkkk/..kwwhhhhk/.kwwhhhhhhkkk/.khhkhhhhhhhhk..k/khhhkhhhwhhhhhkkwk/kphhhpphhhhhhhvkhk/.kvhhhhhhhhhvvhhk/..kkvhhhvchhvvkk/...khvkkvhhvvk/...kkk..kkkkk'
@@ -842,7 +841,8 @@ function alongPier(look){
  }
  white-=8*smo(t,28,31)
  const hop=(hopt*6+hop2*6+smo(t,28,31)*2)%1
- player(pos,172,{look,walking:go,step:(walk*4+ret*4),flip:go&&t>6,face:1,umbrella:rain>.48,glow:night>.46,dip:t>3.4&&t<4.8?1:0})
+ const offering=t>3.4&&t<4.8
+ player(pos,172,{look,walking:go,step:(walk*4+ret*4),flip:go&&t>6,face:1,umbrella:rain>.48,glow:night>.46,offer:offering?(t-3.4)/1.4:undefined,smile:offering})
  bunny(white,174,!(hopt>0&&hopt<1),hop)
  if(t>4&&t<5)sparkle(white,151-I(5*(t-4)))
 }
@@ -947,8 +947,10 @@ function stamp(w,h,cx,cy,t,draw,dynamic=false){
  }}
 }
 export function drawTraveller(g,x,y,t,pose){
- const img=stamp(128,110,64,63,t,(u,v)=>player(u,v,pose),true)
- g.c.drawImage(img.img,x-img.cx,y-img.cy+I((pose.dip||0)*2))
+ let grip
+ const img=stamp(128,110,64,63,t,(u,v)=>{grip=player(u,v,pose)},true)
+ g.c.drawImage(img.img,x-img.cx,y-img.cy)
+ return grip
 }
 export function drawTruffle(g,x,y,t,left,jump,nibble,friend){
  const cell=stamp(28,32,14,28,t,(u,v)=>{
