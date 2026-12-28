@@ -88,7 +88,7 @@ function playable(w,x,y){
 export function session(data,event=()=>{}){
  const {w,p,inv,stats,loot,falls}=data
  let sky=climate(data),lastPeriod=Math.floor(data.time/PERIOD),weatherAlert=0
- let fishing=null,flourish=0,repel=0,route=[],target=null,job=null,hurt=0,grace=0,dim=0,lastSecond=Math.floor(data.time),shades=[],reason='',lit=false
+ let fishing=null,flourish=0,repel=0,route=[],target=null,job=null,hurt=0,grace=0,dim=0,lastSecond=Math.floor(data.time),shades=[],reason=''
  let furrow=[]
  const lights=Object.values(w.nodes).filter(o=>o.t==='fire'||o.t==='lamp')
  const fx=(type,detail={})=>event(type,detail),msg=text=>fx('note',{text}),sound=id=>fx('sound',{id})
@@ -96,6 +96,8 @@ export function session(data,event=()=>{}){
   if(kind==='bank'){stop();petRoute=[];reveal(w,p);msg('春冰消融，已回到岸边')}
   else fx(kind,o)
  })
+ // Loading and turning a light can happen while the simulation clock is paused.
+ const litHere=()=>eco.bright(p.x,p.y)
  function turnLamp(o,dir){
   if(!o||o!==data.log&&o.t!=='lamp')return
   o.off=dir==='off'
@@ -638,10 +640,11 @@ export function session(data,event=()=>{}){
    else if(target.action)start()
    else stop()
   }
-  p.torch=Math.max(0,p.torch-dt);lit=eco.bright(p.x,p.y)
+  p.torch=Math.max(0,p.torch-dt)
   for(let f of lights){
    if(f.t==='fire'&&f.fuel>0)f.fuel=Math.max(0,f.fuel-dt)
   }
+  const lit=litHere()
   p.warm=Math.max(0,p.warm-dt);p.cool=Math.max(0,p.cool-dt)
   let shelter=false
   if(sky.hot||sky.wet)for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++){
@@ -688,6 +691,6 @@ export function session(data,event=()=>{}){
   skipNight();data.dead=false;stop();reveal(w,p);fx('save')
  }
  return {data,eco,trace,get furrow(){return furrow},turnLamp,nap,feed,visit,mend,supply,cast,reel,accent,repelNight,get flourish(){return flourish},get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,water,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
-  get job(){return job},get target(){return target},get shades(){return shades},get lit(){return lit},get hurt(){return hurt},
+  get job(){return job},get target(){return target},get shades(){return shades},get lit(){return litHere()},get hurt(){return hurt},
   get byFire(){return lights.some(f=>f.fuel>0&&near(f,p)<3.65)}}
 }

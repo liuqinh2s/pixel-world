@@ -163,3 +163,20 @@ test('a real moonfish can be landed, the pool rests and the catch survives reloa
  assert.ok(!next.s.eco.fish(-3,1,next.s.sky))
  next.run(22);assert.ok(next.s.eco.fish(-3,1,next.s.sky))
 })
+
+test('night safety reflects the saved beam even before the first touch',()=>{
+ const d=newMarsh()
+ d.time=160
+ const s=session(loadData(saveData(d))),lamp=at(s.data.w,0,-1)
+ assert.ok(s.dark())
+ assert.equal(s.lit,true)
+ s.turnLamp(lamp,[0,-1])
+ assert.equal(s.lit,false)
+ assert.equal(session(loadData(saveData(s.data))).lit,false)
+ s.turnLamp(lamp,[0,1])
+ assert.equal(s.lit,true)
+ assert.equal(session(loadData(saveData(s.data))).lit,true)
+ s.turnLamp(lamp,'off')
+ assert.equal(s.lit,false)
+ assert.equal(session(loadData(saveData(s.data))).lit,false)
+})
