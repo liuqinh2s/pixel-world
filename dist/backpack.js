@@ -10,7 +10,7 @@ export function hint(id,data){
   wood:'点石灶添柴',stone:'制作工具和建筑',fiber:'制作工具和建筑',
   axe:'点树砍伐',pick:'点岩石开采',shovel:'铲地皮，再铲挖沟',cube:'点坑或水沟回填',
   rod:'点水面下竿',can:'水 '+data.p.water+'/3 · 点水面装水，点地浇水',umbrella:'再点收伞',
-  bench:'点空地摆放',torch:'点自己点燃',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
+  bench:'点空地摆放',torch:data.p.torch>0?'正在燃烧':'点自己点燃',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
   study:'点地面、植物或水面观察',aimLight:'点灯要照亮的那一侧'
  }
  if(info[id])return info[id]

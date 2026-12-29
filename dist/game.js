@@ -1,3 +1,5 @@
+import {oarSplash} from './inlet.js'
+import {exposure} from './exposure.js'
 import {nature,roots,freshNature,restoreNature} from './ecology.js'
 import {baseLook,readLook,readCloset} from './looks.js'
 import {key,generate,migrateMap,cell,at,pass,solid,put,treeTypes,clamp,pathTo,groundNames,reveal,N,R,hash,project,unproject} from './world.js'
@@ -105,7 +107,7 @@ function playable(w,x,y){
 export function session(data,event=()=>{}){
  const {w,p,inv,stats,loot,falls}=data
  syncKit(data)
- let sky=climate(data),lastPeriod=Math.floor(data.time/PERIOD),weatherAlert=0
+ let sky=climate(data),lastPeriod=Math.floor(data.time/PERIOD),weatherAlert=false
  let fishing=null,repel=0,route=[],target=null,job=null,hurt=0,grace=0,dim=0,lastSecond=Math.floor(data.time),shades=[],reason=''
  let furrow=[]
  const lights=Object.values(w.nodes).filter(o=>o.t==='fire'||o.t==='lamp')
@@ -132,7 +134,7 @@ export function session(data,event=()=>{}){
  }
  function stop(){furrow=[];route=[];target=null;job=null;fishing=null;p.walking=false}
  function damage(id,n=1){
-  if(wear(data,id,n)){sound('snap');msg(name(id)+'用坏了');fx('broken',{id})}
+  if(wear(data,id,n)){sound('break');sound('uhOh');msg(name(id)+'用坏了');fx('broken',{id})}
  }
  function benchNear(){
   const x=Math.round(p.x),y=Math.round(p.y)
@@ -150,12 +152,12 @@ export function session(data,event=()=>{}){
    delete w.nodes[key(table.x,table.y)];msg('工作台用坏了，最后一件也做好了')
   }
   stats.made=(stats.made||0)+1
-  sound('hammer');fx('burst',{...(plan.table?table:p),t:'perfect'});fx('save')
+  sound(plan.table?'hammer':'bench');fx('burst',{...(plan.table?table:p),t:'perfect'});fx('save')
   return true
  }
  function land(){
   if(!p.aboard)return
-  p.aboard=false;damage('boat');reveal(w,p);fx('burst',{...p,t:'water'});sound('pluck');fx('save')
+  p.aboard=false;damage('boat');reveal(w,p);fx('burst',{...p,t:'water'});sound('splash');fx('save')
  }
  function navigate(x,y){
   const path=sailTo(w,p,x,y)
@@ -175,7 +177,7 @@ export function session(data,event=()=>{}){
  function reel(held){
   if(!fishing)return
   if(held&&fishing.phase==='bite'){
-   fishing.phase='fight';msg('');sound('snap');fx('burst',{...fishing.bob,t:'water'})
+   fishing.phase='fight';msg('');sound('reel');fx('burst',{...fishing.bob,t:'water'})
   }
   fishing.held=held
  }
@@ -185,20 +187,20 @@ export function session(data,event=()=>{}){
   const {bob,fish,size}=fishing,{log}=data
   if(outcome==='bite'){
    msg('咬钩了！按住收线')
-   sound('snap');fx('burst',{...bob,t:'water'});return
+   sound('bell');fx('burst',{...bob,t:'water'});return
   }
-  if(outcome==='gone'){msg('鱼跑了 · 再点鱼竿重新下竿');sound('earth');stop();return}
+  if(outcome==='gone'){msg('鱼跑了 · 再点鱼竿重新下竿');sound('splash');sound('uhOh');stop();return}
   if(fish==='moonfish')w.eco.shoals[key(bob.x,bob.y)]=data.time+21
   log.landed++;log.best=Math.max(size,log.best)
   const record=size>(log.record[fish]||0);log.record[fish]=Math.max(size,log.record[fish]||0)
-  give(fish);sound('pluck');fx('burst',{...bob,t:'water'});fx('burst',{...p,t:'collect'})
+  give(fish);sound('splash');sound(record?'joy':'happy');fx('burst',{...bob,t:'water'});fx('burst',{...p,t:'collect'})
   fx('catch',{bob,fish});stop();msg((record?'新纪录 · ':'')+name(fish)+'　'+size+' 厘米');fx('save')
  }
  function repelNight(){
   if(repel||!shades.length)return
   const threat=shades.find(s=>near(s,p)<2.65)
   if(!threat)return
-  stop();repel=1.12;sound('puff')
+  stop();repel=1.12;sound('swoosh');sound('effort')
   for(const s of shades){
    const d=near(p,s)||1
    if(d>2.65)continue
@@ -231,21 +233,21 @@ export function session(data,event=()=>{}){
   inv[id]--;p.hunger=full(p.hunger+a);p.hp=full(p.hp+b);p.mind=full(p.mind+d);stats.eaten++
   if(dish?.warm){p.warm=dish.warm;p.cool=0;p.heat=full(p.heat+20)}
   if(dish?.cool){p.cool=dish.cool;p.warm=0;p.heat=full(p.heat-20)}
-  fx('burst',{...p,t:'bite'});sound('snap');msg(name(id)+'  '+(a?'饱食 +'+a:'精神 +'+d)+(d<0?'  精神 '+d:''));fx('save')
+  fx('burst',{...p,t:'bite'});msg(name(id)+'  '+(a?'饱食 +'+a:'精神 +'+d)+(d<0?'  精神 '+d:''));fx('save')
  }
  function cook(src){
   if(!['mush',...species,'veg','fruit','tomato','turnip','corn','pumpkin'].includes(src)||!inv[src])return msg('选中食材再点石灶')
-  inv[src]--;give('meal');sound('puff');fx('save')
+  inv[src]--;give('meal');sound('ignite');fx('save')
  }
  function fuel(o){
   if(!inv.wood)return msg('还需要 1 块木材')
   if(o.fuel>220)return msg('炉火正旺')
-  inv.wood--;o.fuel+=105;fx('burst',{...o,t:'ignite'});sound('puff');msg('添柴成功 · 还可燃烧 '+Math.ceil(o.fuel)+' 秒');fx('save')
+  inv.wood--;o.fuel+=105;fx('burst',{...o,t:'ignite'});sound('ignite');msg('添柴成功 · 还可燃烧 '+Math.ceil(o.fuel)+' 秒');fx('save')
  }
  function lightTorch(){
   if(!inv.torch)return msg('先做一根火把')
   if(p.torch>0)return msg('火把还有 '+Math.ceil(p.torch)+' 秒')
-  take(data,'torch');p.torch=85;sound('puff');fx('save');msg('已点燃火把')
+  take(data,'torch');p.torch=85;sound('ignite');fx('save');msg('已点燃火把')
  }
  function skipNight(until=day()*DAY+.01){
   const sleepStart=data.time
@@ -265,13 +267,13 @@ export function session(data,event=()=>{}){
   if(timeOfDay()>=DUSK)return msg('已经是黄昏了')
   if(p.hunger<=15)return msg('先吃点东西，饱食要超过 15')
   skipNight((day()-1)*DAY+DUSK+.01);p.hunger-=15
-  sound('snap');msg('睡到黄昏了，去水边看看吧');fx('save')
+  sound('relief');msg('睡到黄昏了，去水边看看吧');fx('save')
  }
  function sleep(){
   if(timeOfDay()<DUSK)return msg('黄昏后可以睡觉')
   if(p.hunger<=20)return msg('先吃点东西，饱食要超过 20')
   skipNight();p.hunger-=20;p.hp=full(p.hp+35);p.mind=full(p.mind+55)
-  sound('snap');msg('第 '+day()+' 天 · 睡了个好觉');fx('save')
+  sound('relief');msg('第 '+day()+' 天 · 睡了个好觉');fx('save')
  }
  function recover(o){
   const t=o.t==='ripe'?'bed':o.t;if(!recipes[t]||o!==at(w,o.x,o.y))return
@@ -281,7 +283,7 @@ export function session(data,event=()=>{}){
   else for(let [k,n] of Object.entries(recipes[t].cost))inv[k]=(inv[k]||0)+n
   delete w.nodes[key(o.x,o.y)];if(data.home===key(o.x,o.y))data.home=null
   if(lights.includes(o))lights.splice(lights.indexOf(o),1)
-  sound('earth');msg('已收回'+name(t)+(t==='bench'?'':'材料'));fx('save')
+  sound('pickup');msg('已收回'+name(t)+(t==='bench'?'':'材料'));fx('save')
  }
  function describe(o){
   if(!o)return
@@ -296,7 +298,11 @@ export function session(data,event=()=>{}){
    rabbit:['耳朵动了！它在等我的浆果吗？']
   }
   const choices=lines[o.t]||['这是'+name(o.t)+'。']
-  fx('say',{text:choices[(talk++)%choices.length]})
+  if(!p.aboard&&Number.isFinite(o.x+o.y)){
+   const [dx]=project(o.x-p.x,o.y-p.y)
+   p.flip=dx<0;p.face=1
+  }
+  fx('say',{t:o.t,text:choices[(talk++)%choices.length]})
  }
  let talk=0
  const sowId=id=>Object.keys(crops).find(k=>crops[k].seed===id)
@@ -378,7 +384,7 @@ export function session(data,event=()=>{}){
   if(mode==='shovel')mode=g===8?'dismantle':g===7&&!o?'channel':'dig'
   if(mode==='can')mode='pour'
   if(mode==='cube')mode='fill'
-  if(mode==='hand'&&!g&&!w.eco.ice&&!w.eco.cuts[key(x,y)])return describe({t:'water'})
+  if(mode==='hand'&&!g&&!w.eco.ice&&!w.eco.cuts[key(x,y)])return describe({t:'water',x,y})
   if(mode==='hand'&&t==='stump'&&!o.spore&&!o.logBed)return describe(o)
   const fail=check(x,y,mode);if(fail)return msg(fail)
   const action=mode!=='hand'||!!o,steps=pathTo(w,p,x,y,action)
@@ -423,8 +429,11 @@ export function session(data,event=()=>{}){
   if(mode==='axe'||mode==='pick'){
    o.hits=(o.hits||0)+1;damage(mode)
   }
-  if(job.perfect){sound('hammer');fx('burst',{x,y,t:'perfect'})}
-  fx('burst',{x,y,t,mode,perfect:job.perfect,last:job.count===1,dx:job.dx,dy:job.dy});sound(mode==='pour'?'snap':['channel','fill'].includes(mode)?'dig':treeTypes.includes(t)?job.count===2?'chop2':'chop':t==='rock'?'rock':mode==='dig'?'dig':mode==='hand'?'pluck':mode.startsWith('sod')?'earth':'hammer')
+  if(job.perfect){sound('hup');fx('burst',{x,y,t:'perfect'})}
+  fx('burst',{x,y,t,mode,perfect:job.perfect,last:job.count===1,dx:job.dx,dy:job.dy})
+  if(mode!=='pour')sound(mode==='boat'?'launch':mode==='fill'||mode.startsWith('sod')?'soil':
+   ['channel','dig','dismantle'].includes(mode)?'dig':treeTypes.includes(t)?'axe':
+   t==='rock'?'ore':mode==='hand'?'pluck':mode==='bench'?'bench':'hammer')
   if(job.count>1){
    if(!inv[mode])stop()
    return fx('save')
@@ -436,7 +445,7 @@ export function session(data,event=()=>{}){
    damage('shovel')
   }
   if(mode==='boat'){
-   p.x=x;p.y=y;p.aboard=true;reveal(w,p);fx('burst',{x,y,t:'water'})
+   p.x=x;p.y=y;p.aboard=true;p.step=0;reveal(w,p);fx('burst',{x,y,t:'water'})
    fx('resetMode');msg('点水面划船，点空岸收船')
   }else if(mode==='channel'){
    eco.cut(x,y);give('cube');stats.digs++
@@ -482,7 +491,7 @@ export function session(data,event=()=>{}){
    else{
     const b=put(w,x,y,mode)
     if(mode==='bench')b.unit=unit
-    if(mode==='fire'){b.fuel=205;stats.fires++;fx('burst',{...b,t:'ignite'});sound('puff')}
+    if(mode==='fire'){b.fuel=205;stats.fires++;fx('burst',{...b,t:'ignite'});sound('ignite')}
     if(mode==='fire'||mode==='lamp')lights.push(b)
     if(mode==='bed'){b.growth=0;b.moist=0}
     if(mode==='pot')b.dish=null
@@ -494,7 +503,7 @@ export function session(data,event=()=>{}){
    falls.push({x,y,t,sign,start:data.time,bonus:job.perfect})
    put(w,x,y,'stump',{tree:t});sound('creak')
   }else if(mode==='pick'){
-   delete w.nodes[k];scatter(x,y,Array(job.perfect?5:4).fill('stone'),0);sound('earth')
+   delete w.nodes[k];scatter(x,y,Array(job.perfect?5:4).fill('stone'),0);sound('shatter')
   }else if(t==='ripe'){
    const crop=crops[o.crop]
    give(crop.seed,2);give(o.crop,crop.yield+(o.pollinated?1:0))
@@ -541,7 +550,7 @@ export function session(data,event=()=>{}){
   log.pet={x:b.x,y:b.y,left:b.left,day:day(),treat,since:data.time,seed:b.seed,friend:true,hop:0,running:false}
   p.mind=full(p.mind+10)
   petRoute=[];petGoal=null;rethink=0
-  fx('friend',{b,treat});sound('pluck');msg('松露愿意跟着你了 · 精神 +10');fx('save')
+  fx('friend',{b,treat});sound('happy');msg('松露愿意跟着你了 · 精神 +10');fx('save')
  }
  function follow(dt){
   const a=data.log.pet
@@ -580,7 +589,7 @@ export function session(data,event=()=>{}){
    const seed=Object.keys(treeSeeds).find(k=>treeSeeds[k]===f.t)
    if(!f.natural)scatter(f.x,f.y,[...Array(f.bonus?5:4).fill('wood'),seed],f.sign)
    else if(near(f,p)<4.5)scatter(f.x,f.y,['wood',seed],f.sign)
-   fx('burst',{x:f.x,y:f.y,t:f.t,land:f.sign});sound('earth');sound('snap');fx('save')
+   fx('burst',{x:f.x,y:f.y,t:f.t,land:f.sign});sound('crash');fx('save')
   }
  }
  // A deliberate drop is always a separate transaction. Wood and seeds from
@@ -606,7 +615,7 @@ export function session(data,event=()=>{}){
   data.started=true
   const drop={x:spot.x,y:spot.y,id,ox:p.x,oy:p.y,start:data.time,slot:0,manual:true}
   if(unit)drop.unit=unit
-  loot.push(drop);sound('earth');fx('save');return true
+  loot.push(drop);sound('drop');fx('save');return true
  }
  function collect(a){
   if(!loot.includes(a)||p.aboard||data.dead||job?.mode==='eat')return
@@ -624,7 +633,7 @@ export function session(data,event=()=>{}){
    loot.splice(i,1);give(b.id,1,b.unit);fx('burst',{...b,t:'collect'})
   }
   stats.picked=(stats.picked||0)+1
-  sound('pluck');fx('save')
+  sound('pickup');fx('save')
  }
  function plant(o,id){
   const c=crops[id]
@@ -639,11 +648,11 @@ export function session(data,event=()=>{}){
   for(let id of slots)cost[id]=(cost[id]||0)+1
   if(!plenty(cost))return msg('需要足够的食材和 1 木材')
   pay(cost);o.dish=dish;o.finish=data.time+dishes[dish].time;data.started=true
-  fx('burst',{...o,t:'ignite'});sound('puff');msg(name(dish)+' · 正在炖煮');fx('save')
+  fx('burst',{...o,t:'ignite'});sound('boil');msg(name(dish)+' · 正在炖煮');fx('save')
  }
  function serve(o){
   if(o!==at(w,o.x,o.y)||o.t!=='pot'||!o.dish||o.finish>data.time)return
-  give(o.dish);fx('burst',{...o,t:'collect'});o.dish=null;delete o.finish;delete o.done;sound('pluck');fx('save')
+  give(o.dish);fx('burst',{...o,t:'collect'});o.dish=null;delete o.finish;delete o.done;sound('pickup');fx('save')
  }
  function updateGrowth(dt=1){
   eco.update(sky,dt)
@@ -656,7 +665,7 @@ export function session(data,event=()=>{}){
    }
    if(o.t==='pot'&&o.dish&&!o.done&&o.finish<=data.time){
     o.done=true
-    if(near(p,o)<7){sound('hammer');msg(name(o.dish)+'做好了，点锅取餐')}
+    if(near(p,o)<7){sound('bell');msg(name(o.dish)+'做好了，点锅取餐')}
    }
    if(o.ready<=data.time){
     if((o.t==='stump'||o.t==='sapling')&&near(o,p)<1.1)continue
@@ -686,8 +695,11 @@ export function session(data,event=()=>{}){
   p.walking=d>.00001
   if(p.walking){
    let s=p.step;p.step+=d*1.65
-   if(Math.floor(s/1.25)!==Math.floor(p.step/1.25)){
-    if(!p.aboard)sound(Math.floor(p.step/1.25)%2?'step':'step2')
+   if(p.aboard){
+    if(oarSplash(s,p.step))sound('row')
+   }else if(Math.floor(s/1.25)!==Math.floor(p.step/1.25)){
+    const ground=cell(w,p.x,p.y)
+    sound(ground===8?'board':sky.cold?'snow':!ground||ground===4||sky.wet?'wade':ground===5||ground===7?'path':'grass')
     fx('burst',{x:p.x,y:p.y,t:sky.wet||!w.eco.ice&&!cell(w,p.x,p.y)||cell(w,p.x,p.y)===4?'wade':'step',dx:u,dy:vv,foot:Math.floor(p.step/1.25)%2})
    }
    if(Math.round(x)!==Math.round(p.x)||Math.round(y)!==Math.round(p.y))reveal(w,p)
@@ -716,8 +728,14 @@ export function session(data,event=()=>{}){
   else if(fishing)fishStep(dt)
   else if(job){
    job.progress+=dt/job.length*(job.perfect?1.5:1)
+   if(!job.foley&&job.progress>=.31){
+    if(job.mode==='pour')sound(job.filling?'refill':'pour')
+    if(job.mode==='eat')sound(dishes[job.item]?'soup':'bite')
+    job.foley=true
+   }
    if(!job.hit&&job.progress>=.62){job.hit=true;strike()}
    if(job&&job.progress>=1){
+    if(job.mode==='eat'&&job.hit)sound('yum')
     if(--job.count>0){job.progress=0;job.hit=false}
     else if(job.mode==='channel'&&inv.shovel&&furrow.length){
      const [a,...rest]=furrow
@@ -726,7 +744,7 @@ export function session(data,event=()=>{}){
    }
   }else if(route.length){
    const [a,b]=route[0],dx=a-p.x,dy=b-p.y
-   if(Math.hypot(dx,dy)<.04){p.x=a;p.y=b;route.shift()}
+   if(Math.hypot(dx,dy)<.04){p.x=a;p.y=b;route.shift();p.walking=route.length>0}
    else walk(dx,dy,dt,true)
   }else if(target){
    if(target.bob){
@@ -737,7 +755,7 @@ export function session(data,event=()=>{}){
     fishing=startFishing(data,sky,bob,dark(),eco)
     damage('rod');fx('save')
     const {dx,dy}=fishing;p.flip=dx<0;p.face=Math.abs(dx)>Math.abs(dy)*.8?1:dy<0?2:0
-    fx('burst',{...bob,t:'water'});sound('snap')
+    fx('burst',{...bob,t:'water'});sound('splash')
    }else if(target.drop)pickup(target.drop)
    else if(target.landing){
     const [a,b]=target.landing
@@ -747,13 +765,14 @@ export function session(data,event=()=>{}){
    else if(target.action)start()
    else stop()
   }
+  if(p.torch>0&&p.torch<=dt)fx('torchOut')
   p.torch=Math.max(0,p.torch-dt)
   for(let f of lights){
    if(f.t==='fire'&&f.fuel>0)f.fuel=Math.max(0,f.fuel-dt)
   }
   const lit=litHere()
   p.warm=Math.max(0,p.warm-dt);p.cool=Math.max(0,p.cool-dt)
-  const covered=p.umbrella&&!job&&!fishing&&inv.umbrella>0
+  const covered=p.umbrella&&!(p.aboard&&p.walking)&&!job&&!fishing&&inv.umbrella>0
   if(covered&&(sky.wet||sky.hot))damage('umbrella',dt)
   let shelter=!!covered
   if(sky.hot||sky.wet)for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++){
@@ -762,11 +781,11 @@ export function session(data,event=()=>{}){
   const warm=p.torch>0||lights.some(f=>f.fuel>0&&near(f,p)<3.65)
   const delta=sky.cold&&!warm&&!p.warm?sky.weather==='heavySnow'?-1.25:-.73:sky.hot&&!p.cool&&!shelter?1.1:0
   p.heat=full(p.heat+dt*(delta||clamp(50-p.heat,-3.5,warm?3.5:1.8)))
-  const freezing=p.heat<12,scorching=p.heat>88
-  weatherAlert=Math.max(0,weatherAlert-dt)
+  const {freezing,scorching}=exposure(p)
+  if(p.heat>17&&p.heat<83)weatherAlert=false
   if(freezing||scorching){
    p.hp-=dt*.64;reason=freezing?'失温':'酷热'
-   if(!weatherAlert){weatherAlert=12;msg(freezing?'太冷了，靠近石灶或点火把':'太热了，到树荫下或喝凉茶')}
+   if(!weatherAlert){weatherAlert=true;msg(freezing?'太冷了，靠近石灶或点火把':'太热了，到树荫下或喝凉茶')}
   }
   if(sky.wet&&!warm&&!shelter)p.mind=full(p.mind-.17*dt)
   p.hunger=full(p.hunger-dt*(p.walking?.38:.286)*(freezing?1.25:1))
@@ -785,7 +804,7 @@ export function session(data,event=()=>{}){
    const d=near(p,s)||.01,k=dt*(.84+Math.min(.8,day()*.09))/d
    s.x+=(p.x-s.x)*k;s.y+=(p.y-s.y)*k
    if(d<.65&&grace<=0){
-    p.hp-=13;p.mind=full(p.mind-5);hurt=.35;grace=2.8;reason='夜魇袭击';sound('puff');msg('夜魇怕光，快生火！')
+    p.hp-=13;p.mind=full(p.mind-5);hurt=.35;grace=2.8;reason='夜魇袭击';sound('ouch');msg('夜魇怕光，快生火！')
     s.x=p.x+2;s.y=p.y-2
    }
   }

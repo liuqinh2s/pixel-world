@@ -1,3 +1,4 @@
+import {canCarry} from './carry.js'
 // Native pixel cels. Keep the sole at y=-1 and the waist at -7. The rows
 // include both feet so the leg passing behind the other has no stray toe.
 // q/b/B = fabric, t/T = socks, a/o/m/u = boot, g = sole.
@@ -58,6 +59,12 @@ function arm(x,y,rows){
  return {x,y,rows,grip}
 }
 const arms={
+ aim:   arm(-1,-2,'..........kk/.kkk...kkp@@k/kwwwkkktcckk/kffttttkkk/.kkkkkk'),
+ huddle:arm(-5,-1,'..kkk.kk/.kp@kkwwk/.kccttwfk/..kttftk/...kkkk'),
+ hug:   arm(-1,-2,'...kk/.kkp@k/kwwcck/kffttk/.kttk/..kk'),
+ grip:  arm(-1,0,'kwfk/kwffk.kk/.kwftkp@k/..kfttcck/...kkkkk'),
+ downGrip:arm(-1,0,'kwfk/kwwk/.kftkk/.ktt@pk/..kcck/...kk'),
+ upGrip:arm(-1,-1,'...kk/.kkp@k/kwwcck/kfftk/.kkk'),
  // Inward-facing hands cup the same fruit on both sides. The thumb
  // stays on the upper edge as the elbows fold up toward the mouth.
  plate: arm(-3,0,'...kkk/.kkwwwk/k@pfttk/kccttk/.kkkk'),
@@ -202,6 +209,7 @@ const rest=[
  [0,0,0,0,'quiet','quiet'],[0,0,0,0,'settle','settle'],[0,0,0,1,'settle','settle']
 ]
 export function frameFor(pose={},time=0){
+ if(pose.row)return pose.row
  const {walking=false,step=0,axe=-1,eat,pour,offer,gather,throwing,umbrella,glow,angling}=pose
  const meal=eat==null?-1:indexAt(eat,bites),face=meal>=0?0:pose.face??0
  let n=walking?Math.floor(step*8)&7:0,phase=-1,stance=walking?'step':'rest'
@@ -235,14 +243,32 @@ export function frameFor(pose={},time=0){
   const t=time%3.8
   poseRow=rest[t>=2.38&&t<2.93?2:t>=2.15&&t<3.22?1:0]
  }
- const [tx,ty,hx,hy,right,left,legsPose]=poseRow
+ const carrying=canCarry(pose.item)&&!umbrella&&meal<0&&phase<0&&pour==null&&!angling&&offer==null&&gather==null&&!throwing
+ const swing=walking?[0,1,1,0,0,-1,-1,0][n]:0
+ const pointing=pose.point!=null&&pose.point<1&&!walking&&!carrying&&!umbrella&&!glow&&meal<0&&phase<0&&!angling&&offer==null&&gather==null&&pour==null&&!throwing
+ if(pointing)poseRow=[[0,0,0,0,'cup','tucked'],[0,0,0,0,'draw','tucked'],[1,0,1,-1,'aim','trail'],[1,1,2,0,'aim','trail'],[1,0,2,-1,'offer','quiet'],[0,0,1,0,'cup','quiet']][indexAt(pose.point,[.09,.17,.36,.59,.83])]
+ let [tx,ty,hx,hy,right,left,legsPose]=poseRow
+ // Short bursts of shivering separated by a pause. Feet stay planted.
+ const cold=pose.chill||0
+ if(cold>0&&meal<0&&phase<0&&pour==null&&!angling&&offer==null&&gather==null&&!throwing&&!pointing){
+  const beat=Math.floor(time*14)%23
+  const shake=!pose.reduced&&beat<4+Math.floor(cold*14)&&beat%2===1
+  if(!walking){
+   tx=shake?1:0;ty=shake?-1:0
+   hx=shake?-1:0;hy=cold>.42?1:0
+   if(!back){left=side?'tucked':'huddle';right=side?'hug':'huddle'}
+   else{right=left=shake?'tucked':'curl'}
+  }else if(shake){hx--;hy++}
+ }
+ if(pose.wince&&!pose.reduced){hx--;hy++}
  const hips=legs(face,legsPose||stance,n)
- const base=side?(phase>=0||pour!=null||angling||offer!=null||gather!=null||glow||umbrella?0:-2):5
- const prop=meal>=0?null:pour!=null?'can':phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':glow?'light':null
+ const base=side?(phase>=0||pour!=null||angling||offer!=null||gather!=null||glow||umbrella||carrying||pointing?0:-2):5
+ const prop=meal>=0?null:pour!=null?'can':phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':carrying?'carry':glow?'light':null
  const umbrellaArm=side?walking&&n%4===1?'cradle':'crook':walking&&n%4===1?'brace':!walking&&time%3.8>2.3&&time%3.8<3?'clasp':'shade'
- const wrist=prop==='umbrella'?umbrellaArm:prop==='light'?(side?'carry':'gate'):right
+ const held=side?(walking&&swing>0?'ahead':walking&&swing<0?'mid':'grip'):(walking&&swing>0?'upGrip':'downGrip')
+ const wrist=carrying?held:prop==='umbrella'?umbrellaArm:prop==='light'?(side?'carry':'gate'):right
  const near=arms[wrist],far=arms[left]
  const shoulder=base+tx,level=-13+ty
  const hand=[shoulder+near.grip[0],level+near.grip[1]]
- return {face,side,back,tx,ty,hx,hy,near,far,hips,hand,phase,meal,shoulder,level,prop}
+ return {swing,face,side,back,tx,ty,hx,hy,near,far,hips,hand,phase,meal,shoulder,level,prop}
 }

@@ -1,3 +1,4 @@
+import {makeExposure,exposure} from './exposure.js'
 import {wildlife,signs,colony,iris} from './living.js'
 import {paint,surface} from './pixels.js'
 import {terrain,shadow,tileMark as diamond} from './terrain.js'
@@ -57,7 +58,8 @@ export function createView(canvas,sim){
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],animals=[],pointer,mode='hand',reduce=false
  let preview=[]
  let W=0,H=0,caught=null
- const fx=feedback(g,sim)
+ const fx=feedback(g,sim),effects=makeExposure()
+ let speech={},state=exposure(p)
  function recenter(){cam=project(p.x,p.y);items=[];land.reset();fx.reset()}
  function burst(o){
   fx.burst(o)
@@ -225,11 +227,16 @@ export function createView(canvas,sim){
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
    if(it.player){
-    if(p.aboard)skiff(g,x,y,p,false)
-    grip=hero(g,x,y,p.aboard?{...p,walking:false}:p,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since,{
+    const actor=p.aboard?{...p,stowed:!!(sim.fishing||sim.job||!p.walking&&(p.umbrella||mode==='rod'||sim.repel>.62))}:p
+    if(p.aboard)skiff(g,x,y,actor,false)
+    let mouth=[x+(p.flip?-6:6),y-19]
+    grip=hero(g,x,y,actor,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since,{
+     item:sim.data.inv[mode]?mode:null,chill:state.chill,wince:sim.hurt>.11,
+     mouth:speech.mouth,point:speech.point,exhale:effects.exhale,onMouth:(u,v)=>{mouth=[x+u,y+v]},
      storm:sky.weather==='storm',reduce,onCover:d=>{cover={x:x+d.x,y:y+d.y,feet:y}}
     })
-    if(p.aboard)skiff(g,x,y,p,true)
+    if(p.aboard)skiff(g,x,y,actor,true)
+    effects.breath(g,p,sky,state,mouth,offset,dt,reduce,sim.job?.mode==='eat',speech.onBreath)
     continue
    }
    if(it.rabbit){
@@ -349,7 +356,6 @@ export function createView(canvas,sim){
   c.globalCompositeOperation='source-over'
   wildlife(g,sim,screen,t,true,reduce)
   for(let s of sim.shades){let [x,y]=screen(s.x,s.y);spectre(g,x,y+Math.sin(t*4)*2,t)}
-  if(sim.hurt>0&&!reduce){c.fillStyle='rgba(244,62,45,'+sim.hurt*.65+')';c.fillRect(0,0,W,H)}
   if(sim.job&&['axe','pick'].includes(sim.job.tool)){
    const j=sim.job,[x,y]=screen(j.x,j.y)
    const ready=j.progress>=.43&&!j.perfect&&(!j.hit||j.count>1)
@@ -370,7 +376,8 @@ export function createView(canvas,sim){
   }
   if(sim.target&&!sim.target.action){let [x,y]=screen(sim.target.x,sim.target.y);g.ellipse(x,y,3,2,'#ffea91')}
  }
- function frame(dt,m,reduced){
+ function frame(dt,m,reduced,expression={}){
+  speech=expression;state=exposure(p)
   mode=m;reduce=reduced;t+=dt
   const q=project(p.x,p.y)
   for(let j=0;j<2;j++)cam[j]+=Math.abs(cam[j]-q[j])>110?q[j]-cam[j]:(q[j]-cam[j])*(1-Math.exp(-dt*19))
@@ -379,6 +386,7 @@ export function createView(canvas,sim){
   land.draw(c,w,offset[0],offset[1],t,sim.sky.season)
   fx.ground(offset)
   drawWorld(dt)
+  effects.edges(c,W,H,state,sim.hurt,sim.data.time,reduce)
  }
  function nearbyRabbit(){
   let nearest,dist=5.4

@@ -1,0 +1,162 @@
+// Each bank is decoded once. Cues, mouth cels and fades share the Web Audio
+// clock, including when the first tap arrives while the clips are loading.
+import {cues} from './cue-sheet.js'
+import {exposure,beatLength} from './exposure.js'
+
+const variants={axe:4,ore:2,dig:2,grass:3,path:3,snow:3,wade:2,board:3,pluck:2,row:3,bird:3}
+const levels={axe:.46,ore:.28,creak:.19,crash:.55,shatter:.47,hammer:.32,bench:.38,pluck:.26,
+ grass:.1,snow:.085,path:.105,wade:.14,board:.125,drop:.35,pickup:.26,equip:.23,snap:.24,
+ open:.23,fold:.28,dig:.3,soil:.28,break:.39,ice:.18,thaw:.105,bite:.25,soup:.24,
+ splash:.36,launch:.4,row:.23,refill:.29,pour:.29,reel:.2,boil:.21,bell:.27,ignite:.17,
+ swoosh:.32,thunder:.54,bird:.062,breath:.11,pulse:.48,ouch:.44,relief:.32}
+const cooldown={hup:2.5,yum:6,uhOh:3.4,effort:3.2,ice:8,thaw:10,relief:12,frozen:14,cold:14,
+ hammer:.74,ignite:.45,break:.65,reel:.46,boil:.9,breath:7,pulse:.68,oof:8}
+const comments={
+ water:['quiet','puzzle','wonder'],rabbit:['happy','bright','quiet'],rock:['ponder','puzzle','wonder'],
+ stump:['ponder','bright','quiet'],oak:['wonder','puzzle','ponder'],birch:['quiet','wonder','bright'],
+ maple:['bright','happy','wonder'],pine:['puzzle','ponder','quiet']
+}
+export function makeSound(pref,env=globalThis){
+ const Context=env.AudioContext||env.webkitAudioContext
+ const clips={},loaded={},cycles={},played={},loops={},nodes=new Set()
+ let ctx,bus,epoch=0,serial=0,voice=null,pending=false,lastSay='',count=0
+ let prior,world,beat=-1,nextBird=4,nextPain=0,thaw=false
+ let focused=true
+ function download(bank){
+  return env.fetch(new URL('./sounds/'+bank+'.mp3',import.meta.url)).then(r=>{
+   if(!r.ok)throw Error('audio bank unavailable')
+   return r.arrayBuffer()
+  }).catch(()=>null)
+ }
+ if(Context)for(const bank of new Set(Object.values(cues).map(x=>x[0])))clips[bank]=download(bank)
+ function unlock(){
+  if(!Context)return
+  focused=true
+  try{
+   if(!ctx){
+    ctx=new Context()
+    bus=ctx.createGain();bus.gain.value=.82;bus.connect(ctx.destination)
+    for(const bank of Object.keys(clips))clips[bank]=clips[bank].then(bytes=>bytes&&ctx.decodeAudioData(bytes))
+     .then(buffer=>loaded[bank]=buffer).catch(()=>null)
+   }
+   if(ctx.state!=='running')ctx.resume().catch(()=>{})
+  }catch{ctx=null}
+ }
+ function fade(node){
+  if(!node||!nodes.has(node))return
+  const at=ctx.currentTime,gain=node.gain
+  gain.cancelScheduledValues(at);gain.setTargetAtTime(0,at,.009)
+  node.src.stop(at+.055);nodes.delete(node)
+ }
+ function focus(){if(ctx)unlock()}
+ function hush(){serial++;pending=false;fade(voice);voice=null}
+ function quiet(){
+  epoch++;hush();focused=false
+  for(const n of nodes)fade(n)
+  for(const k in loops)delete loops[k]
+ }
+ function start(id,volume,rate,loop=false){
+  const [bank,offset,duration,envelope]=cues[id],buffer=loaded[bank]
+  if(!buffer||!bus||offset+duration>buffer.duration+.01)return
+  const src=ctx.createBufferSource(),amp=ctx.createGain(),gain=amp.gain
+  const at=ctx.currentTime,stop=at+duration/rate
+  src.buffer=buffer;src.playbackRate.value=rate;src.connect(amp);amp.connect(bus)
+  const node={src,gain,at,stop,rate,envelope,id}
+  gain.setValueAtTime(0,at)
+  src.onended=()=>{nodes.delete(node);if(voice===node)voice=null;src.disconnect();amp.disconnect()}
+  if(loop){
+   src.loop=true;src.loopStart=offset;src.loopEnd=offset+duration;src.start(at,offset)
+  }else{
+   gain.linearRampToValueAtTime(volume,at+.008)
+   gain.setValueAtTime(volume,stop-.041);gain.linearRampToValueAtTime(0,stop-.002)
+   src.start(at,offset,duration)
+  }
+  nodes.add(node)
+  return node
+ }
+ function play(id,priority=false){
+  if(!ctx||!focused||!pref.sound||env.document?.hidden)return
+  const n=variants[id],key=n?id+((cycles[id]=(cycles[id]??-1)+1)%n):id
+  if(!cues[key])return
+  const [bank,,,mouth]=cues[key],voiced=!!mouth
+  if((voiced||id==='breath')&&pref.voice===false)return
+  const now=ctx.currentTime
+  if(!priority&&now-(played[id]??-100)<(cooldown[id]||.078))return
+  if(voiced){
+   if(priority||id==='ouch')hush()
+   else if(voice||pending||now-(played.voice??-10)<2.1)return
+   pending=true;played.voice=now
+  }
+  played[id]=now
+  const version=epoch,utterance=serial
+  const run=()=>{
+   if(version!==epoch||voiced&&serial!==utterance)return
+   if(voiced)pending=false
+   if(!loaded[bank]||!focused||!pref.sound||voiced&&pref.voice===false||ctx.currentTime-now>(priority?1.6:.55))return
+   const volume=levels[id]??(voiced?.52:.36)
+   const rate=1+(Math.random()-.5)*(voiced?.072:.11)
+   const node=start(key,volume,rate)
+   if(voiced)voice=node
+  }
+  if(loaded[bank])run()
+  else clips[bank]?.then(run)
+ }
+ function say({t}){
+  const list=comments[t]||comments.oak
+  let id=list[count++%list.length]
+  if(id===lastSay)id=list[count%list.length]
+  lastSay=id;play(id,true)
+ }
+ function expression(speechTime){
+  // Keep lip movement in silent mode and in browsers without Web Audio.
+  if(!voice?.envelope){
+   if(speechTime!=null&&lastSay&&(!pref.sound||!pref.voice||!ctx||!loaded.murmur))
+    return {mouth:+cues[lastSay][3][Math.floor(speechTime*16)]||0}
+   return {}
+  }
+  const elapsed=(ctx.currentTime-voice.at)*voice.rate
+  return {mouth:+voice.envelope[Math.floor(elapsed*16)]||0}
+ }
+ function ambience(id,amount){
+  if(!loaded[cues[id][0]])return
+  if(!loops[id]&&!amount)return
+  const node=loops[id]??=start(id,0,1,true)
+  if(!node)return
+  const level=amount*((voice||pending) ? .36 : 1)
+  if(level!==node.level){
+   node.level=level;node.gain.setTargetAtTime(level,ctx.currentTime,level<node.gain.value?.11:.32)
+  }
+  if(!level&&node.gain.value<.0004){fade(node);delete loops[id]}
+ }
+ function update(sim){
+  if(!ctx||!focused||!pref.sound||env.document?.hidden)return
+  const {p,time}=sim.data,sky=sim.sky,night=sim.dark(),state=exposure(p)
+  if(world!==sim||time<prior?.time){
+   world=sim;prior=null;nextPain=time+7;nextBird=time+3;thaw=false;beat=-1
+  }
+  ambience('rain',sky.wet?(sky.weather==='storm'?.074:.043):0)
+  ambience('fire',sim.byFire?.17:p.torch>0?.047:0)
+  ambience('snowfall',sky.snow?(sky.weather==='heavySnow'?.048:.021):0)
+  ambience('crickets',night&&!sky.wet&&!sky.cold?.025:0)
+  if(time===prior?.time)return
+  if(!sky.wet&&!sky.cold&&!night&&time>nextBird){
+   play('bird');nextBird=time+10+Math.random()*13
+  }
+  if(state.freezing&&!prior?.freezing){play('ice');play('frozen');nextPain=time+9}
+  else if(state.chill>0&&!prior?.chill)play('cold')
+  if(state.cold>.6)thaw=true
+  if(thaw&&state.cold<.47){play('thaw');play('relief');thaw=false}
+  if(state.scorching&&!prior?.scorching)play('oof')
+  if(state.danger||state.low>.08){
+   const pulse=Math.floor(time/beatLength)
+   if(pulse!==beat){play('pulse');beat=pulse}
+   if(state.danger&&time>nextPain){
+    play(state.freezing&&Math.random()>.46?'frozen':'oof')
+    nextPain=time+13+Math.random()*5
+   }
+  }else{beat=-1;nextPain=time+10}
+  prior={...state,time}
+ }
+ function breath(){if(!voice&&!pending)play('breath')}
+ return {unlock,focus,breath,play,say,quiet,hush,expression,update}
+}

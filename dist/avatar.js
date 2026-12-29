@@ -1,3 +1,4 @@
+import {carry} from './carry.js'
 import {heads,straw,brimFace,hood,shirts,backs,packs} from './thread.js'
 import {baseLook,dyes,skins,hairs,irises} from './looks.js'
 
@@ -113,7 +114,8 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  const hand=(which,base,pal,reverse=false)=>stamp((reverse?-base:base)+which.x,level+which.y,which.rows,pal,reverse)
  const bag={...art,...ramp('ldoa',pack),m:pack[0],j:pack[3],L:'477644',A:'91b74a',V:'ef634d',Y:'ffc54e'}
  const prop=()=>{
-  if(f.prop==='can')watering(stamp,put,pose,f)
+  if(f.prop==='carry')carry(stamp,put,f,pose.item,pose.reduced?0:time,pose.glow)
+  else if(f.prop==='can')watering(stamp,put,pose,f)
   else if(f.prop&&propPainter)propPainter(f,dir)
  }
  if(back||f.prop==='umbrella')prop()
@@ -176,7 +178,7 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
   if(hairMode===6)grid(-10,-32,'......kkk..kkk/....kkuhukkhuukk/...khiuhhuuhhiuhk/..kluiuhuhhuhuuhhkk/.khuuhdhuhdhhhuhuhuk/.kdhhhdhuhhhdhhdhuhk/khuuhdldhhhldhhldhdk/khdhhl.khddk.kl.kldk/kldhlk..kllk.....klk/.kldk.............k')
  }
  if(!back){
-  const blink=meal>=0?meal===5||meal===9:(time+.77)%3.12<.095
+  const blink=meal>=0?meal===5||meal===9:pose.wince||pose.chill>.54&&time%1.75<.38||(time+.77)%3.12<.095
   for(const [x,y] of anchors){
    const outward=x<2?-1:1,actual=smile||meal>=10||meal===6?3:v.eyes
    if(blink||actual===2)bar(x+(outward<0?-1:0),y+1,2,irises[v.iris])
@@ -201,6 +203,14 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
     bar(side*4-1,lip,3,skin[3]);dot(side*4,lip+1,skin[1])
     bar(-side,lip,2,'723137')
    }else grid(-1,lip,'k.k/.k.',{k:'723137'})
+  }
+  const lip=y+3
+  pose.onMouth?.(dir*(hx+mid),hy+lip)
+  if(meal<0){
+   if(pose.chill>.28)bar(mid-1,lip-1,2,'ed9582')
+   if(pose.mouth||pose.exhale||pose.wince){
+    grid(mid-1,lip,pose.mouth===2||pose.wince?'kkk/kzk':'.kk',{k:'612e3a',z:'ff9690'})
+   }else if(pose.chill>.47)grid(mid-1,lip,'kkk/w.w',{k:'614258',w:'d2eff8'})
   }
   if(v.glasses){
    const square=v.glasses===2,single=v.glasses===3

@@ -1,3 +1,5 @@
+import {makeSound} from './sound.js'
+import {canCarry} from './carry.js'
 import {backpack,hint} from './backpack.js'
 import {life,condition,placeable} from './gear.js'
 import {workshop} from './workshop.js'
@@ -16,14 +18,14 @@ import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('world'),overlay=$('overlay')
 const params=new URL(location.href).searchParams
 const slot=params.get('slot'),marshSlot=slot==='marsh',shoreSlot=slot==='shore',mapleSlot=slot==='maple'
-const packSlot=slot==='pack'
-const slotLabel=packSlot?'荒野存档':marshSlot?'萤湾存档':mapleSlot?'金枫存档':shoreSlot?'湖畔存档':'主存档'
-const STORE='pixelworld.v1'+(packSlot?'.pack':marshSlot?'.marsh':mapleSlot?'.maple':shoreSlot?'.shore':''),settings=STORE+'.preferences'
+const packSlot=slot==='pack',winterSlot=slot==='winter'
+const slotLabel=winterSlot?'初雪存档':packSlot?'荒野存档':marshSlot?'萤湾存档':mapleSlot?'金枫存档':shoreSlot?'湖畔存档':'主存档'
+const STORE='pixelworld.v1'+(winterSlot?'.winter':packSlot?'.pack':marshSlot?'.marsh':mapleSlot?'.maple':shoreSlot?'.shore':''),settings=STORE+'.preferences'
 const styleKey=STORE+'.wardrobe'
 const newSeed=()=>Math.floor(Math.random()*99999999)+1
 let gains=new Map(),camp,field,sketch=[], landscape=false,orientationChoice=null
-let pref={iso:false,sound:true,reduced:false,zoom:1},warn='',badSave=false
-let seed=params.get('seed')||(mapleSlot||packSlot||marshSlot?'731':'')
+let pref={iso:false,sound:true,voice:true,reduced:false,zoom:1},warn='',badSave=false
+let seed=params.get('seed')||(winterSlot||mapleSlot||packSlot||marshSlot?'731':'')
 let data,sim,view,mode='hand',last=performance.now(),lastSave=0,dirty=true,stamp='',gainTime=0,notes=0,menu='',orient=false
 const pressed=new Set()
 let joy,guideId,guidePos,guideTile,engaged=false,phase='',talkTime=0,talkText='',recentTarget=false
@@ -38,17 +40,11 @@ try{
 }catch{warn='此浏览器无法保存进度'}
 if(data)badSave=false
 setProjection(pref.iso)
-const sounds={};let unlocked=false
-for(let id of ['creak','earth','snap','chop','chop2','rock'])sounds[id]=new Audio('./sounds/'+id+'.mp3')
-function audio(id){
- if(!pref.sound||!unlocked||document.hidden)return
- let s=sounds[id]??=new Audio('./sounds/'+id+'.mp3')
- const loop=id==='fire'||id==='rain'
- if(loop&&!s.paused)return
- s.volume=({rain:.23,thunder:.28,creak:.64,step:.12,step2:.12,fire:.19,hammer:.21,rock:.32})[id]??.47
- s.loop=loop;if(!s.loop)s.currentTime=0;s.play().catch(()=>{})
+const mix=makeSound(pref)
+function silence(){
+ if(talkTime){talkTime=0;$('speech').hidden=true;mix.hush()}
 }
-function quiet(){for(let s of Object.values(sounds))s.pause()}
+function quiet(){silence();mix.quiet()}
 function save(){
  if(badSave||!data)return false
  try{
@@ -61,13 +57,13 @@ function savePref(){try{localStorage.setItem(settings,JSON.stringify(pref))}catc
 function note(text){$('message').textContent=text;notes=2.6}
 function handle(type,o){
  if(type==='say'){
-  talkTime=3.6;talkText=o.text;$('speech').textContent='';$('speech').hidden=false
+  mix.say(o);talkTime=3.6;talkText=o.text;$('speech').textContent='';$('speech').hidden=false
   return
  }
  if(type!=='sound'&&type!=='burst'&&type!=='note')dirty=true
  switch(type){
  case 'note':note(o.text);break
- case 'sound':audio(o.id);break
+ case 'sound':mix.play(o.id);break
  case 'gain':{
   let n=$('floater')
   if(gainTime<.95)gains.clear()
@@ -75,6 +71,7 @@ function handle(type,o){
   n.innerHTML=[...gains].slice(-3).map(([id,count])=>'<span class="item">'+pic(id)+'+'+count+' '+name(id)+'</span>').join('')
   gainTime=1.4;break
  }
+ case 'torchOut':dirty=true;break
  case 'terrain':view.reset(o);break
  case 'burst':view.burst(o);break
  case 'save':save();break
@@ -194,11 +191,11 @@ function death(){
 function pause(){
  const ok=save()
  dialog('暂停 · '+slotLabel,'<p>世界种子 '+data.w.seed+'　'+(ok?'已保存在此浏览器':'进度暂未保存')+'</p><div class="choices">'+
- button('继续游戏','resume',true)+button('捏人换装','dressPause')+'<div class="row">'+button('音效 '+(pref.sound?'开':'关'),'sound')+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+'</div><div class="row">'+button('生存手册','help')+button('切换横竖屏','rotate')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div>'+'<div class="row">'+button('切换存档','slots')+'</div>'+'</div>','pause')
+ button('继续游戏','resume',true)+button('捏人换装','dressPause')+'<div class="row">'+button('声音 '+(pref.sound?'开':'关'),'sound')+button('人声 '+(pref.voice?'开':'关'),'voice')+'</div><div class="row">'+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+button('生存手册','help')+'</div><div class="row">'+button('切换横竖屏','rotate')+button('切换存档','slots')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div></div>','pause')
  on('dressPause',dress)
  on('slots',()=>{
-  const entries=[['main','主存档',''],['pack','荒野存档','?slot=pack'],['marsh','萤湾存档','?slot=marsh'],['shore','湖畔存档','?slot=shore&seed=731'],['maple','金枫存档','?slot=maple&seed=731']]
-  dialog('切换存档','<p>五份进度分别保存在此浏览器。当前为'+slotLabel+'。</p><div class="choices">'+entries.map(([id,label])=>button(label,id+'Slot',label===slotLabel)).join('')+button('返回','prev')+'</div>','slots')
+  const entries=[['main','主存档',''],['pack','荒野存档','?slot=pack'],['marsh','萤湾存档','?slot=marsh'],['shore','湖畔存档','?slot=shore&seed=731'],['maple','金枫存档','?slot=maple&seed=731'],['winter','初雪存档','?slot=winter']]
+  dialog('切换存档','<p>六份进度分别保存在此浏览器。当前为'+slotLabel+'。</p><div class="choices">'+entries.map(([id,label])=>button(label,id+'Slot',label===slotLabel)).join('')+button('返回','prev')+'</div>','slots')
   on('prev',pause)
   for(const [id,label,dest] of entries)on(id+'Slot',()=>{
    if(label===slotLabel)return close()
@@ -206,7 +203,7 @@ function pause(){
    else dialog('进度暂未保存','<p>请检查本机存储空间后重试。</p>')
   })
  })
- on('resume',close);on('sound',()=>{pref.sound=!pref.sound;savePref();pause()})
+ on('resume',close);on('voice',()=>{pref.voice=!pref.voice;savePref();pause()});on('sound',()=>{pref.sound=!pref.sound;savePref();pause()})
  on('motion',()=>{pref.reduced=!pref.reduced;savePref();pause()})
  on('rotate',async()=>{
   const dest=size()[0]<size()[1]
@@ -315,6 +312,13 @@ const bars=[['hp','生命'],['hunger','饱食'],['mind','精神']]
 $('vitals').innerHTML=bars.map(([k,label])=>'<div class="stat" role="img" id="'+k+'"><canvas width="24" height="24"></canvas><b id="'+k+'Num"></b></div>').join('')
 function setMode(m){
  if(m!=='hand'&&m!=='aimLight'&&!data.inv[m])return note('背包里还没有'+name(m))
+ silence()
+ if(m!==mode){
+  if(m==='umbrella')mix.play('open')
+  else if(mode==='umbrella')mix.play('fold')
+  else if(canCarry(m))mix.play('equip')
+  else if(canCarry(mode))mix.play('snap')
+ }
  sketch=[];view.preview(sketch);sim.stop();mode=m;data.p.umbrella=m==='umbrella'
  pack.showSelected(m);dirty=true;hud()
 }
@@ -436,11 +440,11 @@ function speak(dt){
  if(!talkTime)return
  let [x,y]=toCss(...view.screen(data.p.x,data.p.y))
  el.style.left=clamp(x,112,size()[0]-112)+'px';el.style.top=Math.max(72,y-38*size()[1]/canvas.height)+'px'
- el.textContent=talkText.slice(0,pref.reduced?talkText.length:1+Math.floor((3.6-talkTime)*24))
+ el.textContent=talkText.slice(0,pref.reduced?talkText.length:1+Math.floor((3.6-talkTime)*Math.max(11,talkText.length/1.32)))
 }
 function showTooltip(){
  const a=view.focus,tip=$('tip')
- if(menu||sim.fishing||sim.target||!a||!a.t||mode!=='hand'){if(tip.textContent)tip.textContent='';return}
+ if(menu||talkTime||sim.fishing||sim.target||!a||!a.t||mode!=='hand'){if(tip.textContent)tip.textContent='';return}
  const title=a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?'拾取 '+name(a.t):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
  if(tip.textContent!==title)tip.textContent=title
  let [x,y]=toCss(...view.screen(a.x,a.y))
@@ -454,7 +458,8 @@ function interact(a){
  if(a.drop)return sim.collect(a.drop)
  if(a.rabbit){
   if(mode==='fruit'||mode==='veg')return sim.feed(a.rabbit,mode)
-  return sim.describe({t:'rabbit'})
+  if(!sim.job&&!sim.fishing){sim.stop();return sim.describe({t:'rabbit',x:a.rabbit.x,y:a.rabbit.y})}
+  return
  }
  if(p.aboard)return sim.order(a.x,a.y,mode==='rod'?'rod':'hand')
  if(treeTypes.includes(a.t)||a.t==='rock')return sim.order(a.x,a.y,mode)
@@ -473,7 +478,7 @@ function action(){
  const o=sim.nearby()
  if(o)interact(o);else note('点选背包里的物品，再点目标')
 }
-game.addEventListener('pointerdown',e=>{unlocked=true;if(!menu&&!e.target.closest('#pauseBtn,#fullBtn,#clock,#mapBtn,#portrait'))engaged=data.started=true},true)
+game.addEventListener('pointerdown',e=>{mix.unlock();if(!menu&&!e.target.closest('#pauseBtn,#fullBtn,#clock,#mapBtn,#portrait'))engaged=data.started=true},true)
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT'].includes(e.target.tagName)&&menu)return
  let k=e.key.toLowerCase()
@@ -485,7 +490,7 @@ window.addEventListener('keydown',e=>{
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
  if(k==='escape'&&pack.open)return pack.toggle(false)
  if(k==='escape')return mode!=='hand'||sim.target||sim.fishing?setMode('hand'):pause()
- unlocked=true;engaged=data.started=true
+ mix.unlock();engaged=data.started=true
  if(sim.fishing){
   if(k===' '||k==='e')sim.reel(true)
   else if(k==='r')setMode('hand')
@@ -529,7 +534,7 @@ const touch=gestures({
   if(menu)return
   if(sim.fishing)return
   if(pack.open)return pack.toggle(false)
-  if(talkTime){talkTime=0;$('speech').hidden=true}
+  silence()
   const [u,v]=local(e.clientX,e.clientY),p=data.p,[px,py]=view.screen(p.x,p.y)
   if((food[mode]||mode==='torch')&&Math.abs(u-px)<14&&v>py-37&&v<py+6){
    if(mode==='torch')return sim.lightTorch()
@@ -564,6 +569,7 @@ canvas.onpointerup=touch.up
 canvas.onpointercancel=release
 canvas.onpointerleave=()=>view.hover(null)
 window.addEventListener('resize',resize)
+window.addEventListener('focus',()=>{if(!menu)mix.focus()})
 window.addEventListener('blur',()=>{release();save();quiet()})
 document.addEventListener('visibilitychange',()=>{
  release();last=performance.now();if(document.hidden){save();quiet()}else resize()
@@ -576,7 +582,10 @@ function frame(now){
  if(!document.hidden&&!menu){
   if(sim.target||sim.job||sim.fishing)engaged=true
   const dt=engaged&&!pack.open?advance(sim,seconds,direction(),()=>!!menu):clamp(seconds,0,.05)
-  view.frame(dt,mode,pref.reduced)
+  if(data.p.walking||sim.job||sim.fishing)silence()
+  if(!menu&&engaged&&!pack.open)mix.update(sim)
+  const point=mode==='hand'&&talkTime>2?(3.6-talkTime)/1.6:undefined
+  view.frame(dt,mode,pref.reduced,{...mix.expression(talkTime?3.6-talkTime:undefined),point,onBreath:engaged&&!menu?mix.breath:null})
   hud();guide();showTooltip();speak(dt)
   if(notes>0&&engaged&&(notes-=dt)<=0)$('message').textContent=''
   if(gainTime>0){
@@ -585,12 +594,14 @@ function frame(now){
    else{let [x,y]=toCss(...view.screen(data.p.x,data.p.y));$('floater').style.cssText='left:'+x+'px;top:'+(y-40*size()[1]/canvas.height-21*(1.4-gainTime))+'px;opacity:'+Math.min(1,gainTime*2)}
   }
   if(data.time-lastSave>7)save()
-  if(!menu&&sim.sky.wet&&document.hasFocus())audio('rain');else if(sounds.rain&&!sounds.rain.paused)sounds.rain.pause()
-  if(!menu&&sim.byFire&&document.hasFocus())audio('fire');else if(sounds.fire&&!sounds.fire.paused)sounds.fire.pause()
  }
  requestAnimationFrame(frame)
 }
-init(data||newGame(/^[1-9]\d{0,8}$/.test(seed)?+seed:newSeed(),mapleSlot?2:0))
+if(!data){
+ data=newGame(/^[1-9]\d{0,8}$/.test(seed)?+seed:newSeed(),winterSlot?3:mapleSlot?2:0)
+ if(winterSlot)data.p.heat=37
+}
+init(data)
 if(location.hash==='#wardrobe')dress()
 window.addEventListener('hashchange',()=>{if(location.hash==='#wardrobe')dress()})
 if(warn)note(warn)

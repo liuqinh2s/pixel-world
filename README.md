@@ -1,8 +1,14 @@
 # 荒野拾光
 
-[荒野存档 · 从空背包出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=pack)　[萤湾存档](https://pixel-world.liuqinh2s.chatgpt.site/?slot=marsh)　[金枫存档 · 从秋天开始](https://pixel-world.liuqinh2s.chatgpt.site/?slot=maple&seed=731)　[湖畔存档 · 从种子 731 出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=shore&seed=731)　[主存档 · 继续原来的世界](https://pixel-world.liuqinh2s.chatgpt.site/)
+[初雪存档 · 冬天开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=winter)　[荒野存档 · 从空背包出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=pack)　[萤湾存档](https://pixel-world.liuqinh2s.chatgpt.site/?slot=marsh)　[金枫存档 · 从秋天开始](https://pixel-world.liuqinh2s.chatgpt.site/?slot=maple&seed=731)　[湖畔存档 · 从种子 731 出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=shore&seed=731)　[主存档 · 继续原来的世界](https://pixel-world.liuqinh2s.chatgpt.site/)
 
 这款单人生存沙盒默认使用正交俯视。打开暂停菜单可在同一位置切换 2:1 菱形视角。岛屿由种子生成。草甸、冷杉林、金枫坡、芦苇湿地、碎石岭和沙滩分布在水域之间。角色、树木、地形、水面、光照及图标都由 JavaScript 在 Canvas 上逐像素绘制。音效来源见 [AUDIO.md](AUDIO.md)。
+
+## 留意身体和声音
+
+初雪存档使用种子 731，首次进入时体温为 37。等到第一次操作后才开始降温。冬天呼出的白气会散在身后，冷下来时肩膀缩紧，窗边结霜。红边和心跳提示正在掉血或生命偏低。捡枯枝、采草，用一份木材和两份干草做火把，选中后点人物取暖。回到安全温度时，红边先停，冰霜随后化开。夏天过热会出现暖色边缘与汗滴。
+
+空手点一棵树，人物会转身、伸手、发出短句，气泡显示中文。选中工具可以看见它握在手里。木舟上的双手和身体跟着划桨前倾和后仰，桨入水时有声音和水花。暂停菜单里可以单独关掉人声，选择「动效 精简」则用常亮红边代替闪动，保留体温和危险信息。
 
 ## 从一根枯枝开始
 
@@ -63,7 +69,7 @@
 | 镜头 | 鼠标滚轮或双指缩放。右上角全屏键请求横屏全屏，浏览器不支持时改用横屏布局。暂停菜单还可切换视角 |
 | 取消 / 暂停 | Esc 返回或暂停，鼠标右键取消当前工具 |
 
-荒野存档、主存档、湖畔存档、金枫存档和萤湾存档各有独立的进度、设置与备份，在暂停菜单中切换。重新打开游戏会等到玩家操作后再开始计时。首次打开旧档时会保留原有物件、建筑、背包和地皮，旧菜圃继续生长胡萝卜。旧档保留原来的 93 × 93 格，在海的对岸生成新地形。原来的船只升级和补给已移除。存档和最近一次备份保留在当前站点的浏览器本地存储中。切换设备或浏览器不会同步进度。暂停菜单可查看种子，选择“新世界”并确认后会替换当前进度。同一种子可重现初始地形。新浏览器也可以用 [种子 731](https://pixel-world.liuqinh2s.chatgpt.site/?seed=731) 开局，已有存档会优先加载。
+荒野存档、主存档、湖畔存档、金枫存档、初雪存档和萤湾存档各有独立的进度、设置与备份，在暂停菜单中切换。重新打开游戏会等到玩家操作后再开始计时。首次打开旧档时会保留原有物件、建筑、背包和地皮，旧菜圃继续生长胡萝卜。旧档保留原来的 93 × 93 格，在海的对岸生成新地形。原来的船只升级和补给已移除。存档和最近一次备份保留在当前站点的浏览器本地存储中。切换设备或浏览器不会同步进度。暂停菜单可查看种子，选择“新世界”并确认后会替换当前进度。同一种子可重现初始地形。新浏览器也可以用 [种子 731](https://pixel-world.liuqinh2s.chatgpt.site/?seed=731) 开局，已有存档会优先加载。
 
 ## 本地开发
 
