@@ -1,5 +1,6 @@
 // The save, collision grid and pathfinding always use world coordinates.
-export const R=46,N=93,TILE=28
+export const R=108,N=R*2+1,TILE=28
+const oldR=46,oldN=oldR*2+1
 export let iso=false
 export function setProjection(value){iso=!!value}
 export const key=(x,y)=>(Math.round(y)+R)*N+Math.round(x)+R
@@ -23,7 +24,7 @@ export function noise(x,y,s){
  return (hash(a,b,s)*(1-u)+hash(a+1,b,s)*u)*(1-v)+(hash(a,b+1,s)*(1-u)+hash(a+1,b+1,s)*u)*v
 }
 export const treeTypes=['oak','pine','maple','birch']
-export const solid=t=>treeTypes.includes(t)||['rock','tent','fire','bed','ripe','lamp','pot'].includes(t)
+export const solid=t=>treeTypes.includes(t)||['rock','tent','fire','bed','ripe','lamp','pot','bench'].includes(t)
 export const cell=(w,x,y)=>Math.abs(x)>R+.49||Math.abs(y)>R+.49?0:w.tiles[key(x,y)]
 export const at=(w,x,y)=>w.nodes[key(x,y)]
 export const pass=(w,x,y)=>Math.abs(x)<R+.49&&Math.abs(y)<R+.49&&(!!cell(w,x,y)||!!w.eco?.cuts[key(x,y)]||!!w.eco?.ice&&Math.abs(x)<R-.5&&Math.abs(y)<R-.5)&&!solid(at(w,x,y)?.t)
@@ -38,34 +39,119 @@ function grow(b,r,u){
  case 6:return r<.04?'rock':r<.128?'stone':r<.16?'twig':r<.214?'grass':null
  }
 }
-export function generate(seed){
- const w={seed,tiles:new Uint8Array(N*N),nodes:{},edits:{},seen:new Uint8Array(N*N)}
- const turn=hash(77,18,seed)*Math.PI*2
+// Each habitat gets a wide, unbroken heartland. The outer headlands vary in
+// size and angle. Warp the sampling coordinates, not the final ground tiles,
+// so that the shores and forest boundaries meander on the same scale.
+function continent(seed,legacy){
+ const roll=random(seed),turn=roll()*Math.PI*2,count=legacy?6:5,step=2*Math.PI/count
+ const regions=legacy?[]:[{id:1,x:0,y:0,c:1,s:0,u:1/61**2,v:1/58**2}]
+ const lakes=[],bearing=2.46
+ let mouth=Math.PI
+ for(let i=0;i<count;i++){
+  const a=turn+step*i+(roll()-.5)*.16,c=Math.cos(a),s=Math.sin(a)
+  const r=(legacy?68:53)+roll()*9,radius=(legacy?24:35)+roll()*6
+  regions.push({id:legacy?i+1:i+2,x:c*r,y:s*r,c,s,u:1/radius**2,v:1/(34+roll()*14)**2})
+  const gap=a+step*.5,delta=Math.atan2(Math.sin(gap-bearing),Math.cos(gap-bearing))
+  if(Math.abs(delta)<Math.abs(mouth))mouth=delta
+  const l=31+roll()*16
+  lakes.push({x:Math.cos(gap)*l,y:Math.sin(gap)*l,u:1/(6+roll()*5)**2,v:1/(4+roll()*5)**2})
+ }
+ // Smaller interior pools break up each long crossing. Their offsets come
+ // from a separate stream so changing a pool doesn't shift the whole coast.
+ for(const {id,x,y,c,s} of regions.slice(legacy?0:1)){
+  const offset=(hash(id,14,seed)-.5)*36
+  lakes.push({x:1.16*x-s*offset,y:1.16*y+c*offset,u:1/(4+hash(id,2,seed)*6)**2,v:1/(3+hash(id,3,seed)*4)**2})
+ }
+ // Navigable outlet of the starting pond. Compute its course once per radius,
+ // following the gap between two headlands rather than cutting one in half.
+ const river=[]
+ for(let i=0;i<=R*1.5+1;i++){
+  const a=bearing+mouth*clamp((i-10)/40,0,1)+.12*Math.sin(i/9)+.046*Math.sin(i/4+turn)
+  river.push({x:i*Math.cos(a),y:i*Math.sin(a),width:2.9+1.8*noise(i/14,1,seed)+Math.max(0,i-52)*.12})
+ }
+ return (x,y,d,n,p,q)=>{
+  if(d>R-1)return 0
+  const riverCell=river[Math.round(d)]
+  const distance=(x-riverCell.x)**2+(y-riverCell.y)**2,width=riverCell.width+p-.5
+  if(distance<width**2)return 0
+  // The old square stays entirely intact. A rounded stretch of open water
+  // separates its coast from the newly discovered islands.
+  if(legacy&&x**4+y**4<(55+6*q+4*n)**4)return 0
+  const h=noise(y/23,x/23,seed+17)
+  const X=x+17*(q-.5)+10*(n-.5)+4*(p-.5),Y=y+18*(h-.5)+10*(noise(x/9,y/9,seed-13)-.5)+4*(p-.5)
+  for(const l of lakes)if((X-l.x)**2*l.u+(Y-l.y)**2*l.v<1)return 0
+  let g=0,best=1
+  for(const r of regions){
+   const dx=X-r.x,dy=Y-r.y
+   const z=(dx*r.c+dy*r.s)**2*r.u+(dy*r.c-dx*r.s)**2*r.v
+   if(z<best){best=z;g=r.id}
+  }
+  if(!g)return 0
+  if(best>.86+.20*(h-.5)+.19*(n-.5))return 6
+  if(distance<(width+2+5*q)**2&&d<60)return 4
+  if(g!==1&&n+.44*q+.15*p>1.32)return g===6?5:1
+  return g
+ }
+}
+function oldCoast(x,y,d,turn,n,p,q){
+ const coast=34+10*(n-.5)+16*(q-.5)+6*(p-.5)+Math.cos(5*Math.atan2(x,y)+turn)*3
+ const phi=Math.atan2(y+6*n-3,x+8*p-4)+turn+q*1.8
+ const region=[2,1,3,5,2,4,3,1,5,4][Math.floor((phi+Math.PI*6)*5/Math.PI)%10]
+ return d>=coast||n*.7+p*.3<.202?0:d>coast-2?6:region
+}
+export function generate(seed,legacy=false){
+ const w={seed,legacy,tiles:new Uint8Array(N*N),nodes:{},edits:{},seen:new Uint8Array(N*N)}
+ const turn=hash(77,18,seed)*Math.PI*2,land=continent(seed,legacy)
  for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){
-  const a=x-y,b=x+y,k=key(x,y),d=Math.hypot(x,y)
+  const a=x-y,b=x+y,k=key(x,y),d=Math.sqrt(x*x+y*y)
   const n=noise(x/10,y/10,seed),p=noise(x/5,y/5,seed+9),q=noise(x/21,y/21,seed-91)
-  const coast=34+10*(n-.5)+16*(q-.5)+6*(p-.5)+Math.cos(5*Math.atan2(x,y)+turn)*3
-  const phi=Math.atan2(y+6*n-3,x+8*p-4)+turn+q*1.8
-  const region=[2,1,3,5,2,4,3,1,5,4][Math.floor((phi+Math.PI*6)*5/Math.PI)%10]
-  let g=d>=coast||n*.7+p*.3<.202?0:d>coast-2?6:region
-  if(d<11+3*n){
+  const old=legacy&&Math.abs(x)<=oldR&&Math.abs(y)<=oldR
+  let g
+  if(d<(old?11+3*n:8+8*n+3*p)){
+   // Retain the original clearing and its adjoining stands. The outflow
+   // overlaps the far bank, leaving the starting footpaths untouched.
    g=a>4+3*p?(b>3?3:2):b<-5+(p-.5)*4?2:b>7+2*p?3:1
    if(((a+9.5)/5.6)**2+((b+1.4)/7.5)**2<.92+n*.4 || (a<-3.9-p*2.7&&b<-2&&b>-8))g=0
    if(a<=-6&&b>4&&g)g=4
    if(b<-9&&a<-4&&g)g=5
-  }
+   if(!old&&d>8&&x<0&&y>0&&!land(x,y,d,n,p,q))g=0
+  }else g=old?oldCoast(x,y,d,turn,n,p,q):land(x,y,d,n,p,q)
   w.tiles[k]=g
   if(!g||d<3.6||b>1&&b<=6&&Math.abs(a)<=3)continue
-  let type=grow(g,hash(x,y,seed+150),hash(x,y,seed-27))
-  if(d<6&&Math.abs(a)<1.6&&b>0&&treeTypes.includes(type))continue
-  // Leave traversable meadows between stands. This stream is independent of terrain.
+  const type=grow(g,hash(x,y,seed+150),hash(x,y,seed-27))
+  if(!type||d<6&&Math.abs(a)<1.6&&b>0&&treeTypes.includes(type))continue
   const keep=treeTypes.includes(type)?.74:type==='twig'||type==='stone'?.38:.63
-  if(type&&hash(x,y,seed+706)<keep)put(w,x,y,type)
+  const patch=old||d<12?1:.42+noise(x/8,y/8,seed+87)*.87
+  if(hash(x,y,seed+706)<keep*patch)put(w,x,y,type)
  }
- // A small accessible starting clearing. The surrounding island varies with the seed.
  const grove=[[-1,1,'berry'],[1,-1,'grass'],[2,0,'twig'],[0,-2,'stone'],[-2,-1,'oak'],[1,3,'grass'],[0,3,'rock'],[0,4,'reed'],[1,4,'berry'],[-2,2,'reed'],[3,-1,'oak'],[4,1,'maple'],[1,-3,'oak'],[2,-4,'pine'],[-1,-4,'pine'],[-2,-4,'rock'],[-4,-2,'pine'],[-2,0,'flower'],[2,5,'maple'],[3,-2,'rock'],[-1,-2,'mush']]
+ if(!legacy)grove.push([2,-3,'twig'],[3,3,'twig'],[3,1,'stone'],[-1,-3,'stone'],[4,0,'grass'])
  for(const [x,y,t] of grove)if(cell(w,x,y))put(w,x,y,t)
  return w
+}
+
+// Tile IDs are row-major, so changing the map width invalidates every old
+// tile reference. Absolute coordinates (including visitors and drops) stay put.
+export function migrateMap(data){
+ if(![1,2,3].includes(data?.v)||data.seen?.length!==oldN*oldN)return data
+ function remap(k){
+  k=Number(k)
+  if(!Number.isInteger(k)||k<0||k>=oldN*oldN)throw Error('bad legacy tile')
+  return key(k%oldN-oldR,Math.floor(k/oldN)-oldR)
+ }
+ const records=src=>Object.fromEntries(Object.entries(src).map(([k,v])=>[remap(k),v]))
+ const seen=Array(N*N).fill(0),{nodes}=generate(data.seed,true)
+ for(let k=0;k<data.seen.length;k++){
+  const j=remap(k)
+  seen[j]=data.seen[k]
+  delete nodes[j] // A missing original tree can mean a player chopped it down.
+ }
+ data.nodes=Object.assign(nodes,records(data.nodes))
+ data.edits=records(data.edits)
+ if(data.home!=null)data.home=remap(data.home)
+ if(data.eco)for(const id of ['cuts','holes','soil','shoals'])data.eco[id]=records(data.eco[id])
+ data.seen=seen;data.legacy=true
+ return data
 }
 export function pathTo(w,p,tx,ty,adj=false){
  const sx=Math.round(p.x),sy=Math.round(p.y)

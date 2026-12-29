@@ -3,11 +3,12 @@ import {sprite,vegetable} from './objects.js'
 import {crops,dishes,treeSeeds} from './seasons.js'
 import {mapColors} from './world.js'
 import {fishIcon} from './harbor.js'
-const cache={}
-export function icon(id){
- const alias={reedRoot:'reed',spore:'mush',daisy:'flower',berrySeed:'berry',logBed:'stump',aimLight:'lamp',garden:'sod4',sow:'sapling'}
+export {gauge} from './gauges.js'
+const cache=new Map(),urls=new WeakMap()
+export function inventoryCanvas(id){
+ const alias={aimLight:'lamp',garden:'sod4',sow:'sapling',shovel:'dig'}
  id=alias[id]||id
- if(cache[id])return cache[id]
+ if(cache.has(id))return cache.get(id)
  const c=surface(24,24),{poly,box,line,ellipse,dot,grid}=paint(c),cream='#fff0bf'
  const palette={k:dark,w:'#fff6ce',p:'#ff9391',l:'#ff624a',s:'#cc283b',r:'#801b37',b:'#ae4b51',c:'#fac794',m:'#eb847c'}
  switch(id){
@@ -31,6 +32,94 @@ export function icon(id){
   ellipse(11,11,5,5,'#e88823');ellipse(11,10,5,4,'#ffe46c');line(8,10,10,8,'#fff9bd',2);break
  case 'night':ellipse(11,11,8,9,'#ffc86c');ellipse(10,10,7,8,'#fff0a7');c.globalCompositeOperation='destination-out';ellipse(15,7,7,7,dark);c.globalCompositeOperation='source-over';box(17,4,2,6,cream);box(15,6,6,2,cream);break
  case 'perch':case 'carp':case 'moonfish':case 'fish':fishIcon(paint(c),11,12,id);break
+ case 'axe':
+  line(2,19,13,3,B[1],3);line(2,18,13,3,B[4],2);line(3,18,13,3,T[4])
+  line(4,18,6,19,T[1]);line(6,16,7,17,T[1])
+  poly([9,4,12,2,17,5,18,7,22,9,21,13,17,17,13,18,12,13,13,10,9,8],R[1],dark)
+  poly([10,4,12,3,16,5,17,7,21,9,20,12,16,14,14,14,15,9,11,7],R[3])
+  line(11,4,15,6,'#d2e6dd');line(16,7,20,9,'#a9cbd1')
+  line(13,16,17,14,R[4],2);line(18,13,20,10,'#afd5de',2)
+  line(13,17,16,16,cream);line(17,15,20,12,cream);line(20,11,21,9,cream)
+  line(10,7,13,9,B[2],2);line(11,6,14,8,T[4]);line(10,8,13,10,T[5])
+  break
+ case 'pick':
+  line(2,19,16,3,B[2],3);line(2,18,15,3,T[3],2);line(4,17,16,3,T[5])
+  poly([2,4,6,2,11,2,15,4,19,8,21,13,21,19,18,14,15,11,12,9,8,6],R[1],dark)
+  poly([3,4,7,2,11,2,15,4,19,8,21,14,21,17,17,10,10,5],R[3])
+  line(3,4,8,3,'#eefcde');line(8,3,13,4,'#b9dfea');line(15,5,18,8,'#e1f4f6')
+  line(19,10,21,17,'#a8c9d5');line(12,4,15,7,T[2],2);line(13,4,16,7,T[4])
+  line(10,9,13,11,T[5]);line(9,10,12,12,B[1]);break
+ case 'can':
+  line(5,11,5,6,'#33758e',2);line(6,5,8,3,'#92e1db',2);box(9,3,4,2,'#92e1db')
+  line(12,3,15,6,'#559fb5',2);box(15,6,2,5,'#347893')
+  box(1,10,6,7,'#74d4ce');box(2,12,4,4,dark)
+  poly([12,15,16,13,19,7,21,9,16,18,13,19],'#31718d')
+  line(15,15,19,9,'#a0e4db',2);line(17,6,20,9,T[3],2);line(18,5,21,8,T[5]);dot(20,6,cream)
+  box(4,10,12,10,'#225471');box(5,10,10,9,'#3a91a4');box(5,12,8,6,'#58bfbb')
+  box(4,9,12,3,'#2a6e85');box(5,9,10,1,'#92ecda');box(6,10,8,1,dark)
+  box(5,11,10,1,'#8ef2da');box(6,13,2,4,'#bef9de');box(10,14,3,2,T[4]);dot(11,13,cream)
+  box(5,19,10,1,T[3]);box(6,19,4,1,T[5]);break
+ case 'umbrella':
+  box(11,1,2,20,B[2]);box(11,1,1,20,T[5])
+  box(7,19,5,3,B[2]);box(7,17,2,3,T[4]);box(8,20,4,1,T[4]);dot(7,17,cream)
+  for(let y=0;y<9;y++){
+   const w=[2,5,7,8,9,9,10,10,10][y],rib=[0,1,2,3,3,4,4,4,4][y]
+   for(let i=-w;i<=w;i++){
+    const a=Math.abs(i),bottom=a===4||a===10?8:a===3||a===5||a===9?7:6
+    if(y>bottom)continue
+    dot(i+12,4+y,y===bottom?i<0?cream:T[4]:a===rib?'#aa2f36':a<rib?'#ff6234':i<0?'#ff8b41':'#cf3436')
+   }
+  }
+  line(5,8,8,5,'#ffbe62');box(6,7,3,1,T[5]);box(12,6,2,1,'#ff9555');break
+ case 'cube':
+  poly([2,7,12,2,21,7,21,17,12,22,2,17],B[1],dark)
+  poly([2,7,12,12,12,22,2,17],B[3]);poly([2,7,12,2,21,7,12,12],B[4])
+  line(2,7,11,11,T[4]);line(3,6,11,2,T[4]);line(13,12,21,8,B[2])
+  box(3,13,2,3,B[2]);box(5,10,2,2,B[4]);box(6,15,3,2,B[1]);dot(6,15,T[4])
+  box(8,12,3,1,B[4]);box(9,18,2,2,B[2]);box(15,14,2,3,B[2]);box(18,12,2,1,B[4])
+  box(7,6,2,1,B[2]);box(9,7,3,1,T[4]);box(13,4,2,1,B[3]);box(13,8,3,1,B[3]);dot(14,7,T[5]);break
+ case 'bench':
+  for(let x of [4,16]){
+   box(x,11,4,10,B[1]);box(x,12,2,8,B[3]);box(x,14,1,5,T[4])
+  }
+  box(6,15,11,3,B[1]);box(7,15,10,1,B[4])
+  box(2,8,20,5,B[2]);box(2,7,20,3,T[3]);box(3,7,18,1,T[5]);box(2,10,20,1,T[4])
+  for(let x of [4,18])dot(x,11,dark)
+  box(5,2,2,7,B[2]);box(5,3,1,5,T[4]);box(3,2,7,3,dark);box(3,2,6,2,R[3]);box(3,2,4,1,cream)
+  box(12,7,6,7,'#246384');box(12,7,6,4,'#65bcca');box(13,8,3,1,cream);box(13,10,1,3,'#bfe7d5')
+  break
+ case 'boat':
+  poly([2,13,6,9,15,8,21,10,20,14,15,17,6,17],B[1],dark)
+  line(3,13,7,10,T[4]);line(7,10,15,9,T[4]);line(15,9,20,10,T[4])
+  line(7,10,9,14,B[3],2);line(13,10,15,13,B[3],2)
+  poly([2,13,8,14,16,13,21,10,20,14,15,17,6,17],B[3])
+  line(2,13,8,14,T[4]);line(8,14,16,13,T[4]);line(16,13,21,10,T[5])
+  line(13,4,8,15,dark,3);line(13,4,8,15,T[4],2);line(8,14,5,18,T[2],3);line(8,14,5,18,T[4])
+  box(11,18,7,1,'#a8f6e6');box(16,20,5,1,'#5ac6d4');break
+ case 'bed':
+  box(3,11,18,9,B[2]);box(4,12,16,7,B[1])
+  for(let i of [3,19]){box(i,11,2,9,T[3]);box(i,11,2,2,T[5]);box(i,18,2,2,T[4])}
+  box(5,17,14,2,B[3]);box(5,17,14,1,T[4]);box(7,14,3,1,B[4]);box(15,13,2,1,B[3])
+  box(11,8,2,7,G[2]);box(11,8,1,6,G[5]);ellipse(8,8,4,2,G[3]);ellipse(15,6,4,3,G[3])
+  line(5,7,10,8,G[5]);line(13,7,17,5,G[5]);box(15,4,3,1,G[6]);break
+ case 'wing':
+  for(const x of [6,17]){
+   line(11,12,x,4,'#a23a2a',5);line(10,12,x-1,4,'#ec662a',3);line(10,12,x-1,4,'#ffbe49')
+  }
+  ellipse(12,16,4,3,B[2]);ellipse(11,15,3,2,T[4]);box(10,14,2,1,T[6]);break
+ case 'cone':
+  ellipse(12,13,6,8,B[1])
+  for(let j=0;j<4;j++)for(let i=0;i<2+j%2;i++){
+   const x=10+i*4-(j%2)*2,y=7+j*3
+   ellipse(x,y,2,2,B[2]);ellipse(x,y-1,2,1,B[4]);dot(x-1,y-2,T[5])
+  }
+  line(12,5,16,2,G[2],2);line(13,5,18,4,G[4],2);break
+ case 'catkin':
+  line(7,6,18,3,B[2],2);line(9,5,9,11,B[3]);line(14,5,14,9,B[3])
+  ellipse(7,5,4,2,G[3]);line(4,5,8,5,G[5])
+  for(const x of [8,15])for(let y=8;y<20;y+=3){
+   ellipse(x,y-(x===8?0:2),2,2,B[2]);ellipse(x-1,y-(x===8?1:3),1,1,T[4])
+  }break
  case 'sail':
   box(10,2,2,16,'#ffaf51');box(12,2,6,2,'#ffe88f')
   poly([9,5,9,15,1,15],'#fff7cc')
@@ -38,7 +127,7 @@ export function icon(id){
   poly([1,16,22,16,18,20,5,20],'#b3452e');box(1,16,22,2,'#ffbf5f')
   box(3,21,13,1,'#89e6cf');box(18,21,3,1,'#9ceaff');break
  case 'rod':
-  line(2,21,10,9,'#d86b35',3);line(6,16,11,8,'#ffbd66',2)
+  line(2,19,10,9,'#d86b35',3);line(5,16,11,8,'#ffbd66',2)
   line(11,8,17,3,'#ffdd82',2);line(17,3,21,3,'#e9973b',2)
   line(20,4,19,15,cream);box(17,14,5,4,'#fff3be');box(17,16,5,3,'#f5463d');box(19,19,1,2,cream)
   ellipse(9,17,3,3,dark);ellipse(9,17,2,2,'#67ccbe');dot(8,16,cream);break
@@ -47,7 +136,7 @@ export function icon(id){
   poly([9,5,12,2,19,7,21,10,17,15,12,11,13,8],R[2],dark)
   line(15,12,19,7,R[4],2);line(16,14,20,9,R[6],2);line(11,4,16,7,R[5]);break
  case 'study':
-  line(14,15,20,21,B[0],4);line(14,15,20,21,T[4],2)
+  line(14,15,19,18,B[0],4);line(14,15,20,20,T[4],2)
   ellipse(10,10,8,8,dark);ellipse(10,10,7,7,T[4]);ellipse(10,10,6,6,'#367481');ellipse(9,9,5,5,'#72c8ba')
   box(7,5,4,1,cream);line(5,8,7,6,cream);box(5,9,1,2,cream)
   line(9,13,13,8,G[1],2);box(11,9,3,2,G[5]);break
@@ -70,6 +159,27 @@ export function icon(id){
   poly([14,4,17,2,21,6,19,9,16,8],T[4],B[0]);line(16,5,18,7,B[1])
   poly([3,14,7,10,14,16,9,20,2,21],R[2],dark)
   line(4,18,8,13,R[4],2);line(3,19,7,15,R[5]);line(8,20,13,16,R[6]);break
+ case 'make':
+  line(5,6,18,19,B[0],4);line(5,6,18,19,T[2],3);line(5,6,18,19,T[4])
+  poly([2,7,6,3,6,2,10,2,10,6,6,10,2,10],'#4cbabf',dark);line(3,8,8,3,'#c5ffd9',2)
+  line(2,18,15,5,dark,5);line(3,18,15,5,T[2],3);line(3,18,15,5,T[5])
+  poly([10,3,14,2,21,9,21,12,18,15,12,9,9,8],R[2],dark)
+  line(10,5,13,3,R[5],2);line(13,4,19,10,R[4],2);line(17,13,20,10,cream)
+  break
+ case 'gate':case 'fence':
+  for(let i of [3,16])for(let j of [7,14])box(i,j,5,3,B[3])
+  for(let i of [3,10,17]){
+   box(i,6,4,14,B[2]);box(i,5,3,13,B[4]);box(i,5,3,2,T[5]);box(i+1,4,1,2,T[5])
+  }
+  for(let j of [9,15]){box(2,j,20,3,B[1]);box(2,j,20,2,B[4]);for(let i of [4,11,18])dot(i,j+1,B[1])}
+  if(id==='gate'){line(6,16,17,7,B[1],3);line(6,16,17,7,T[4],2);box(17,11,5,3,R[0]);box(17,11,4,1,T[6])}
+  break
+ case 'path':
+  for(const [a,b] of [[12,3],[16,10],[5,11],[9,17]]){
+   poly([a-4,b+1,a,b-1,a+5,b,a+5,b+3,a,b+5,a-4,b+4],R[1],dark)
+   poly([a-4,b+1,a,b-1,a+5,b,a+5,b+2,a,b+3,a-4,b+3],R[4])
+   box(a-2,b,3,1,R[6])
+  }break
  case 'build':
   line(4,18,15,5,B[1],4);line(4,18,15,5,T[4],2)
   poly([8,5,12,2,16,3,21,9,17,14,11,8,7,8],R[2],dark)
@@ -85,6 +195,50 @@ export function icon(id){
   box(8,2,8,4,T[4]);box(10,3,4,4,B[1]);box(2,11,20,8,B[2]);box(4,6,16,15,B[1]);box(5,7,14,13,T[2]);box(6,13,12,6,T[3])
   box(4,5,16,8,B[1]);box(5,5,14,6,T[3]);box(6,5,12,2,T[4])
   for(let x of [7,14]){box(x,9,3,7,B[1]);box(x,11,3,3,'#ffd957');dot(x+1,12,B[2])}break
+ case 'twig':
+  line(3,18,12,12,B[1],3);line(12,12,17,3,B[1],3);line(3,18,12,12,B[4],2);line(12,12,17,3,B[4],2)
+  line(13,11,20,9,B[2],2);line(13,11,20,9,T[4]);line(10,13,7,7,B[2],2);line(10,13,7,7,T[4])
+  box(3,18,2,2,T[5]);box(17,3,2,1,T[6]);break
+ case 'daisy':case 'herb':
+  line(5,20,13,10,G[1],2);line(5,20,13,10,G[4]);ellipse(6,14,3,2,G[3]);line(4,13,7,15,G[5])
+  for(let i=0;i<6;i++){
+   const x=Math.round(13+Math.cos(i*1.047)*5),y=Math.round(9+Math.sin(i*1.047)*5)
+   ellipse(x,y,3,3,'#e1aa70');ellipse(x,y-1,3,2,'#fffce5')
+  }
+  ellipse(13,9,4,4,T[1]);ellipse(13,8,3,3,'#ffac24');box(11,7,3,1,T[6])
+  if(id==='daisy'){ellipse(16,18,4,3,B[1]);ellipse(15,17,3,2,T[3]);box(13,16,2,1,T[5])}
+  break
+ case 'reedRoot':case 'berrySeed':
+  for(const i of [-1,0,1]){
+   line(11,14,11+i*4,20,B[2],2);line(11,14,11+i*4,20,T[5])
+   line(11,14,12+i*6,6+Math.abs(i)*2,G[1],2);line(11,14,12+i*6,6+Math.abs(i)*2,G[4])
+  }
+  if(id==='reedRoot'){
+   for(const i of [-1,0,1]){
+    const x=11+i*6,y=2+Math.abs(i)*2
+    box(x,y,4,6,B[2]);box(x,y,2,5,T[3]);box(x,y,2,2,T[5])
+   }
+  }else{
+   for(const [x,y] of [[6,8],[13,5],[17,10]]){
+    ellipse(x,y,4,3,G[1]);ellipse(x,y-1,4,2,G[4]);box(x-2,y-2,3,1,G[6])
+   }
+   for(const [x,y] of [[7,10],[12,8]]){ellipse(x,y,3,3,'#ab2841');ellipse(x,y-1,2,2,'#f44838');dot(x-1,y-2,cream)}
+  }
+  ellipse(11,14,4,2,B[2]);ellipse(10,14,2,1,T[3]);break
+ case 'spore':
+  ellipse(10,15,4,5,B[2]);ellipse(9,15,3,4,T[6])
+  ellipse(10,10,8,5,'#923137');ellipse(10,8,7,5,'#e64c32');ellipse(9,7,5,3,'#ff813b');box(6,6,3,2,cream)
+  for(const [x,y] of [[18,14],[16,19],[21,17]]){ellipse(x,y,1,1,T[4]);dot(x,y,cream)}break
+ case 'logBed':
+  line(6,16,17,11,B[2],5);line(6,12,17,7,B[3],4);line(6,12,17,7,T[4])
+  ellipse(6,16,4,4,B[1]);ellipse(6,16,3,3,T[4]);ellipse(6,16,1,1,B[3])
+  for(const [x,y] of [[8,7],[14,5]]){box(x-1,y,3,5,T[6]);ellipse(x,y,4,2,'#c3302f');ellipse(x,y-1,3,2,'#f56126');box(x-2,y-2,2,1,cream)}
+  break
+ case 'stone':
+  poly([2,15,5,8,11,5,17,6,21,13,19,18,10,20,4,18],R[1],dark)
+  poly([2,15,5,8,11,5,17,6,14,12,9,15],R[4])
+  poly([3,15,7,13,13,13,11,19,5,17],R[3]);poly([14,12,17,7,20,13,16,17],R[2])
+  line(5,9,11,6,R[6]);box(11,6,5,1,R[5]);box(7,14,4,1,R[4]);break
  case 'wood':
   for(let [x,y] of [[13,16],[6,17],[9,11]]){
    line(x,y,x+5,y-5,B[1],4);line(x,y-2,x+5,y-7,B[4],3)
@@ -103,7 +257,7 @@ export function icon(id){
  case 'bridge':
   for(let i=0;i<4;i++){line(2+i*3,12-i*3,10+i*3,19-i*3,T[1],3);line(2+i*3,12-i*3,10+i*3,19-i*3,T[3],2)}
   box(2,8,3,6,B[1]);box(2,8,3,2,T[5]);box(18,6,3,7,B[2]);box(18,6,3,2,T[5]);break
- case 'torch':line(8,20,13,10,T[2],3);ellipse(14,8,5,5,'#f95e22');line(17,2,13,6,'#f95e22',2);ellipse(14,10,3,3,'#ffdf56');dot(15,9,cream);break
+ case 'torch':line(8,19,13,10,T[2],3);line(8,19,13,10,T[4]);ellipse(14,8,5,5,'#f95e22');line(17,2,13,6,'#f95e22',2);ellipse(14,10,3,3,'#ffdf56');dot(15,9,cream);break
  case 'finger':grid(3,2,['....www..........','...wwwws.........','...wwwws.........','...wwwws.........','...wwwws.........','...wwwwsww.......','...wwwwswwsw.....','...wwwwswwswwsw..','...wwwwswwswwsws.','ww.wwwwwwwwwwsws.','wwwwwwwwwwwwwwws.','swwwwwwwwwwwwwws.','.swwwwwwwwwwwwss.','..swwwwwwwwwwsss.','...swwwwwwwwsss..','....ssssssssss...','....wwwwwwwwww...','....wwwwwwwwww...'],{w:'#fff8d8',s:'#dfaf71'});break
  default:
   if(crops[id]){vegetable(paint(c),12,18,id,3);break}
@@ -133,6 +287,11 @@ export function icon(id){
   const a=20/Math.max(w,h)
   c.drawImage(o.img,o.cx-w/2,o.cy-h+(type==='bed'?12:type==='tent'?12:type==='fire'||type==='pot'?7:3),w,h,Math.round(12-w*a*.5),Math.round(12-h*a*.5),Math.round(w*a),Math.round(h*a))
  }
- border(c,dark);return cache[id]=c.canvas.toDataURL()
+ border(c,dark);cache.set(id,c.canvas);return c.canvas
+}
+export function icon(id){
+ const canvas=inventoryCanvas(id)
+ if(!urls.has(canvas))urls.set(canvas,canvas.toDataURL())
+ return urls.get(canvas)
 }
 export const pic=(id,alt='')=>'<img class="icon" alt="'+alt+'" src="'+icon(id)+'" draggable="false">'

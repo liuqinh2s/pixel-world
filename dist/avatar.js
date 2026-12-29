@@ -16,6 +16,58 @@ const crop=[
  '.......kk/....kkkhhkkk/..kkhuiiuuuhkk/.khuuiuuuuhhuhk/.khhuihuuhuhhhdkk/khdhhhdhdhhddhhk/khdhhdhdhddccddk/khdhhdhdhdcnncck/klhdhdhdhpcnnnck/.kldhdpddcnnnnnk/.klhdppdknnnnnnkk/..khhdlk/..klldlk/...kkklk',
  '.......kk/....kkkhhkkk/..kkhuiiuuuhkk/.khuuiuuuuhhuhk/.khhuihuuhuhhhdkk/khdhhhdhuhhdhhhk/khdhhuhhhuhhhddk/khdhhhhdhhhhdhdk/.kldhdhldhddhdlk/.klhhdlhddhdlhdk/..kldhddhldhddk/...kldlldddllk/....kkkkkkkkk'
 ]
+// Small hand-held food needs its own silhouettes. A scaled bag icon
+// would cover both hands or lose its outline between the fingers.
+const produce={
+ fruit:['.kk.kk./.kGkgk./..kgk../.kkakk./kwOarok/kaaorsk/.kkrsk./..kkk..','ee2639'],
+ veg:['...kk.k/..kgkGk/..kGgk./.kkak../.kwaak./.kOak../.kak.../..k....','fa6c1b'],
+ tomato:['...kk../.kkgkk./.kGkgk./kaagask/kwOaaak/kaaassk/.ksssk./..kkk..','f93d2b'],
+ pumpkin:['...kk../..kGk../.kkgkk./kOaOaak/kwOaOsk/kOaOask/.ksssk./..kkk..','ff9e16'],
+ corn:['..kkk../.kOak../.kawaak/kkOaakk/kGaaagk/.kGagk./..kgk../...k...','ffdd45'],
+ turnip:['.kk.kk./.kGkgk./..kgk../.kkakk./kwaaaak/.kaask./..kak../...k...','fff6d9'],
+ herb:['..kkk../kkwwwkk/kwwOwwk/.kwwwk./..kgkk./.kGgGk./..kgk../...k...','fffbe4'],
+ mush:['..kkk../.kwaak./kaawwak/kasassk/.kwcck./..kwk../..kkk..','e54535']
+}
+const fishes={carp:'fb8834',perch:'46bab1',moonfish:'ac95f6'}
+const dishes={meal:'ed5b22',preserve:'bd2845',tea:'ff9144',broth:'f7c677',salad:'89ba32',bisque:'ff9e18',
+ chowder:'ffc144',borscht:'e94e2a',snowSoup:'ffedbe',compote:'e65879',fishPot:'ffc26b',fishRoast:'ea4734',moonStew:'ac8adf',mash:'c26635'}
+const bites={k:ink,s:'ac4932',r:'9a1b3a',O:'ffbf46',w:milk,g:'337632',G:'acda39',o:'ff7b36',c:'ebc181',b:'4796a3',B:'29506c'}
+function snack(stamp,id,f){
+ const [,y]=f.hand,n=f.meal
+ if(n===0||n>10)return
+ if(dishes[id]){
+  const glass=['tea','preserve','compote'].includes(id)
+  const rows=glass?n>=9?'.kkkkk./.kwwbk./.kwbbk./.kbbbk./.kkkkk.':'.kkkkk./.kwaak./.kwaak./.kwaak./.kbbbk./.kkkkk.':
+   n>=9?'.kkkkkkk./kwwbbbwwk/kwwwbbBBk/.kbbBBBk./..kkkkk..':'.kkkkkkk./kwaaagawk/kwwwbbBBk/.kbbBBBk./..kkkkk..'
+  stamp(glass?-3:-4,y-(glass&&n<9?4:3),rows,{...bites,a:dishes[id]})
+ }else if(n<9){
+  const fish=fishes[id],food=produce[id]||produce.fruit
+  const rows=n>=6?'..k.k../.kakwk./.kwaak./..kak../...k...':fish?'..kkkk..kk/.kaaaakkkk/kwkwaaaakk/kwwbbbkkaak/.kkkkk...kk':food[0]
+  stamp(fish&&n<6?-5:-3,y+(n>=6||fish?-3:id==='mush'?-4:-5),rows,{...bites,a:fish||food[1]})
+ }
+}
+const enamel={k:'302337',d:'305275',b:'398eaa',c:'70ccdf',w:'cefaff',y:'ffda6a',o:'c98031'}
+const upright='..kkk.......kk/.kyyyk.....kwk/kok.kok...kck./kkwwwkk..kbk../kcccccdbkbk.../kwcbbbdcbk..../kwcbbbdbk...../kbcbbbdbk...../kbbdddbk....../.kkkkkk.......'
+const tipped='...kkkk......./..kwcykk....../.kwwbbkok...../kcwcbbbyk...../kwcbbbdbk...../kccbbdbkk...../.kbbddkck..kk./..kddk.kckkykk/...kk...kwbok./.........kkk..'
+function watering(stamp,put,pose,f){
+ const [x,y]=f.hand,t=pose.pour,tilt=!pose.filling&&t>=.31&&t<.76
+ // The spout points inward in the front view, out toward the bed in profile.
+ const side=f.side||f.back?1:-1
+ const start=x-side*(tilt?4:3)
+ stamp(start*side,y-1,tilt?tipped:upright,enamel,side<0)
+ if(!tilt)return
+ const [dx,dy]=pose.aim||[28,0]
+ const ax=start+side*12,ay=y+7
+ // Project the individual droplets to the actual tile in either camera.
+ for(let j=0;j<28;j++){
+  const u=(t-.31-j*.01)/.19
+  if(u<0||u>1)continue
+  const lane=Math.floor(j/2)%3-1
+  const px=Math.round(ax+(Math.abs(dx)+lane*3-ax)*u)
+  const py=Math.round(ay+(dy+lane*2-ay)*u-22*u*(1-u))
+  put(px,py,'75cee9');put(px,py-1,'e8ffff')
+ }
+}
 const cache=new Map()
 function each(pattern,visit){
  let points=cache.get(pattern)
@@ -31,7 +83,7 @@ const ramp=(ids,colors)=>Object.fromEntries([...ids].map((c,i)=>[c,colors[i]]))
 // receives the matching grip in actor space, never a second arm.
 export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  const f=frameFor(pose,time)
- const {face,side,back,tx,ty,hx,hy,near,far,hips,phase,level,shoulder}=f
+ const {face,side,back,tx,ty,hx,hy,near,far,hips,phase,meal,level,shoulder}=f
  const {flip=false,smile=false}=pose,dir=flip?-1:1
  const skin=skins[v.skin],hair=hairs[v.hairColor],hat=dyes[v.hatColor],cloth=dyes[v.topColor],leg=dyes[v.legColor]
  const boot=dyes[v.shoeColor],neck=dyes[v.scarfColor],pack=dyes[v.bagColor]
@@ -60,7 +112,10 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  const shade={...sleeve,w:sleeve.f,f:sleeve.t,t:sleeve.d,'@':skin[1]}
  const hand=(which,base,pal,reverse=false)=>stamp((reverse?-base:base)+which.x,level+which.y,which.rows,pal,reverse)
  const bag={...art,...ramp('ldoa',pack),m:pack[0],j:pack[3],L:'477644',A:'91b74a',V:'ef634d',Y:'ffc54e'}
- const prop=()=>{if(f.prop&&propPainter)propPainter(f,dir)}
+ const prop=()=>{
+  if(f.prop==='can')watering(stamp,put,pose,f)
+  else if(f.prop&&propPainter)propPainter(f,dir)
+ }
  if(back||f.prop==='umbrella')prop()
  if(!side){
   for(const reverse of [true,false]){
@@ -73,7 +128,7 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  if(v.bag&&side)stamp(tx-7,-13+ty,packs[v.bag][1],bag)
  const shirt=back&&backs[v.shirt]||shirts[v.shirt][+side]
  stamp(tx-(side?4:v.shirt===1?6:5),-14+ty,shirt,fabric)
- if(!side&&!back)hand(far,tx-5,sleeve,true)
+ if(!side&&!back&&meal<0)hand(far,tx-5,sleeve,true)
  if(v.bag&&back)stamp(tx-4,-13+ty,packs[v.bag][0],bag)
  // The collar overlaps the chin and body even in the deepest gathering pose.
  const collar=v.scarf?body:{...body,r:cloth[2],R:cloth[0],O:cloth[3]}
@@ -83,7 +138,7 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  if(v.scarf===2&&!back)stamp(tx+(side?1:-3),-15+ty,'kr...rk/krOrrOk/kRrOrRk/.kR.Rk.',body)
  if(v.scarf===3&&side)stamp(tx-7,-15+ty,'...krrk/..lRrk/.lrrk/lRkk',body)
  if(v.scarf===3&&!side)stamp(tx-5,-14+ty,'kRrk/krrk/kRrk/.kk',body)
- if(!back&&phase<0&&!f.prop)hand(near,shoulder,sleeve)
+ if(!back&&phase<0&&meal<0&&!f.prop)hand(near,shoulder,sleeve)
 
  if(!hidden&&pony&&face===0){
   grid(1,-33,'...kkk/..khhukk/.khuiuhhk/khuuiuhhdk/kdhhhuuhdk/klhdhhdhdk/.kldlldhhk/...kk.kldk/.......kk')
@@ -121,9 +176,9 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
   if(hairMode===6)grid(-10,-32,'......kkk..kkk/....kkuhukkhuukk/...khiuhhuuhhiuhk/..kluiuhuhhuhuuhhkk/.khuuhdhuhdhhhuhuhuk/.kdhhhdhuhhhdhhdhuhk/khuuhdldhhhldhhldhdk/khdhhl.khddk.kl.kldk/kldhlk..kllk.....klk/.kldk.............k')
  }
  if(!back){
-  const blink=(time+.77)%3.12<.095
+  const blink=meal>=0?meal===5||meal===9:(time+.77)%3.12<.095
   for(const [x,y] of anchors){
-   const outward=x<2?-1:1,actual=smile?3:v.eyes
+   const outward=x<2?-1:1,actual=smile||meal>=10||meal===6?3:v.eyes
    if(blink||actual===2)bar(x+(outward<0?-1:0),y+1,2,irises[v.iris])
    else if(actual===3){bar(x-1,y,2,irises[v.iris]);dot(x-2,y+1,eye);dot(x+1,y+1,eye)}
    else{
@@ -137,6 +192,16 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
   if(v.cheek===3)dot(x-1,y+2,eye)
   if(v.cheek===4)bar(mid-1,y+2,3,milk)
   if(v.cheek===5)grid(mid-3,y+3,side?'d.d..d/.ddddk':'d.....d/.ddddd',head)
+  if(meal>=3){
+   const lip=y+3
+   if(meal===3||meal===4||meal===7||meal===8){
+    grid(-1,lip,'kkk/.Z.',{k:'6e2731',Z:'fa7065'})
+   }else if(meal<12){
+    const side=meal===6||meal===10?-1:1
+    bar(side*4-1,lip,3,skin[3]);dot(side*4,lip+1,skin[1])
+    bar(-side,lip,2,'723137')
+   }else grid(-1,lip,'k.k/.k.',{k:'723137'})
+  }
   if(v.glasses){
    const square=v.glasses===2,single=v.glasses===3
    const lens={d:square?'3a3146':single?'86422e':'6f3940',b:square?'68516a':single?'d98234':'b05c42',a:single?'ffd368':'d2834c',w:'fffdf1'}
@@ -160,6 +225,14 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  if(v.hat===6)grid(-10,-34,'........kk/.....kkkykkkk/...kkjjjjyyggkk/..kjjjyyyyyyyygkk/.kjyyyyyyyyyyyyggk/kjyyyyyyyyyyyyyyggk/kgyyyyyygggggyygggk/.kggggggggggggggGk/..kkGGGGGGGGGGGkk/....kkkkkkkkkkk',hatPal)
  if(v.hat===7)grid(-5,-35,'kkkk..kkk/kjjykkyyyk/.kgykygkk/..kkgkk/....k/....k',hatPal)
  if(back&&pony)grid(-3,-24,'..kkk/.krrrk/kdhuuhk/khuuuhk/khhhddk/kdddhlk/.kdddkk/..kkk',head)
+ if(meal>=0){
+  hand(far,tx-5,sleeve,true)
+  hand(near,shoulder,sleeve)
+  snack(stamp,pose.food,f)
+  if(meal>0&&meal<=10)for(const sign of [-1,1]){
+   put(3*sign,f.hand[1],skin[2]);put(3*sign,f.hand[1]+1,skin[1])
+  }
+ }
  if(!back&&f.prop){
   if(f.prop!=='umbrella')prop()
   hand(near,shoulder,sleeve)

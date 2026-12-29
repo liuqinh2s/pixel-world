@@ -13,7 +13,8 @@ import {coverAt,parasol,ceiling} from '../dist/umbrella.js'
 
 test('the reel consumes a held press and quick follow-up tap after a catch or escape',()=>{
  for(const land of [true,false]){
-  const events=[],s=session(newGame(731),type=>events.push(type)),reel=reelGuard()
+  const d=newGame(731);d.inv.rod=1
+  const events=[],s=session(d,type=>events.push(type)),reel=reelGuard()
   s.cast()
   for(let i=0;i<500&&s.fishing?.phase!=='bite';i++)s.tick(.02)
   assert.equal(s.fishing.phase,'bite')
@@ -87,7 +88,8 @@ test('the atlas respects fog and round-trips taps in both projections',()=>{
  put(d.w,-2,0,'fire');put(d.w,25,31,'tent')
  for(const iso of [false,true]){
   const m=atlasModel(d,iso)
-  assert.ok(m.points.some(o=>o.t==='sail'))
+  assert.ok(!m.points.some(o=>o.t==='sail'))
+  assert.ok(markTypes.includes('bench'))
   assert.ok(m.points.some(o=>o.t==='fire'))
   assert.ok(!m.points.some(o=>o.t==='tent'))
   for(const t of ['grass','berry','oak','pine','maple','birch','stone','rock','pot','lamp','ripe','tent'])assert.ok(markTypes.includes(t))

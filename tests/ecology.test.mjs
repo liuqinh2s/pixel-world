@@ -1,12 +1,27 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {session,DAY,newGame,newMarsh,loadData,saveData} from '../dist/game.js'
+import {session,DAY,newGame,loadData,saveData} from '../dist/game.js'
 import {cell,key,at,pass,put} from '../dist/world.js'
 import {gestures,pencil} from '../dist/controls.js'
 import {climate} from '../dist/seasons.js'
+import {nature} from '../dist/ecology.js'
+// A mature, player-built camp for seasonal regression checks only.
+function newMarsh(){
+ const d=newGame(731),{w,inv}=d
+ d.time=148;d.guide=9;d.started=true
+ Object.assign(inv,{rod:1,shovel:1,wood:9,fiber:6,stone:7,herb:2,fruit:5,reedRoot:3,spore:2,daisy:4,catkin:2,cone:2,sod4:3,sod2:2})
+ put(w,0,-1,'lamp');put(w,3,1,'tent');d.home=key(3,1)
+ put(w,-1,3,'reed');put(w,-2,1,'reed')
+ delete w.nodes[key(-1,1)];put(w,-1,0,'berry');put(w,2,-1,'bed',{crop:'corn',growth:.14,moist:12})
+ put(w,1,-2,'flower',{born:0});put(w,-3,-1,'stump',{rot:52,spore:true})
+ for(const [x,y] of [[-1,3],[-2,1]]){const k=key(x,y);w.tiles[k]=w.edits[k]=4}
+ nature(d,[at(w,0,-1)],()=>{}).update(climate(d),1)
+ return d
+}
+
 function island(time=0,season=0){
  const d=newGame(731,season),{w,p,inv}=d
- d.started=true;w.nodes={};d.time=time
+ d.started=true;w.nodes={};d.time=time;inv.shovel=1;inv.rod=1
  const set=(x,y,g)=>w.tiles[key(x,y)]=w.edits[key(x,y)]=g
  for(let x=-9;x<=9;x++)for(let y=-9;y<=9;y++)set(x,y,1)
  return {d,w,p,inv,set}
@@ -39,9 +54,9 @@ test('inlet advances, spans bridge, dries after cutoff and reconnects',()=>{
  s.trace(pencil([{x:-3,y:1}],{x:2,y:1}));run(3.9)
  assert.equal(inv.sod1,5);assert.equal(cell(w,-1,1),0);assert.equal(cell(w,2,1),7)
  run(3);assert.equal(cell(w,2,1),0);assert.ok(pass(w,1,1))
- act(0,1,'bridge');run(1.2);assert.equal(cell(w,0,1),8);assert.ok(w.eco.cuts[key(2,1)].linked)
- act(0,1,'fill');assert.equal(inv.wood,2);assert.equal(cell(w,0,1),0)
- act(-1,1,'sod1');run(43)
+ assert.ok(s.craft('bridge'));act(0,1,'bridge');run(1.2);assert.equal(cell(w,0,1),8);assert.ok(w.eco.cuts[key(2,1)].linked)
+ act(0,1,'shovel');assert.equal(inv.bridge,1);assert.equal(cell(w,0,1),0)
+ assert.ok(s.check(-1,1,'sod1'));act(-1,1,'cube');act(-1,1,'sod1');run(43)
  assert.equal(cell(w,2,1),7);assert.ok(!w.eco.cuts[key(1,1)].linked)
  act(-1,1,'channel');run(6);assert.equal(cell(w,2,1),0)
  assert.deepEqual(loadData(saveData(d)),d)
@@ -73,7 +88,8 @@ test('one lamp shields the player while its dark bank attracts fireflies and moo
 })
 test('shaded damp inoculated wood can fruit repeatedly, dry exposed wood cannot',()=>{
  const {d,w,set,inv}=island();inv.wood=2;inv.spore=2;set(2,0,0);put(w,1,1,'pine')
- const {act,run}=play(d)
+ const {s,act,run}=play(d)
+ assert.ok(s.craft('logBed'));assert.ok(s.craft('logBed'))
  act(1,0,'logBed');act(1,0,'spore');act(-1,0,'logBed');act(-1,0,'spore')
  run(25);assert.equal(at(w,1,0).t,'fungus');assert.equal(at(w,-1,0).t,'stump')
  act(1,0);assert.equal(inv.mush,2);run(29);assert.equal(at(w,1,0).t,'fungus')
@@ -118,7 +134,7 @@ test('the same grass plot responds when irrigation reaches it through a bridge',
  const bed=put(w,1,0,'bed',{crop:'corn',growth:.1,moist:0})
  const {s,run,act}=play(d),dry=s.eco.cropsAt(bed,s.sky)
  s.trace(pencil([{x:-2,y:2}],{x:1,y:2}));run(6)
- act(0,2,'bridge');act(1,1,'channel');run(3)
+ assert.ok(s.craft('bridge'));act(0,2,'bridge');act(1,1,'channel');run(3)
  assert.equal(s.eco.survey(1,0,s.sky).moist,98)
  assert.ok(s.eco.cropsAt(bed,s.sky)>dry)
  assert.equal(cell(w,0,2),8)

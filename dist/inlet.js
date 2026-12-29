@@ -1,56 +1,29 @@
-import {panorama} from './lake-art.js'
-import {pic} from './icons.js'
-
-// A separate view of the pier. Looking at the lake never advances a save or its weather.
-export function waterfront({enter,fullscreen,reduced,look}){
- const panel=document.getElementById('inlet'),lake=document.getElementById('panorama')
- const ctx=lake.getContext('2d',{alpha:false}),weather=document.getElementById('vista')
- const play=document.getElementById('enter'),full=document.getElementById('expandLake')
- const skies=[['day','晴天'],['rain','雨天'],['night','星夜']]
- let start,previous,step=-1,water=0,dark=0,lastSky=-1,first=true
- const smooth=(x,s,e)=>{x=Math.min(1,Math.max(0,(x-s)/(e-s)));return x*x*(3-2*x)}
- function show(label){
-  start=performance.now();previous=0;lastSky=-1;first=true;step=-1;water=dark=0
-  play.textContent=label;panel.hidden=false;panel.parentElement.classList.add('on-lake')
-  frame(start)
- }
- function updateSize(active){
-  full.innerHTML=pic(active?'shrink':'expand')
-  full.setAttribute('aria-label',active?'退出全屏':'横屏全屏')
- }
- function hide(){
-  panel.hidden=true;panel.parentElement.classList.remove('on-lake')
-  play.blur();weather.blur();full.blur()
- }
- function frame(now){
-  if(panel.hidden||!first&&now-previous<1000/24)return
-  const t=(now-start)*.001,phase=t%32
-  const dt=Math.min(.1,(now-previous)*.001)
-  previous=now
-  if(step<0&&!reduced()){
-   water=smooth(phase,5,7.8)*(1-smooth(phase,12,14.6))
-   dark=smooth(phase,12,14.6)*(1-smooth(phase,22,25))
-  }else{
-   const turn=1-Math.exp(-dt*6.2)
-   water+=((step===1?1:0)-water)*turn
-   dark+=((step===2?1:0)-dark)*turn
+// Draw the gunwales in two passes so the seated traveller stays inside the boat.
+export function skiff(g,x,y,p,front){
+ const {line,box,ellipse,poly}=g,r=p.flip?-1:1
+ const point=(u,v)=>[x+r*u,y+v]
+ const edge=(a,b,d,e,c,w=1)=>line(...point(a,b),...point(d,e),c,w)
+ const shape=(pairs,c,outline)=>poly(pairs.flatMap(([a,b])=>point(a,b)),c,outline)
+ const dark='#392536',walnut='#703729',amber='#d78237',sun='#ffdc88'
+ if(!front){
+  ellipse(x,y+6,19,5,'#12495999')
+  if(p.walking)for(let q=0;q<3;q++){
+   const v=(p.step*4+q*6)%18
+   for(let j of [-1,1])edge(-14-v,j*(3+v*.28)+4,-11-v,j*(2+v*.28)+4,'#c1f6db')
   }
-  const id=dark>.47?2:water>.46?1:0
-  if(id!==lastSky){
-   lastSky=id
-   const [icon,title]=skies[id]
-   weather.innerHTML=pic(icon)+'<span>'+title+'</span>'
-   weather.setAttribute('aria-label','船屋 · '+title+'，切换景色')
-  }
-  if(!reduced()||first||Math.abs(water-(step===1?1:0))>.001||Math.abs(dark-(step===2?1:0))>.001){
-   panorama(ctx,reduced()?1.1:t,water,dark,look())
-   panel.style.setProperty('--sky','rgb('+[130-69*water-120*dark,198-114*water-181*dark,241-129*water-175*dark].map(Math.round).join(',')+')')
-   panel.style.setProperty('--soil','rgb('+[154-26*water-133*dark,91-11*water-66*dark,46-3*water+4*dark].map(Math.round).join(',')+')')
-  }
-  first=false
+  shape([[-20,-5],[-9,-9],[9,-9],[23,-6],[14,4],[-15,3]],amber,dark)
+  shape([[-16,-4],[-8,-7],[9,-7],[18,-5],[8,1],[-8,1]],'#854631',walnut)
+  edge(-10,-4,-9,1,sun,2);edge(10,-4,9,1,sun,2)
+  return
  }
- function cycle(){step=(lastSky+1)%3;first=true}
- weather.onclick=cycle;lake.onclick=cycle
- play.onclick=enter;full.onclick=fullscreen
- return {show,hide,frame,updateSize}
+ shape([[-21,-6],[-12,-2],[9,-2],[18,-4],[23,-7],[18,3],[10,7],[-11,7],[-17,4]],'#ac5329',dark)
+ edge(-19,-4,-11,-1,sun,2);edge(-11,-1,10,-1,sun,2);edge(10,-1,21,-5,sun,2)
+ edge(-15,2,-8,4,walnut);edge(-8,4,10,4,walnut);edge(10,4,16,1,walnut)
+ edge(-11,2,10,2,'#ef9242')
+ for(const u of [-13,-7,8,15])box(...point(u,1),2,2,walnut)
+ const swing=p.walking?Math.round(Math.sin(p.step*2.5)*5):0
+ edge(-2,-6,-13+swing,9,dark,3);edge(-2,-6,-13+swing,9,amber)
+ edge(-11+swing,6,-15+swing,10,dark,4);edge(-10+swing,7,-14+swing,10,sun,2)
+ edge(-9,8,9,8,'#7dc9be')
+ if(p.walking)edge(-18+swing,13,-11+swing,13,'#ecffe1')
 }

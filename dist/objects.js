@@ -52,6 +52,37 @@ function pot(d,v){
   ellipse(0,-17,10,3,'#778b98');box(-7,-18,6,1,'#d3ddd6');box(-3,-21,7,4,R[0]);box(-2,-21,5,2,T[3])
  }
 }
+// Joiner's bench. A board clamped to the apron and the hanging square
+// mirror the blue tool roll in the inventory icon.
+function bench({box,line,poly,dot}){
+ const steel='#b1d0ce',shade='#365067',blue='#367687'
+ for(const [x,y] of [[-10,-4],[11,-4],[-13,3],[7,3]]){
+  box(x,y-15,5,16,B[0]);box(x+1,y-13,3,13,B[2]);box(x+1,y-13,1,12,B[4])
+  box(x+1,y-4,3,1,B[1])
+ }
+ box(-9,-5,17,3,B[1]);box(-9,-5,16,1,B[4]);box(-9,-4,11,1,B[2])
+ poly([-15,-14,-10,-22,15,-22,15,-16,10,-9,-15,-9],B[1],B[0])
+ box(-15,-14,26,5,B[2]);box(-15,-13,26,2,B[3])
+ for(let i=0;i<3;i++){
+  const x=-15+i*2,y=-15-i*3
+  poly([x,y,x+2,y-3,x+26,y-3,x+24,y],T[3],B[1])
+  box(x+1,y-1,24,1,B[5]);box(x+3,y-2,6,1,T[4])
+ }
+ box(-15,-15,25,1,'#ffe295');box(-11,-12,6,1,B[2])
+ for(const i of [-13,8]){box(i,-13,2,2,B[1]);dot(i,-13,R[5])}
+ // A mallet rests upright against a small wooden tool caddy.
+ box(-11,-24,10,6,B[1]);box(-10,-23,8,4,B[4])
+ line(-8,-21,-10,-29,B[0],3);line(-7,-22,-9,-29,T[3])
+ box(-13,-31,9,5,B[0]);box(-12,-30,7,3,shade);box(-12,-30,5,1,steel)
+ box(-12,-30,2,3,R[4]);box(-12,-30,2,1,R[6])
+ line(-5,-22,-2,-28,R[1],2);line(-5,-22,-2,-28,steel);box(-2,-29,2,3,B[4])
+ box(-12,-23,11,5,B[1]);box(-11,-22,9,3,B[3]);box(-11,-22,9,1,B[5]);dot(-10,-20,B[0])
+ // A folded drawing with a narrow ivory edge and a metal square.
+ poly([0,-14,3,-19,10,-19,7,-14],blue,shade);box(1,-18,7,2,'#66adab')
+ box(-1,-15,9,8,shade);box(0,-15,7,7,blue);box(0,-15,7,1,'#a0e6c9')
+ box(1,-13,1,5,steel);box(1,-13,4,1,steel);dot(4,-10,'#8ecabd')
+ box(-12,-12,5,5,B[0]);box(-12,-12,4,4,R[2]);dot(-11,-11,R[5]);box(-14,-10,8,1,R[4])
+}
 function bed(d,r){
  const {box,line,poly}=d
  if(iso){
@@ -92,6 +123,7 @@ function draw(d,r,t,v,season){
  const {box,dot,line,ellipse,poly}=d
  switch(t){
  case 'pot':pot(d,v);break
+ case 'bench':bench(d);break
  case 'shoot':
   ellipse(0,0,5,2,'#864639');box(-2,-1,4,1,'#af7e46')
   for(let i of [-1,0,1]){

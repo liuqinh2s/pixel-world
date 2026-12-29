@@ -6,8 +6,10 @@ import {sprite} from './objects.js'
 import {project,unproject,hash,key,at,pass,clamp,treeTypes,R,iso,TILE} from './world.js'
 import {DUSK,NIGHT,DAY} from './game.js'
 import {feedback,drawDrop,bounce,drawTreeFall,fallPose,farm,kettle,atmosphere} from './effects.js'
-import {vessel} from './lake.js'
-import {hull,boat,boatWater,lure,fishIcon} from './harbor.js'
+import {afloat} from './lake.js'
+import {skiff} from './inlet.js'
+import {placeable} from './gear.js'
+import {lure,fishIcon} from './harbor.js'
 import {birds,groundLife,daylight} from './meadow.js'
 import {treeSeeds} from './seasons.js'
 // Give notable trees stable forms in both the standing and falling passes.
@@ -80,23 +82,29 @@ export function createView(canvas,sim){
    if(base&&(!o||treeTypes.includes(o.t)&&o!==base||tool==='spore'&&base.t==='stump'))return base
    if(o)return o
   }
-  if(tool==='hand'){
+  if(tool!=='tile'&&tool!=='channel'&&tool!=='aimLight'){
    const drop=items.find(a=>a.d&&Math.hypot(a.x-u,a.y-a.height-4-v)<9)
    if(drop)return {x:drop.d.x,y:drop.d.y,t:drop.d.id,drop:drop.d}
+   if(placeable.includes(tool)||tool.startsWith('sod')||treeSeeds[tool]||['shovel','boat','rod','cube','can','daisy','logBed','reedRoot','berrySeed'].includes(tool)){
+    const [x,y]=unproject(u-offset[0],v-offset[1]).map(Math.round)
+    const node=at(w,x,y)
+    if(!node&&['shovel','can'].includes(tool)){
+     const front=pickSprite(items,u,v)
+     if(front&&['bed','stump','bush','sapling','shoot','fungus'].includes(front.t))return front
+    }
+    return node||{x,y}
+   }
    const picked=pickSprite(items,u,v)
    const bunny=items.find(it=>it.rabbit&&Math.abs(it.x-u)<11&&v<=it.y+3&&v>it.y-18)
    if(picked&&(bunny?.rabbit.friend||smallTargets.has(picked.t)||!bunny))return picked
    if(bunny&&!items.some(it=>it.big&&it.y>bunny.y&&!it.fade&&it.art?.opaque(u-it.x,v-it.y)))
     return {x:bunny.rabbit.x,y:bunny.rabbit.y,rabbit:bunny.rabbit,t:'rabbit'}
    if(picked)return picked
-   const treat=!sim.data.log.pet&&sim.data.inv.fruit&&items.find(it=>it.rabbit&&!it.rabbit.running&&Math.abs(it.x-u)<7&&Math.abs(it.y-v-35)<8&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4)
+   const treat=mode==='fruit'&&!sim.data.log.pet&&sim.data.inv.fruit&&items.find(it=>it.rabbit&&!it.rabbit.running&&Math.abs(it.x-u)<7&&Math.abs(it.y-v-35)<8&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4)
    if(treat)return {...treat.rabbit,rabbit:treat.rabbit,t:'rabbit'}
-   const [u0,v0]=screen(vessel.x,vessel.y)
-   const art=hull(sim.data.log.tier,sim.sky.season)
-   if(art.opaque(u-u0,v-v0))return {...vessel,t:'sail'}
   }
   let [x,y]=unproject(u-offset[0],v-offset[1]);x=Math.round(x);y=Math.round(y)
-  return (tool==='hand'&&at(w,x,y))||{x,y}
+  return (tool!=='tile'&&tool!=='channel'&&at(w,x,y))||{x,y}
  }
  function drawWorld(dt){
   const sky=sim.sky,season=sky.season
@@ -115,32 +123,27 @@ export function createView(canvas,sim){
    if(x<-52||y<-17||x>W+52||y>H+108)continue
    shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k})
   }
-  const [bx,by]=screen(vessel.x,vessel.y),tier=sim.data.log.tier
-  if(bx>-65&&by>-60&&bx<W+65&&by<H+100){
-   const art=hull(tier,season)
-   if(!w.eco.ice)boatWater(g,bx,by,art,t)
-   objects.push({x:bx,y:by,boat:true})
-   if(tier>=2&&!sim.data.log.off)lights.push([bx,by,169,sim.data.log.beam])
-  }
-  if(mode==='channel')for(const a of preview.length?preview:sim.furrow){
+  if(mode==='shovel')for(const a of preview.length?preview:sim.furrow){
    const [x,y]=screen(a.x,a.y)
-   const ok=!w.tiles[key(a.x,a.y)]||w.eco.cuts[key(a.x,a.y)]||!sim.check(a.x,a.y,mode)
+   const ok=!w.tiles[key(a.x,a.y)]||w.eco.cuts[key(a.x,a.y)]||!sim.check(a.x,a.y,'channel')
    diamond(c,x,y,ok?'#51f9ffff':'#f04655aa',true)
   }
-  if(!['hand','study','aimLight'].includes(mode)){
+  const laying=placeable.includes(mode)||mode.startsWith('sod')||treeSeeds[mode]||['shovel','cube','can','boat','daisy','reedRoot','logBed','berrySeed','spore'].includes(mode)
+  if(laying&&!p.aboard){
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
     let i=Math.round(p.x)+a,j=Math.round(p.y)+b,[x,y]=screen(i,j)
     if(!sim.check(i,j,mode))diamond(c,x,y,'#fffad370')
    }
   }
   let aim=sim.target||focus
-  if(aim?.visit||aim?.bob||aim?.t==='sail'||aim?.rabbit||aim?.drop)aim=null
-  if(aim&&!['study','aimLight'].includes(mode)){
-   const [x,y]=screen(aim.x,aim.y),no=sim.check(aim.x,aim.y,mode)
+  if(aim?.bob||aim?.rabbit||aim?.drop)aim=null
+  if(aim&&(laying||sim.target||mode==='hand')){
+   const [x,y]=screen(aim.x,aim.y)
+   const no=sim.target?false:p.aboard?!(afloat(w,aim.x,aim.y)||pass(w,aim.x,aim.y)):sim.check(aim.x,aim.y,mode)
    if(mode!=='hand'||!aim.t||sim.target){
     diamond(c,x,y,no?'#ff453650':'#fff7b83a',true);diamond(c,x,y,no?'#ff7451':'#fff8bf')
    }
-   if(!no&&['fire','tent','lamp','bed','pot'].includes(mode)||treeSeeds[mode]&&!no){
+   if(!no&&!p.aboard&&(placeable.includes(mode)&&mode!=='bridge'||treeSeeds[mode])){
     let art=sprite(treeSeeds[mode]?'sapling':mode);c.globalAlpha=.6;c.drawImage(art.img,x-art.cx,y-art.cy);c.globalAlpha=1
    }
   }
@@ -219,21 +222,19 @@ export function createView(canvas,sim){
   objects.sort((a,b)=>a.y-b.y||a.x-b.x);items=objects
   for(let it of objects){
    let {x,y,obj:o,v,big,k}=it
-   if(it.boat){
-    if(y>py&&hull(tier,season).opaque(px-x,py-y-17))c.globalAlpha=.38
-    boat(g,x,y,tier,season,reduce?0:sim.flourish,sim.data.log.off);c.globalAlpha=1;continue
-   }
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
    if(it.player){
-    grip=hero(g,x,y,p,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since,{
+    if(p.aboard)skiff(g,x,y,p,false)
+    grip=hero(g,x,y,p.aboard?{...p,walking:false}:p,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since,{
      storm:sky.weather==='storm',reduce,onCover:d=>{cover={x:x+d.x,y:y+d.y,feet:y}}
     })
+    if(p.aboard)skiff(g,x,y,p,true)
     continue
    }
    if(it.rabbit){
     rabbit(g,x,y,it.rabbit,t,sim.data.time)
-    if(!pet&&sim.data.inv.fruit&&!it.rabbit.running&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4){
+    if(!pet&&mode==='fruit'&&sim.data.inv.fruit&&!it.rabbit.running&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4){
      const j=y-35
      g.ellipse(x,j,6,6,'#352132');g.ellipse(x,j,5,5,'#fff2bd');g.box(x-1,j+4,2,3,'#fff2bd')
      g.ellipse(x,j+1,3,2,'#cc2540');g.box(x-1,j-2,3,1,'#348440');g.dot(x-1,j,'#fff5da')
@@ -253,7 +254,7 @@ export function createView(canvas,sim){
    if(covers)it.fade=true
    if(it.fade)c.globalAlpha=covers?.24:.36
    const img=art.img,ax=x-art.cx,ay=y-art.cy
-   if(o===focus&&!it.fade&&mode==='hand')c.filter='brightness(1.28) saturate(1.1)'
+   if(o===focus&&!it.fade)c.filter='brightness(1.28) saturate(1.1)'
    if(it.shift){
     const h=art.cy+it.split
     c.drawImage(img,0,0,img.width,h,ax+it.shift,ay,img.width,h)

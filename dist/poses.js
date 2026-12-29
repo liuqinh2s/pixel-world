@@ -58,6 +58,13 @@ function arm(x,y,rows){
  return {x,y,rows,grip}
 }
 const arms={
+ // Inward-facing hands cup the same fruit on both sides. The thumb
+ // stays on the upper edge as the elbows fold up toward the mouth.
+ plate: arm(-3,0,'...kkk/.kkwwwk/k@pfttk/kccttk/.kkkk'),
+ lift:  arm(-3,-1,'.kk.kk/k@pkwwk/kccffwk/.ktftk/..kkk'),
+ taste: arm(-3,-3,'.kk/k@pk/kcckkk/.kfwfwk/.kftwk/..kkk'),
+ bite:  arm(-3,-4,'.kk/k@pk/kcck/.kftkk/.kfwfwk/..kftk/...kk'),
+
  crook: arm(-1,-1,'..kkk...kk/.kwwwk.kp@k/kwffftkcttk/.kftttttkk/..kkkkkk'),
  cradle:arm(-1,-2,'........kk/..kkk..kp@k/.kwwwkkcttk/kwffftttkk/.kftttkk/..kkkk'),
  shade: arm(-1,-1,'.kk.kk/kwwp@k/kwftck/.kttk/..kk'),
@@ -161,15 +168,54 @@ const treat=[
  [1,2,2,3,'offer','tucked','bend'],[1,1,2,2,'push','tucked','plant'],
  [0,1,1,1,'swing','tucked']
 ]
+// Two bites. The second bite lands at .62, when the simulation also
+// consumes the food. No flourishes or tools overlap these hand cels.
+const supper=[
+ [0,0,0,0,'tucked','tucked'],[0,1,0,1,'plate','plate'],
+ [0,0,0,0,'plate','plate'],[0,0,0,-1,'lift','lift'],
+ [0,0,0,0,'taste','taste'],[0,0,0,1,'taste','taste'],
+ [0,0,0,0,'lift','lift'],[0,0,0,-1,'taste','taste'],
+ [0,0,0,0,'bite','bite'],[0,0,0,1,'taste','taste'],
+ [0,0,-1,0,'lift','lift'],[0,0,1,1,'plate','plate'],
+ [0,0,0,-1,'close','close'],[0,0,0,0,'tucked','tucked']
+]
+const bites=[.045,.105,.19,.26,.33,.41,.51,.57,.62,.68,.75,.83,.92]
+const canSide=[
+ [0,0,0,0,'cup','tucked'],[0,0,0,0,'carry','cup'],
+ [0,0,1,0,'draw','tucked'],[1,0,1,1,'chop','tucked','plant'],
+ [1,1,2,2,'push','tucked','plant'],[1,0,1,1,'carry','cup'],
+ [0,0,0,0,'cup','tucked']
+]
+const dipBack=[
+ [0,0,0,0,'gate','quiet'],[0,1,1,1,'mid','tucked'],
+ [0,1,1,1,'gate','close','plant'],[0,2,1,3,'mid','close','bend'],
+ [0,2,1,4,'gate','close','bend'],[0,1,0,2,'mid','tucked'],
+ [0,0,0,0,'gate','quiet']
+]
+const canFront=[
+ [0,0,0,0,'close','quiet'],[0,0,0,0,'front','tucked'],
+ [0,0,0,0,'gate','curl'],[0,0,1,0,'mid','close','plant'],
+ [0,1,1,2,'mid','close','plant'],[0,0,0,1,'gate','tucked'],
+ [0,0,0,0,'close','quiet']
+]
 const rest=[
  [0,0,0,0,'quiet','quiet'],[0,0,0,0,'settle','settle'],[0,0,0,1,'settle','settle']
 ]
 export function frameFor(pose={},time=0){
- const {face=0,walking=false,step=0,axe=-1,offer,gather,throwing,umbrella,glow,angling}=pose
+ const {walking=false,step=0,axe=-1,eat,pour,offer,gather,throwing,umbrella,glow,angling}=pose
+ const meal=eat==null?-1:indexAt(eat,bites),face=meal>=0?0:pose.face??0
  let n=walking?Math.floor(step*8)&7:0,phase=-1,stance=walking?'step':'rest'
  const side=face===1,back=face===2
  let poseRow
- if(axe>=0){
+ if(meal>=0){
+  poseRow=supper[meal]
+  stance='rest'
+ }else if(pour!=null){
+  const stage=indexAt(pour,[.09,.21,.31,.52,.76,.9])
+  const frames=pose.filling?(side?squatSide:back?dipBack:squatDown):(side?canSide:canFront)
+  poseRow=frames[stage]
+  stance='rest'
+ }else if(axe>=0){
   phase=indexAt(axe,cuts)
   poseRow=(side?sideStrike:back?backStrike:frontStrike)[phase]
   stance='rest'
@@ -191,12 +237,12 @@ export function frameFor(pose={},time=0){
  }
  const [tx,ty,hx,hy,right,left,legsPose]=poseRow
  const hips=legs(face,legsPose||stance,n)
- const base=side?(phase>=0||angling||offer!=null||gather!=null||glow||umbrella?0:-2):5
- const prop=phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':glow?'light':null
+ const base=side?(phase>=0||pour!=null||angling||offer!=null||gather!=null||glow||umbrella?0:-2):5
+ const prop=meal>=0?null:pour!=null?'can':phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':glow?'light':null
  const umbrellaArm=side?walking&&n%4===1?'cradle':'crook':walking&&n%4===1?'brace':!walking&&time%3.8>2.3&&time%3.8<3?'clasp':'shade'
  const wrist=prop==='umbrella'?umbrellaArm:prop==='light'?(side?'carry':'gate'):right
  const near=arms[wrist],far=arms[left]
  const shoulder=base+tx,level=-13+ty
  const hand=[shoulder+near.grip[0],level+near.grip[1]]
- return {face,side,back,tx,ty,hx,hy,near,far,hips,hand,phase,shoulder,level,prop}
+ return {face,side,back,tx,ty,hx,hy,near,far,hips,hand,phase,meal,shoulder,level,prop}
 }

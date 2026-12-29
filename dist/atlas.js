@@ -1,5 +1,4 @@
 import {key,xy,cell,pass,groundNames,treeTypes,clamp,R} from './world.js'
-import {vessel} from './lake.js'
 import {name} from './game.js'
 import {paint} from './pixels.js'
 import {landmarks,markTypes,mapSymbol,travellerPin} from './marks.js'
@@ -12,7 +11,7 @@ const label=(w,g)=>!g&&w.eco?.ice?'冰面':groundNames[g]
 const colors=biomes.map(channels),deep=channels('#213749'),mist=channels('#38576a')
 const project=(x,y,iso)=>iso?[x-y,(x+y)*.5]:[x,y]
 const unproject=(u,v,iso)=>iso?[v+u*.5,v-u*.5]:[u,v]
-const priority=t=>t==='player'?5:t==='sail'?4:landmarks.includes(t)?3:
+const priority=t=>t==='player'?5:landmarks.includes(t)?3:
  ['berry','mush','rock'].includes(t)?2:treeTypes.includes(t)?1:0
 
 export function atlasModel(data,iso){
@@ -29,8 +28,7 @@ export function atlasModel(data,iso){
   const node=w.nodes[k]
   if(node&&markTypes.includes(node.t))points.push(node)
  })
- include(...project(vessel.x,vessel.y,iso))
- points.push({...vessel,t:'sail'},{x:p.x,y:p.y,t:'player'})
+ points.push({x:p.x,y:p.y,t:'player'})
  points.sort((a,b)=>priority(b.t)-priority(a.t)||Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))
  const fit=(size-26)/(Math.max(right-left,bottom-top)+2)
  const viewport={x:px,y:py,s:fit}
@@ -99,7 +97,7 @@ export function drawAtlas(c,m,selected,pin=travellerPin(m.p.look)){
   const {t}=node,[x,y]=m.pos(node.x,node.y)
   if(x<0||x>=size||y<0||y>=size)continue
   const img=t==='player'?pin:mapSymbol(t)
-  const scale=t==='player'?(s>=15?.86:.70):t==='sail'?1.28:s>=32?1.65:s>=24?1.33:1
+  const scale=t==='player'?(s>=15?.86:.70):s>=32?1.65:s>=24?1.33:1
   const w=Math.round(img.width*scale),h=Math.round(img.height*scale)
   let cx=clamp(x,w>>1,size-(w>>1)-1),cy=clamp(y-(t==='player'?Math.floor(h*.32):0),h>>1,size-(h>>1)-1)
   let leader=false
@@ -153,7 +151,7 @@ export function showAtlas(data,iso,coords,dialog,day,go){
   '<div id="mapLegend">'+legend+'</div></div></div>','map')
  const $=id=>document.getElementById(id)
  const chart=$('chart'),c=chart.getContext('2d'),button=$('mapGo'),info=$('mapReadout')
- const home='点图标辨认，点空地前往'
+ const home=data.p.aboard?'点水面划船，点岸边上岸':'点图标辨认，点空地前往'
  let selected,items,request=0
  function redraw(){request=0;items=drawAtlas(c,model,selected,pin)}
  function refresh(){if(!request)request=requestAnimationFrame(redraw)}
@@ -163,11 +161,11 @@ export function showAtlas(data,iso,coords,dialog,day,go){
  function inspect(node){
   const t=node.t
   if(t==='player')return reset('你在这里 · '+label(data.w,cell(data.w,node.x,node.y)))
-  if(t==='sail'||!t)return go(node)
+  if(!t)return go(node)
   selected=node
   const title=t==='ripe'?name(node.crop||'veg')+'已成熟':name(t)
   info.textContent=title+' · '+label(data.w,cell(data.w,node.x,node.y))
-  button.textContent=landmarks.includes(t)&&t!=='ripe'?'前往':treeTypes.includes(t)?'去砍树':t==='rock'?'去采矿':'去采集'
+  button.textContent=landmarks.includes(t)&&t!=='ripe'?'前往':treeTypes.includes(t)||t==='rock'?'前往':'去采集'
   button.hidden=false
  }
  function select([u,v]){
@@ -175,7 +173,7 @@ export function showAtlas(data,iso,coords,dialog,day,go){
   if(icon)inspect(icon)
   else{
    const node=model.target(u,v)
-   if(!node||!node.ground&&!pass(data.w,node.x,node.y))reset('请选择已探索的落脚处')
+   if(!node||!data.p.aboard&&!node.ground&&!pass(data.w,node.x,node.y))reset('请选择已探索的落脚处')
    else inspect(data.w.nodes[key(node.x,node.y)]||node)
   }
   refresh()

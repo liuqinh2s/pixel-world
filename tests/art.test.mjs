@@ -33,13 +33,15 @@ function raster(t){
  t.after(()=>{Object.assign(globalThis,{ImageData,document})})
 }
 test('the autumn start gives Truffle a berry, four logs and a maple seed survive reload',()=>{
- const d=newGame(731,2),s=session(d)
+ const d=newGame(731,2);d.inv.axe=1
+ const s=session(d)
  const run=seconds=>{for(let i=0;i<seconds*50;i++)s.tick(.02)}
  assert.equal(s.sky.season,2)
  s.order(-1,1);run(2)
  assert.equal(d.inv.fruit,3)
- s.feed({x:1,y:0,seed:7});run(1)
- s.order(4,1);run(10)
+ s.feed({x:1,y:0,seed:7},'fruit');run(1)
+ s.order(4,1,'axe');run(10)
+ assert.equal(d.loot.length,5);s.collect(d.loot[0]);run(3)
  const resume=loadData(saveData(d))
  assert.equal(at(resume.w,4,1).t,'stump')
  assert.equal(resume.log.pet.friend,true)

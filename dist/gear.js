@@ -1,0 +1,54 @@
+// Each tool retains its own wear through packing, deployment and dropping.
+export const tools={
+ axe:{label:'石斧',life:36,cost:{wood:1,stone:1},desc:'点树砍伐。斧刃亮起时再点树，可以重击。'},
+ pick:{label:'石镐',life:36,cost:{wood:1,stone:2},desc:'点岩石开采，碎石落地后点一下拾取。'},
+ shovel:{label:'铲子',life:48,cost:{wood:2,stone:1},desc:'先铲地皮，再铲裸土挖沟。可清树桩、拆栈桥。'},
+ bench:{label:'工作台',life:24,cost:{wood:4,stone:2},desc:'放在空地，靠近它制作进阶物品。可收回搬家。'},
+ rod:{label:'钓竿',life:24,cost:{wood:2,fiber:3},table:true,desc:'点水面下竿，鱼漂下沉时按住收线。'},
+ can:{label:'浇水壶',life:48,cost:{wood:2,stone:2,fiber:1},table:true,desc:'点水面装水，点土地或菜圃浇水。每壶可浇三次。'},
+ umbrella:{label:'雨伞',life:180,cost:{wood:2,fiber:4,herb:1},table:true,desc:'选中撑伞，挡雨、遮阳。仅在雨中或酷暑消耗耐久。'},
+ boat:{label:'木舟',life:20,cost:{wood:8,fiber:4},table:true,desc:'点岸边的水下水，点水面划行，点岸上收船。每次上岸消耗一次耐久。'}
+}
+export const placeable=['bench','fire','tent','bed','pot','bridge','lamp']
+export const life=id=>tools[id]?.life
+export const condition=(d,id)=>d.kit[id]?.[0]?.left??life(id)
+export const usable=(d,id)=>d.inv[id]>0&&(!life(id)||condition(d,id)>0)
+export function syncKit(d){
+ for(const id of Object.keys(tools)){
+  const n=d.inv[id]||0
+  if(!Number.isSafeInteger(n)||n<0||n>10000)throw Error('bad tool count')
+  const a=d.kit[id]??=[]
+  if(!Array.isArray(a))throw Error('bad tools')
+  if(a.length>n)a.length=n
+  while(a.length<n)a.push({left:life(id),water:0})
+  if(a.some(u=>!(u.left>0&&u.left<=life(id))))throw Error('bad wear')
+ }
+ d.p.water=d.kit.can[0]?.water||0
+ d.p.umbrella=!!(d.inv.umbrella&&d.p.umbrella)
+}
+export function storeItem(d,id,n,unit){
+ d.inv[id]=(d.inv[id]||0)+n
+ if(life(id)){
+  const list=d.kit[id]??=[]
+  for(let i=0;i<n;i++)list.push(unit||{left:life(id),water:0})
+  if(id==='can')d.p.water=list[0].water
+ }
+}
+export function take(d,id){
+ if(!d.inv[id])return
+ d.inv[id]--
+ if(!life(id))return
+ const unit=d.kit[id].shift()
+ if(id==='can')d.p.water=d.kit.can[0]?.water||0
+ if(id==='umbrella'&&!d.inv[id])d.p.umbrella=false
+ return unit
+}
+export function wear(d,id,amount=1){
+ const unit=d.kit[id]?.[0]
+ if(!unit)return false
+ if(id==='can')unit.water=d.p.water
+ unit.left-=amount
+ if(unit.left>0)return false
+ take(d,id)
+ return true
+}

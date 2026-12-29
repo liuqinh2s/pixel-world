@@ -2,7 +2,6 @@
 // changes do not cause a separate world to appear under the camera.
 import {at,cell,pass,put,key,xy,hash,clamp,treeTypes,dirs,R} from './world.js'
 import {DAY,growthRate,climate} from './seasons.js'
-import {vessel} from './lake.js'
 export const roots={reedRoot:'芦苇根',daisy:'雏菊种',spore:'菌种',logBed:'菌木',berrySeed:'浆果苗'}
 export const plantTips={reedRoot:'种在水边或湿地，留根再生',daisy:'向阳的草地开花，蜜蜂会来采蜜',spore:'接种在树桩或菌木上，菌丝喜阴湿',logBed:'用一块木材铺在林下，等待腐朽',berrySeed:'用两份浆果在林地或草甸育苗'}
 export const habitatNotes=['水边能润湿近处的泥土','光照足，适合花丛、菜圃和浆果','蓄水好，林下的菌木容易出菇','落叶分解快，适合培育树苗','蓄水最久，芦苇会沿岸蔓生','晒热快，排水也快','漏水快，夏天容易干裂','可以开沟、铺地或堆放菌木','栈桥下的水仍可流通']
@@ -43,7 +42,6 @@ export function nature(data,lights,event){
  }
  function bright(x,y,portable=true){
   if(portable&&p.torch>0&&Math.hypot(p.x-x,p.y-y)<1.82)return true
-  if(log.tier>=2&&sourceLight(vessel,x,y,5.7,log))return true
   for(const o of lights)if((o.t==='lamp'||o.fuel>0)&&sourceLight(o,x,y,o.t==='fire'?3.65:2.3))return true
   return false
  }
@@ -159,7 +157,7 @@ export function nature(data,lights,event){
    if(type==='sapling'){
     if(![1,2,3].includes(s.g)||s.moist<25||s.shade>.7)continue
     const around=dirs.map(([u,v])=>at(w,x+u,y+v)?.t)
-    if(around.some(t=>['bed','ripe','tent','lamp','fire','pot'].includes(t)))continue
+    if(around.some(t=>['bed','ripe','tent','lamp','fire','pot','bench'].includes(t)))continue
     if(around.filter(t=>t==='sapling'||treeTypes.includes(t)).length>=3)continue
     if(orth.some(([u,v])=>!pass(w,x+u,y+v)||cuts[key(x+u,y+v)]))continue
    }
@@ -173,6 +171,7 @@ export function nature(data,lights,event){
   if(fall)e.lastFall=year
   for(const o of Object.values(w.nodes)){
    const {x,y,t}=o
+   if(!w.seen[key(x,y)]&&o.born==null&&!o.planted&&!near(o,p,22)&&['pine','birch','maple','oak','mush','reed'].includes(t))continue
    if(treeTypes.includes(t)){
     // Self-seeded stands thin out over a year. Original and hand-planted trees persist.
     if(o.wild&&o.born!=null&&now-o.born>DAY*(9+hash(x,y,w.seed)*5)&&!o.hits){
@@ -239,7 +238,7 @@ export function nature(data,lights,event){
  }
  function fauna(sky,now){
   const tw=now%DAY,day=tw<121&&!sky.wet,night=tw>=121||sky.wet,visitors=e.visitors
-  const all=Object.values(w.nodes),blooms=all.filter(o=>o.t==='flower'),beds=all.filter(o=>o.t==='bed'&&o.crop||o.t==='bush')
+  const all=Object.values(w.nodes).filter(o=>near(o,p,20)||o.born!=null&&!o.wild||o.t==='bed'||o.t==='bush'),blooms=all.filter(o=>o.t==='flower'),beds=all.filter(o=>o.t==='bed'&&o.crop||o.t==='bush')
   const damp=all.filter(o=>o.t==='stump'&&o.rot>15||o.t==='bed'&&o.crop)
   const hosts=all.filter(o=>o.t==='reed'||o.t==='flower').sort((a,b)=>dist(a,p)-dist(b,p))
   const point=o=>({x:o.x,y:o.y})
@@ -261,7 +260,7 @@ export function nature(data,lights,event){
     if(edge.length>=2||cell(w,o.x,o.y)===4)attract('frog',o,edge[0],o.born!=null?2.5:4.5)
     if(sky.season!==1&&tw<110&&sky.weather!=='storm'&&edge.length>=2&&
        hosts.some(b=>b!==o&&b.t==='reed'&&near(o,b,3.3))){
-     const perch=edge.find(a=>fishWater(a.x,a.y)&&!near(a,p,1.6)&&!near(a,vessel,1.3))
+     const perch=edge.find(a=>fishWater(a.x,a.y)&&!near(a,p,1.6))
      if(perch)attract('egret',o,perch,7)
     }
    }
@@ -306,7 +305,7 @@ export function nature(data,lights,event){
     if(now-a.since<4)continue
     if(!a.move)next(a.food,1)
     else if(now>=(a.meal||a.since)+16){
-     const spot=orth.map(([i,j])=>({x:a.x+i,y:a.y+j})).find(b=>near(b,h,2.4)&&fishWater(b.x,b.y)&&!near(b,vessel,1.3))
+     const spot=orth.map(([i,j])=>({x:a.x+i,y:a.y+j})).find(b=>near(b,h,2.4)&&fishWater(b.x,b.y))
      if(spot)next(spot,1)
      a.meal=now;pulse(a.x,a.y,'water')
      if(!a.seeded)for(const [i,j] of dirs){

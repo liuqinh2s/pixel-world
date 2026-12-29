@@ -24,7 +24,7 @@ test('existing players keep their world and receive a default outfit without sha
 test('outfits round-trip without changing resources, pets or the clock',()=>{
  const state=newGame(872)
  state.inv.fruit=2
- session(state).feed({x:-1,y:0,seed:41,left:true})
+ session(state).feed({x:-1,y:0,seed:41,left:true},'fruit')
  assert.equal(state.p.flip,true)
  state.p.closet=sets.map(s=>({...s.look}))
  state.p.look={...baseLook,skin:6,eyes:3,hair:8,hat:0,glasses:1,topColor:15,bag:0}

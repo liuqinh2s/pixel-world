@@ -3,37 +3,10 @@ import {name,DAY} from './game.js'
 import {roots,plantTips,habitatNotes} from './ecology.js'
 import {treeSeeds} from './seasons.js'
 import {pic} from './icons.js'
-import {vessel} from './lake.js'
-
-export const landTools=[['study','观察'],['channel','挖沟'],['fill','回填'],['garden','铺地'],['sow','栽种'],['pour','浇灌'],['return','返回']]
-const hints={study:'点水面、植物或土地查看',channel:'从水边拖向空地，松手开沟',fill:'点水沟填平，点栈桥拆除',aimLight:'点灯要照亮的那一侧',pour:'点土地浇水，点水面装满'}
 const creatures={bee:'蜜蜂',snail:'蜗牛',moth:'飞蛾',egret:'白鹭',frog:'青蛙',flies:'萤火虫'}
-const materials={berrySeed:'fruit',logBed:'wood'}
-const finding={reedRoot:'割芦苇',spore:'采蘑菇',daisy:'采雏菊',berrySeed:'采浆果',logBed:'捡木枝'}
-const plantMode=k=>roots[k]||treeSeeds[k]
-export function fieldMode(mode){
- const pick=mode.startsWith('sod')?'garden':plantMode(mode)?'sow':mode
- document.getElementById('dock').classList.toggle('landmode',!!hints[mode]||pick==='garden'||pick==='sow')
- for(const [m] of landTools)document.getElementById('tool-'+m).classList.toggle('selected',m===pick)
- return hints[mode]||plantTips[mode]
-}
-export function workshop({sim,setMode,button,choice,choices,on,dialog,close,note}){
- const {w,inv,log}=sim.data,e=w.eco
+export function workshop({sim,setMode,button,on,dialog,close,note}){
+ const {w}=sim.data,e=w.eco
  let lamp
- function sow(){
-  const items=[...Object.keys(roots),...Object.keys(treeSeeds)]
-  const need=k=>k==='berrySeed'?2:1
-  const have=k=>inv[materials[k]||k]||0
-  const html=items.map(k=>choice(k,name(k)+'　'+(materials[k]?name(materials[k])+' ':'')+have(k)+' / '+need(k),
-    plantTips[k]||'种下'+name(treeSeeds[k])+'，树冠会为周围遮阴','',have(k)<need(k))).join('')
-  choices('栽种',html,(k,b)=>{
-   if(have(k)<need(k)){
-    b.querySelector('small').textContent=(finding[k]||'砍倒'+name(treeSeeds[k]))+'可获得'+name(materials[k]||k)
-    return
-   }
-   close();setMode(k)
-  },'sow')
- }
  function lamps(o){
   return '<p>'+(o.off?'灯已熄灭':o.beam?'只照亮一侧':'四面照明')+'。留一片暗水给萤火虫。</p><div class="row">'+button('调方向','aim',true)+button('照四面','allLight')+button(o.off?'点灯':'熄灯','switchLight')+'</div>'
  }
@@ -43,7 +16,7 @@ export function workshop({sim,setMode,button,choice,choices,on,dialog,close,note
   on('switchLight',()=>{sim.turnLamp(o,o.off?'all':'off');close()})
  }
  function aim(x,y){
-  const pos=lamp===log?vessel:lamp,dx=x-pos.x,dy=y-pos.y,l=Math.hypot(dx,dy)
+  const pos=lamp,dx=x-pos.x,dy=y-pos.y,l=Math.hypot(dx,dy)
   if(!l)return note('点灯旁边的地面，选择照亮的那一侧')
   sim.turnLamp(lamp,[dx/l,dy/l]);setMode('hand')
  }
@@ -80,15 +53,12 @@ export function workshop({sim,setMode,button,choice,choices,on,dialog,close,note
   if(visitors.length)details.push('附近有'+visitors.join('、')+'。')
   const lit=s.light?'灯火照明':sim.dark()?'暗处':s.shade>.3?'树荫':'露天'
   const stats=[['湿度',s.moist+'%'],['肥力',s.fertile],['气温',s.temp+'°'],['树荫',Math.round(s.shade*100)+'%']]
-  const bridge=s.g===8,cast=!s.g&&(!c||c.linked),use=o&&t!=='shoot'&&t!=='sapling'&&t!=='stump'&&t!=='bush'
   const id=moon?'moonfish':t==='shoot'?'sapling':t==='fungus'?'mush':o?.t||(!s.g?'pour':s.g===8?'bridge':'sod'+s.g)
   dialog(title+' · '+lit,'<div class="dish">'+pic(id)+'<div>'+(t?name(plant)+(t==='shoot'?'幼苗':''):moon?'月光鱼':title)+'<small>'+details.shift()+'</small></div></div>'+
    (s.g&&s.g!==8?'<div class="metrics">'+stats.map(([key,v])=>'<div>'+key+'<b>'+v+'</b></div>').join('')+'</div>':'')+
-   details.map(t=>'<p>'+t+'</p>').join('')+'<div class="row">'+button('继续观察','observe')+
-   (cast?button(ice?'凿冰下竿':'在这里下竿','take',true):use?button(['lamp','pot','bed','tent','fire'].includes(t)?'走近查看':treeTypes.includes(t)?'砍树':t==='rock'?'采石':'走近采集','take',true):button(bridge?'拆除栈桥':c?'填平水沟':'浇灌','alter',true))+'</div>','study')
+   details.map(t=>'<p>'+t+'</p>').join('')+'<div class="row">'+button('继续观察','observe')+button('收起手册','putAway',true)+'</div>','study')
   on('observe',close)
-  if(cast||use)on('take',()=>{close();setMode('hand');if(cast)sim.cast({x,y});else sim.order(x,y)})
-  else on('alter',()=>{close();setMode(c||bridge?'fill':'pour');sim.order(x,y,c||bridge?'fill':'pour')})
+  on('putAway',()=>{close();setMode('hand')})
  }
- return {inspect,aim,sow,wire,lamps}
+ return {inspect,aim,wire,lamps}
 }

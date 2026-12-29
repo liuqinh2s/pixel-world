@@ -1,3 +1,4 @@
+import {inventoryCanvas} from './icons.js'
 import {ceiling} from './umbrella.js'
 import {project,key,hash,clamp,treeTypes} from './world.js'
 import {sprite,vegetable} from './objects.js'
@@ -16,10 +17,15 @@ export function bounce(age){
  return [0,1]
 }
 export function drawDrop(g,it,t){
- const {x,y,height,d,age}=it,{c}=g,a=sprite(d.id)
+ const {x,y,height,d,age}=it,{c}=g
  c.save();c.translate(x,y-height)
  if(height)c.rotate(Math.round(Math.sin(age*11+d.slot)*height*.48)*.09)
- c.drawImage(a.img,-a.cx,-a.cy);c.restore()
+ if(d.manual)c.drawImage(inventoryCanvas(d.id),-9,-15,18,18)
+ else{
+  const a=sprite(d.id)
+  c.drawImage(a.img,-a.cx,-a.cy)
+ }
+ c.restore()
  if(!height&&Math.sin(t*3+d.slot*2)>.90){
   g.box(x+3,y-12,1,5,'#fffdd3');g.box(x+1,y-10,5,1,'#fffdd3')
  }
@@ -69,9 +75,11 @@ export function feedback(g,sim){
  let clock=0,reduce=false
  function burst({x,y,t,mode,last,land,dx,dy,foot}){
   let [X,Y]=project(x,y)
+  // Pouring and launching the boat already emit a water burst at contact.
+  if(mode==='pour'||mode==='boat')return
   const rock=t==='rock',tree=treeTypes.includes(t),walk=t==='step'||t==='wade',water=t==='water'||t==='wade',sparkle=t==='collect'||t==='ripe'
   const season=sim.sky.season
-  if(mode==='hand'&&(tree||rock))hit.set(key(x,y),clock)
+  if(tree&&(mode==='hand'||mode==='axe')||rock&&(mode==='hand'||mode==='pick'))hit.set(key(x,y),clock)
   if(reduce&&walk)return
   if(!reduce&&(water||season===3&&walk)){
    const len=Math.hypot(dx||0,dy||0)||1,f=foot===undefined?0:foot?2:-2
@@ -90,6 +98,14 @@ export function feedback(g,sim){
    for(let i=0;i<16;i++)add('ember',rnd()*12-6,0,rnd()*32-16,0,4,26+rnd()*59,i%3?'#ffb52b':'#fff6a2',.3+rnd()*.5)
    return
   }
+  if(t==='bite'){
+   // Keep the face readable. Crumbs leave the lips in two short outward arcs.
+   for(let i=0;i<(reduce?2:6);i++){
+    const sign=i%2?-1:1
+    add('crumb',sign*2,0,sign*(21+i*4),0,17,14+5*(i%3),['#fff2ad','#ffb439','#ff8845'][i%3],.27+.04*(i%3))
+   }
+   return
+  }
   if(tree){
    const pal=leafPalette(t,season)
    for(let i=0;i<(reduce?4:land?33:10);i++){
@@ -106,15 +122,15 @@ export function feedback(g,sim){
     add('spark',u,v,Math.cos(a)*s,Math.sin(a)*s*.5,9,Math.sin(a)*s*.7+45,'#fffbd0',.15+rnd()*.18,'#ff9223')
    }
   }
-  const soil=['dig','channel','fill','spore','logBed','reedRoot','daisy','berrySeed'].includes(mode)||mode?.startsWith('sod')||t==='plant',building=mode&&!soil&&mode!=='hand'
+  const soil=['dig','channel','fill','spore','logBed','reedRoot','daisy','berrySeed'].includes(mode)||mode?.startsWith('sod')||t==='plant',building=mode&&!soil&&mode!=='hand'&&!rock&&!tree
   const n=reduce?2:walk?3:sparkle?8:land?24:last&&rock?23:rock?9:10
   const p=tree?bark:rock?slate:building?['#e0933e','#ffcb72','#f0b65b','#fee19c']:soil?['#844428','#c17942','#efb55c']:water?['#a5e6ec','#e9fdff','#7ac2e6']:
-   t==='bite'||sparkle?['#ffe952','#fffbc3','#ffb141']:walk?['#deca89','#ebd493','#fff8c5']:t==='berry'?['#eb4854','#ffe792','#83ac36']:greens
+   sparkle?['#ffe952','#fffbc3','#ffb141']:walk?['#deca89','#ebd493','#fff8c5']:t==='berry'?['#eb4854','#ffe792','#83ac36']:greens
   for(let i=0;i<n;i++){
    const u=land?land*rnd()*44:walk?rnd()*6-3:0
    add(sparkle?'star':water?'splash':walk?'dust':rock?'chip':building?'splinter':tree?'splinter':'small',
     u,rnd()*6-3,(rnd()-.5)*(walk?21:rock?90:62),rnd()*30-15,
-    walk||water?0:t==='bite'?18:rock?9:5,(walk?6:16)+rnd()*(walk?10:52),p[Math.floor(rnd()*p.length)],walk?.27:.48+rnd()*.4,p.at(-1))
+    walk||water?0:rock?9:5,(walk?6:16)+rnd()*(walk?10:52),p[Math.floor(rnd()*p.length)],walk?.27:.48+rnd()*.4,p.at(-1))
   }
   if(bits.length>330)bits.splice(0,bits.length-330)
  }
@@ -164,6 +180,8 @@ export function feedback(g,sim){
     if(left<.3)g.c.globalAlpha=left/.3
     let a=Math.round(Math.cos(q)*2),v=Math.round(Math.sin(q)*1.3)
     g.line(x-a,y-v+1,x+a,y+v+1,alt);g.line(x-a,y-v,x+a,y+v,col);g.dot(x,y-1,col);g.c.globalAlpha=1
+   }else if(shape==='crumb'){
+    g.box(x,y,left>.19?2:1,1,col)
    }else if(shape==='flash'){
     const r=Math.max(1,Math.round(left*86))
     g.line(x-r,y,x+r,y,'#ffba42');g.line(x,y-r,x,y+r,col)
@@ -217,6 +235,6 @@ export function atmosphere(g,W,H,sky,t,reduce,offset,gameTime,cover){
     let v=t*2+r,k=Math.floor(v),a=hash(i,k,1)*W,b=hash(i,k,2)*H,f=v-k
     if(f<.44&&(!cover||b>cover.feet||b<ceiling(cover,a))){box(a-5*f,b,2,1,'#c3e3e7be');box(a+5*f,b,2,1,'#c3e3e7be');dot(a,b-3*f,'#defbff')}
    }
-  }else box(x,y,d>.7?2:1,d>.7?2:1,d>.5?'#fffefe':'#e4faffbc')
+  }else if(!cover||y>cover.feet||y<ceiling(cover,x))box(x,y,d>.7?2:1,d>.7?2:1,d>.5?'#fffefe':'#e4faffbc')
  }
 }

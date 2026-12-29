@@ -15,12 +15,12 @@ const restore=d=>loadData(saveData(d))
 
 test('interrupt after impact, reload mid-fall and mid-bounce, gather only once',()=>{
  const d=newGame(123),events=[]
- put(d.w,1,0,'oak')
+ put(d.w,1,0,'oak');d.inv.axe=1;d.inv.shovel=1
  const s=session(d,(type,o)=>events.push([type,o]))
- s.order(1,0);play(s,.4);s.stop()
+ s.order(1,0,'axe');play(s,.4);s.stop()
  assert.equal(at(d.w,1,0).hits,1);assert.equal(d.falls.length,0)
  const e=restore(d),a=session(e,(type,o)=>events.push([type,o]))
- order(a,1,0)
+ order(a,1,0,'axe')
  assert.equal(events.filter(([k,o])=>k==='burst'&&o.t==='oak').length,3)
  assert.equal(events.filter(([k,o])=>k==='sound'&&o.id==='creak').length,1)
  const f=e.falls[0];assert.equal(f.sign,1)
@@ -46,10 +46,10 @@ test('rock breaks after three strikes, bouncing loot stays on shore in both view
  try{for(const iso of [true,false]){
   setProjection(iso)
   const d=newGame(234),hits=[]
-  put(d.w,1,0,'rock')
+  put(d.w,1,0,'rock');d.inv.pick=1
   for(let i=-2;i<=2;i++)d.w.tiles[key(2,i)]=0
   const s=session(d,(k,o)=>{if(k==='burst'&&o.t==='rock')hits.push(o.last)})
-  order(s,1,0)
+  order(s,1,0,'pick')
   assert.deepEqual(hits,[false,false,true])
   assert.equal(d.loot.length,4);assert.equal(d.inv.stone,undefined)
   assert.ok(d.loot.every(o=>o.id==='stone'&&pass(d.w,o.x,o.y)))
@@ -65,11 +65,11 @@ test('weather follows the calendar, affects heat, and rain wets plots',()=>{
  assert.deepEqual(seen,new Set(Object.keys(weatherNames)))
  d.started=true;d.time=83
  const s=session(d),bed=put(d.w,1,0,'bed',{growth:0,moist:0,crop:'veg'})
- play(s,2);s.water(bed)
- assert.equal(bed.moist,65);assert.equal(d.p.water,3)
+ play(s,2);s.order(1,0,'can')
+ assert.equal(bed.moist,65);assert.equal(d.p.water,0)
  const cold=newGame(14,3),w=session(cold)
  cold.started=true;play(w,60);assert.ok(cold.p.heat<12&&cold.p.hp<100)
- Object.assign(cold.inv,{wood:1,fiber:2});w.lightTorch();play(w,15);assert.ok(cold.p.heat>40)
+ Object.assign(cold.inv,{wood:1,fiber:2});w.craft('torch');w.lightTorch();play(w,15);assert.ok(cold.p.heat>40)
  const summer=newGame(14,1),h=session(summer)
  summer.started=true;play(h,39);assert.ok(summer.p.heat>88)
  put(summer.w,1,0,'oak');play(h,10);assert.ok(summer.p.heat<75)
@@ -77,10 +77,11 @@ test('weather follows the calendar, affects heat, and rain wets plots',()=>{
 
 test('all five crops grow at different rates, survive saves and return seeds',()=>{
  for(const [id,c] of Object.entries(crops)){
-  const d=newGame(552,c.likes[0]);d.inv[c.seed]=1
+  const d=newGame(552,c.likes[0]);d.inv[c.seed]=1;d.inv.can=1
   const s=session(d),b=put(d.w,1,0,'bed',{growth:0,moist:0})
   s.plant(b,id);s.plant(b,id);assert.equal(d.inv[c.seed],0)
-  s.water(b);s.water(b);assert.equal(d.p.water,2)
+  order(s,-3,1,'can');assert.equal(d.p.water,3)
+  order(s,1,0,'can');assert.equal(d.p.water,2)
   play(s,20);assert.ok(b.growth>0&&b.growth<1)
   const e=restore(d),a=session(e)
   play(a,110);assert.equal(at(e.w,1,0).t,'ripe')
@@ -104,7 +105,7 @@ test('recipe order, fallback, fuel, hot food, save and serve once',()=>{
  play(s,3);s.serve(b);s.recover(b);assert.equal(b.dish,'broth')
  const e=restore(d),a=session(e),pot=at(e.w,1,0)
  play(a,7);a.serve(pot);a.serve(pot);assert.equal(e.inv.broth,1)
- a.eat('broth');assert.equal(e.p.warm,100);assert.equal(e.inv.broth,0)
+ a.eat('broth');play(a,1.2);assert.ok(e.p.warm>99&&e.p.warm<=100);assert.equal(e.inv.broth,0)
 })
 
 test('legacy save retains crops, buildings, items and exact ground layout',()=>{

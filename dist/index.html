@@ -3,18 +3,17 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#182d37">
-<title>荒野拾光 · 灯船湖畔</title>
+<title>荒野拾光</title>
 <link rel="stylesheet" href="./game.css">
 <link rel="stylesheet" href="./wardrobe.css">
 </head>
 <body>
 <main id="game">
- <canvas id="world" aria-label="像素荒野。点击地面移动，点击树木、石块和植物采集。"></canvas>
+ <canvas id="world" aria-label="像素荒野。点击地面移动，捡枯枝和碎石，制作石斧。点击背包选择物品，拖到地面丢弃。"></canvas>
  <header id="top">
   <div class="left">
    <div id="vitals"></div>
-   <div id="stores" class="strip"></div>
-   <div id="trail"><button id="portrait" title="捏人换装 C" aria-label="捏人换装"><canvas></canvas></button><button id="voyage" title="回到灯船"></button></div>
+   <div id="trail"><button id="portrait" title="捏人换装 C" aria-label="捏人换装"><canvas></canvas></button></div>
   </div>
   <div class="right">
    <button id="clock" class="frame" aria-label="节气和天气"><img class="icon" id="sky" alt=""><div><b id="day"></b><span id="hour"></span></div></button>
@@ -22,6 +21,8 @@
    <div id="region" class="strip"></div><div id="temperature" class="strip"></div>
   </div>
  </header>
+ <div id="speech" hidden></div>
+ <div id="dragItem" hidden></div>
  <div id="floater" class="strip"></div>
  <div id="message" class="strip" role="status"></div>
  <div id="tip" class="strip"></div>
@@ -37,7 +38,16 @@
   </div>
   <div id="guide" class="strip"></div>
   <div id="active" class="strip"></div>
-  <nav id="dock"></nav>
+  <nav id="dock" aria-label="背包">
+   <button id="make" aria-label="制作" title="制作 B"></button>
+   <div id="belt"></div>
+   <button id="bag" aria-label="展开背包" title="背包 I"></button>
+  </nav>
+  <aside id="satchel" class="frame" hidden>
+    <div class="bagHead"><b>背包</b><span id="bagPage"></span><button id="pageBack">上页</button><button id="pageNext">下页</button></div>
+    <div id="pockets"></div>
+    <small>点选物品 · 拖动换格 · 拖到地面扔出一件</small>
+  </aside>
  </div>
  <img id="finger" alt="" hidden draggable="false">
  <div id="overlay" hidden>
@@ -46,17 +56,6 @@
    <div id="content"></div>
   </section>
  </div>
- <section id="inlet" aria-label="灯船湖畔" hidden>
-  <canvas id="panorama" width="384" height="240" aria-label="船屋晴雨与夜景"></canvas>
-  <div class="horizon">
-   <button id="vista" title="切换船屋景色"></button>
-   <button id="expandLake" aria-label="横屏全屏"></button>
-  </div>
-  <div class="welcome">
-   <h1>荒野拾光<small>灯船湖畔</small></h1>
-   <div class="setOut"><button id="dressLake"><canvas></canvas>捏人换装</button><button class="primary" id="enter">出发</button></div>
-  </div>
- </section>
  <section id="wardrobe" role="dialog" aria-label="捏人换装" aria-modal="true" hidden></section>
 </main>
 <script type="module" src="./main.js"></script>

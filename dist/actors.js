@@ -1,16 +1,19 @@
 import {drawTraveller,drawTruffle} from './lake-art.js'
 
 export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1,rain={}){
- const arm=job?.tool,act=!!arm
+ const eating=job?.mode==='eat',pouring=job?.mode==='pour'
+ const arm=!eating&&!pouring&&job?.tool,act=!!arm
  const angling=!job&&fishing,free=!job&&!angling
  const offer=free&&fed>=0&&fed<.52&&!p.walking
- const face=angling||offer?1:p.face,flip=angling?angling.dx<0:p.flip
+ const face=eating?0:angling||offer?1:p.face,flip=eating?false:angling?angling.dx<0:p.flip
  return drawTraveller(g,x,y,time,{
   look:p.look,smile:offer,face,flip,walking:free&&p.walking,step:p.step*.4,
-  angling,offer:offer?fed/.52:undefined,gather:job&&!act?job.progress:undefined,
+  angling,offer:offer?fed/.52:undefined,gather:job&&!act&&!eating&&!pouring?job.progress:undefined,
+  eat:eating?job.progress:undefined,food:eating?job.item:undefined,
+  pour:pouring?job.progress:undefined,filling:pouring&&job.filling,
   throwing:free&&!offer&&!p.walking&&repel>.62,
-  umbrella:wet&&free&&p.torch<=0,storm:rain.storm,reduce:rain.reduce,onCover:rain.onCover,glow:p.torch>0&&free,
-  axe:act?job.progress:-1,tool:arm,aim:act?[job.dx,job.dy]:null
+  umbrella:!!p.umbrella&&free,storm:rain.storm,reduce:!wet||rain.reduce,onCover:rain.onCover,glow:p.torch>0&&free,
+  axe:act?job.progress:-1,tool:arm,aim:act||pouring?[job.dx,job.dy]:null
  })
 }
 export function rabbit(g,x,y,b,tm,clock){

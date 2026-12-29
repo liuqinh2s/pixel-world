@@ -29,20 +29,20 @@ const shapes={
  pot:'.....ww/...w.w/....w../...kkkkk/..kkvvvkk/kkiiiiiivkk/kukvvvvvkkk/.kiuddddk/.kvdvvvdk/..kuuuuk/..kokykkk/.kbkyfyobk/..kkrrkkk',
  bed:'...kk...kk/..khlk.klmk/..klmgkmkk/kkkggkglkkk/kayyyyccyak/kobbobobbbk/koahalyahbk/kobobobabbk/koyayayaobk/kbbbbbbbbbk/.kkkkkkkkk',
  ripe:'...kk..kk/..khmkklmk/..kllmlmk/.kffskfsrk/ksysyssysk/ksrfrsrrrk/kkrrkrkkak/koaboboabk/kayyyyyoak/.kkkkkkkk',
- sail:'......kk/......kskk/......krssk/.....kskkrrrk/.....kbkkkk/....kwbkkkk/...kwwbkck/..kwiwbkwck/.kwwiwbkwick/kwiiiwbkwick/.kkkkkbkkkkkk/kayyaabaaaook/.kobbbboobok/..kbbbbbbbk/.ktijwiiitjk/..kttppptkk'
+ bench:'..kkkkkkkkk/...kyyokkak/.kkbkkkbbkkk/kayyyyyyaaaok/kobbbboooobok/.kkkkkkkkkkk/..kak...kok/..kok...kbk/.kkbk...kkk'
 }
 shapes.fungus=shapes.mush
 shapes.shoot='...kk...k/.kklk.khk/.kjgkkhlk/..kgklmk/...kkgk/..kkbkk/.kobbobk/..kkkkk'
 const rgb=Object.fromEntries(Object.entries(palette).map(([k,c])=>[k,'#'+c]))
 const memo=new Map()
-export const landmarks=['fire','tent','pot','lamp','bed','ripe']
+export const landmarks=['bench','fire','tent','pot','lamp','bed','ripe']
 export const markTypes=Object.keys(shapes)
 export function mapSymbol(type){
  if(memo.has(type))return memo.get(type)
  const cells=shapes[type].split('/')
  const w=Math.max(...cells.map(s=>s.length)),h=cells.length
  const c=surface(w+2,h+2),g=paint(c)
- if(landmarks.includes(type)||type==='sail')for(let j=0;j<h;j++)for(let i=0;i<cells[j].length;i++){
+ if(landmarks.includes(type))for(let j=0;j<h;j++)for(let i=0;i<cells[j].length;i++){
   if(cells[j][i]!=='.')g.box(i,j,3,3,'#fff2b6')
  }
  g.grid(1,1,cells,rgb)
