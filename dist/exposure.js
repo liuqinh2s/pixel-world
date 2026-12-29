@@ -106,7 +106,8 @@ export function makeExposure(){
   for(const b of clouds){
    b.a+=dt
    if(b.a<0||b.a>1.05)continue
-   const x=b.x+offset[0]+b.dir*(1+b.a*b.speed),y=b.y+offset[1]-b.a**1.4*b.up
+   // Leave the lips horizontally before lifting, so the plume clears the eyes.
+   const x=b.x+offset[0]+b.dir*(1+b.a*b.speed),y=b.y+offset[1]+Math.min(1,b.a*6)-Math.max(0,b.a-.21)**1.4*b.up
    const r=Math.round(1+b.r*b.a*1.9)
    g.c.globalAlpha=.86*(1-b.a/1.05)**1.15
    g.ellipse(x,y+1,r,Math.max(1,r-1),'#8ec8e366')

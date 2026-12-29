@@ -23,7 +23,7 @@ export function makeSound(pref,env=globalThis){
  let prior,world,beat=-1,nextBird=4,nextPain=0,thaw=false
  let focused=true
  function download(bank){
-  return env.fetch(new URL('./sounds/'+bank+'.mp3',import.meta.url)).then(r=>{
+  return env.fetch(new URL('./sounds/'+bank+'.mp3'+new URL(import.meta.url).search,import.meta.url)).then(r=>{
    if(!r.ok)throw Error('audio bank unavailable')
    return r.arrayBuffer()
   }).catch(()=>null)
