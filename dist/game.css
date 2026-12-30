@@ -16,20 +16,21 @@ button:active{transform:translateY(2px)}
 button:disabled{opacity:.6;cursor:default}
 @media(hover:hover){button:hover:not(:disabled){filter:brightness(1.16)}}
 .primary{box-shadow:inset 0 0 0 2px #ffcd65,inset 0 4px #ffef9f,inset 0 -5px #b4612f;background:linear-gradient(#ffd571 0 49%,#ffb642 50%);color:#402131;text-shadow:0 1px #fff199}
-.strip{padding:5px 9px;background:#1b264abc;border:2px solid #151b379c;box-shadow:inset 0 2px #afc3ff45;font-size:14px;line-height:1.35;white-space:nowrap;text-shadow:var(--outline);clip-path:var(--cut)}
+.strip{padding:5px 9px;background:#15214969;border:1px solid #151b3773;box-shadow:inset 0 1px #afc3ff45;font-size:13px;line-height:1.35;white-space:nowrap;text-shadow:var(--outline);clip-path:var(--cut)}
 .strip:empty{display:none}
 #angling[data-phase=bite] #pull,#pull.held{background:#ffcd45;color:#481f22;text-shadow:none;box-shadow:inset 0 0 0 3px #ffffbe}
 #message{top:max(16%,74px);left:50%;transform:translateX(-50%);max-width:85%;white-space:normal;text-align:center;z-index:1;color:var(--gold)}
 #floater{font-size:15px;width:max-content;max-width:96%;flex-wrap:wrap;justify-content:center;transform:translate(-50%,-100%);gap:6px;padding:3px 7px;z-index:2}
 #floater .icon{width:26px}#floater .item{white-space:nowrap;gap:2px}
 #tip{z-index:1}
-#finger{width:28px;transform-origin:33% 8%;animation:tap 1.5s infinite;filter:drop-shadow(1px 2px 1px #31232388)}
+#finger{width:24px;transform-origin:33% 8%;animation:tap 1.5s infinite;filter:drop-shadow(1px 2px 1px #31232388)}
 @keyframes tap{0%,100%{transform:translateY(8px)}40%,65%{transform:translateY(0) scale(.92)}}
 .angling :is(#guide,#dock,#active){display:none}
-#angling{width:min(96%,520px);gap:10px;padding:7px 9px;background:#223464bf;border:2px solid #141b41;box-shadow:inset 0 2px #889bee70;clip-path:var(--cut)}
-#dial{min-width:0;flex:1;text-align:center;font-size:14px}
-#pull,#quitFish{touch-action:none;min-height:53px;text-align:center}
-#pull{min-width:86px}
+#angling{width:min(100%,300px);gap:6px;padding:2px;background:#1928556b;border:1px solid #151b4385;box-shadow:none;clip-path:var(--cut)}
+.landscape #angling{align-self:start;width:min(45%,260px)}
+#dial{min-width:0;flex:1;text-align:center;font-size:12px}
+#pull,#quitFish{touch-action:none;min-height:44px;padding:4px 7px;font-size:13px;text-align:center;border:1px solid #132147b0;background:#273f816c;box-shadow:none;text-shadow:var(--outline);color:#fffacb}
+#pull{min-width:58px;background:#7d532c82}
 #track,#haul{background:#111b2b;position:relative;height:18px;margin-top:5px;border:2px solid var(--ink);box-shadow:0 1px #557589}
 #track:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9%,#e4ffdd28 9% 10%)}
 #green,#haul i,#needle{position:absolute;inset:0 auto 0 0;background:#56c990;box-shadow:inset 0 2px #adf09d,inset 0 -2px #279583}
@@ -102,12 +103,10 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 @media(pointer:coarse){kbd,#tip{display:none}}
 @container (width < 600px) or (height < 490px){
  #message{top:25%;font-size:14px}
- #finger{width:28px}
  kbd{display:none}#tip{font-size:13px}
  #floater{font-size:13px;gap:3px}#floater .icon{width:21px}
  #content{padding:2px 11px 14px}
  .panelhead{padding:6px 9px 6px 12px}
- #angling{gap:6px;padding:8px}#pull,#quitFish{font-size:14px;padding:6px;min-width:58px}#dial{font-size:12px}
 }
 @container (height < 490px){
  #overlay{padding:5px}
@@ -154,129 +153,139 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
  #speech{max-width:55%}
 }
 
-/* Field HUD. Keep the same logical insets after landscape fallback. */
+/* A single safe rectangle in game coordinates, including software rotation. */
 #top,#foot{
- --edge:clamp(6px,1.6cqh,12px);
- --north:max(env(safe-area-inset-top),var(--edge));--south:max(env(safe-area-inset-bottom),var(--edge));
- --west:max(env(safe-area-inset-left),var(--edge));--east:max(env(safe-area-inset-right),var(--edge));
+ --north:env(safe-area-inset-top,0px);--south:env(safe-area-inset-bottom,0px);
+ --west:env(safe-area-inset-left,0px);--east:env(safe-area-inset-right,0px);
  color:#fff9e1;text-shadow:var(--outline);font-variant-numeric:tabular-nums
 }
 .rotated :is(#top,#foot){
- --north:max(env(safe-area-inset-right),var(--edge));--south:max(env(safe-area-inset-left),var(--edge));
- --west:max(env(safe-area-inset-top),var(--edge));--east:max(env(safe-area-inset-bottom),var(--edge))
+ --north:env(safe-area-inset-right,0px);--south:env(safe-area-inset-left,0px);
+ --west:env(safe-area-inset-top,0px);--east:env(safe-area-inset-bottom,0px)
 }
 #top{top:var(--north);left:var(--west);right:var(--east);display:flex;justify-content:space-between;align-items:start}
-#foot{inset:0;padding:var(--north) var(--east) var(--south) var(--west);flex-direction:column;justify-content:end;gap:0}
+#foot{inset:0;padding:var(--north) var(--east) var(--south) var(--west);flex-direction:column;justify-content:end}
 
-/* Only the stepped glass is inset. Transparent margins remain tappable. */
+/* Only the colored glass is translucent. Items, wear and digits stay opaque. */
 #top button,#dock button{
  position:relative;isolation:isolate;display:grid;place-items:center;
- border:0;border-radius:0;background:none;box-shadow:none;padding:0;
- width:44px;height:44px;color:inherit;text-shadow:inherit
+ border:0;border-radius:0;background:none;box-shadow:none;padding:0;min-height:0;
+ width:34px;height:34px;flex:none;color:inherit;text-shadow:inherit
 }
 #top button:not(#clock)::before,#dock button::before{
- content:"";position:absolute;pointer-events:none;z-index:-1;inset:var(--gap,4px);
- --line:var(--edge-color,#131c45dc);
- --corners:linear-gradient(90deg,var(--line) 4px,transparent 4px calc(100% - 4px),var(--line) 0);
- clip-path:polygon(0 6px,2px 6px,2px 2px,6px 2px,6px 0,calc(100% - 6px) 0,
-  calc(100% - 6px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 6px,100% 6px,
-  100% calc(100% - 6px),calc(100% - 2px) calc(100% - 6px),calc(100% - 2px) calc(100% - 2px),
-  calc(100% - 6px) calc(100% - 2px),calc(100% - 6px) 100%,6px 100%,
-  6px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 6px),0 calc(100% - 6px));
- border:2px solid var(--line);
- background:var(--corners) top/100% 4px no-repeat,var(--corners) bottom/100% 4px no-repeat,
-  linear-gradient(var(--shine,#a6c6ff62) 2px,transparent 2px calc(100% - 3px),var(--shade,#17205170) 0),
-  var(--glass,#303f8dac)
+ content:"";position:absolute;pointer-events:none;z-index:-1;inset:var(--gap,3px);
+ --line:var(--edge-color,#121c439e);
+ --corners:linear-gradient(90deg,var(--line) 3px,transparent 3px calc(100% - 3px),var(--line) 0);
+ clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,
+  calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,
+  100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),
+  calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,
+  4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px));
+ border:1px solid var(--line);
+ background:var(--corners) top/100% 3px no-repeat,var(--corners) bottom/100% 3px no-repeat,
+  linear-gradient(var(--shine,#bcd5ff66) 1px,transparent 1px calc(100% - 2px),var(--shade,#0d134453) 0),
+  var(--glass,#283b8e61);
+ background-clip:padding-box
 }
 #top button:active,#dock button:active{transform:none}
-#top button:active::before,#dock button:active::before{--shine:#10184279;--shade:#babdf745}
+#top button:active::before,#dock button:active::before{--glass:#91b9ff75;--edge-color:#e8faffcb}
 #top button:focus-visible,#dock button:focus-visible{outline-offset:-2px}
 .left,.quick,#vitals{display:flex;align-items:center}
-.left{gap:6px}
-#portrait{--glass:#3e639aaa;--gap:2px}
-#portrait canvas{width:32px;height:32px;pointer-events:none}
-#vitals{gap:4px}
-.stat{display:grid;justify-items:center;align-content:start;min-width:34px}
-.stat canvas{display:block;width:32px;filter:drop-shadow(0 2px #19163270)}
-.stat b{font-size:14px;line-height:1;margin-top:-2px;z-index:1}
+.left{gap:2px}
+#portrait{--glass:#31588d63;--gap:2px}
+#portrait canvas{width:24px;height:24px;pointer-events:none}
+#vitals{gap:1px}
+.stat{display:grid;justify-items:center;align-content:start;min-width:27px}
+.stat canvas{display:block;width:24px;filter:drop-shadow(0 1px #19163282)}
+.stat b{font-size:12px;line-height:1;margin-top:-2px;z-index:1}
 .stat.low{color:#ffc074;animation:urgent .9s ease-in-out infinite alternate}
 @keyframes urgent{to{filter:brightness(1.32)}}
-.right{display:grid;grid-template-columns:auto auto;gap:2px 6px;justify-items:end}
-#top #clock{width:auto;display:flex;gap:6px;white-space:nowrap;justify-content:end;font-size:14px;line-height:1.2}
-#sky{width:32px;filter:drop-shadow(0 2px #19163280)}
-#hour{display:block;color:#ffe690;font-size:14px}
-.quick img{width:24px}
-.conditions{grid-column:1/-1;display:flex;gap:10px;align-items:center;margin-right:6px;font-size:13px}
+.right{display:grid;grid-template-columns:auto auto;gap:1px 5px;justify-items:end}
+#top #clock{width:auto;display:flex;gap:4px;white-space:nowrap;justify-content:end;font-size:12px;line-height:1.24}
+#sky{width:24px;filter:drop-shadow(0 1px #19163280)}
+#hour{display:block;color:#ffe690}
+.quick img{width:20px}
+.conditions{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-right:4px;font-size:12px}
 #temperature{color:#ffe398}
 #temperature:empty{display:none}
 #top.stacked .right{grid-template-columns:auto;row-gap:0}
-#top.stacked .left{gap:1px}
-#top.stacked #clock{margin-right:5px}
-#top.stacked #vitals{gap:1px}
-#top.stacked .stat{min-width:30px}
-#top.stacked .stat canvas{width:28px}
+#top.stacked #clock{margin-right:4px}
 
-/* Hints float above the belt. The buttons also receive touches outside
-   the painted ribbon. */
+/* The belt always touches its screen edge. The extra lanes grow inward
+   from it, without changing the position of a single shortcut or control. */
+#dock,#belt,#pockets,.lane,#extension,#bagTools{display:flex}
+#dock{
+ position:absolute;bottom:var(--south);left:var(--west);right:var(--east);
+ width:max-content;margin-inline:auto;z-index:4
+}
+#inventory{position:relative}
+#extension{position:absolute;bottom:100%;left:0;flex-direction:column-reverse;align-items:center}
+#pockets{flex-direction:column-reverse}
+#belt,#pockets{pointer-events:auto;touch-action:none}
+#dock:not(.open) #extension{display:none}
+#foot.landscape #dock{
+ top:calc(var(--north) + var(--header));bottom:auto;right:auto;margin:0;flex-direction:column
+}
+.landscape :is(#belt,.lane){flex-direction:column}
+.landscape #extension{top:0;bottom:auto;left:100%;flex-direction:column;align-items:start}
+.landscape #pockets{flex-direction:row}
+#game:has(#dock.open) :is(#tip,#floater,#speech){visibility:hidden}
+#bagTools{pointer-events:auto;align-items:center;justify-content:center;font-size:12px;line-height:1;width:max-content}
+#bagPage{min-width:38px;text-align:center}
+#dock #bagTools button{--gap:2px;--glass:#203b745f;width:40px;height:var(--cell)}
+#dock .pocket,#dock :is(#make,#bag){height:var(--cell);width:var(--cell);--gap:2px}
+#dock .pocket{touch-action:none;--glass:#2e3b9861}
+#dock .pocket:empty{--glass:#2839923d;--shine:#d3e3ff40;--shade:#15194c30;--edge-color:#111c487d}
+.pocket img,#make .icon,#bag .icon{width:24px;filter:drop-shadow(0 1px #15153991)}
+.pocket b{position:absolute;left:4px;bottom:3px;font-size:12px;line-height:1;pointer-events:none}
+.pocket:has(i) img{margin-top:-3px}
+.pocket:has(i) b{bottom:7px}
+.pocket i{position:absolute;pointer-events:none;bottom:4px;left:5px;right:5px;background:#191635c9;height:4px;border:1px solid #17162f}
+.pocket em{display:block;height:100%}
+#dock #make,#dock #bag{--glass:#25598765;--gap:1px}
+#dock #bag[aria-expanded=true]{--edge-color:#bbf6ff;--glass:#427eaa75}
+#dock .pocket.chosen,#dock #bag.hasSelection[aria-expanded=false]{
+ --glass:#ffde4c9e;--shine:#fffbc6;--shade:#d78c20;--edge-color:#ffef80;--gap:1px
+}
+#dock .pocket.chosen::before{box-shadow:inset 0 0 0 1px #ffe85c}
+#dock .pocket.over::before{--glass:#72e9cf8a;--shine:#edffcd;--shade:#35a697;--edge-color:#bcffce}
+.pocket.grabbed img{opacity:.3}
+#bag.more i{position:absolute;top:2px;right:2px;width:7px;height:7px;background:#ffda50;border:1px solid #151833}
+/* Extra inward reach on the exposed edge. Do not cover another lane
+   or alter the hit boxes used for drag/drop when the inventory opens. */
+#dock:not(.open) button::after,.quick button::after{
+ content:"";position:absolute;inset:auto 0 0;height:44px
+}
+.landscape #dock:not(.open) button::after{inset:0 auto 0 0;height:auto;width:44px}
+.quick button::after{inset:0 0 auto}
+
+/* Feedback stays against the active edge, clear of the middle of the map. */
 #guide,#active{
- position:relative;isolation:isolate;max-width:100%;min-height:44px;gap:7px;
- padding:0 6px 0 12px;border:0;background:none;box-shadow:none;clip-path:none;
- white-space:normal;line-height:1.3
+ position:absolute;bottom:calc(var(--south) + var(--cell));left:var(--west);
+ isolation:isolate;max-width:calc(100% - var(--west) - var(--east));min-height:36px;
+ padding:0 2px 0 7px;gap:5px;border:0;background:none;box-shadow:none;clip-path:none;
+ font-size:12px;white-space:normal;line-height:1.35
 }
+.landscape :is(#guide,#active){
+ top:calc(var(--north) + var(--header));bottom:auto;left:calc(var(--west) + var(--cell));
+ max-width:calc(100% - var(--west) - var(--east) - var(--cell) - 108px)
+}
+#foot:not(.landscape) #guide.pointing.fromLeft{left:auto;right:var(--east)}
+.landscape #guide.pointing{margin-left:24px}
 #guide::before,#active::before{
- content:"";position:absolute;z-index:-1;inset:5px 0;
- background:#17204da6;box-shadow:inset 0 2px #c4dcff39,inset 0 -2px #0f153f7d;clip-path:var(--cut)
+ content:"";position:absolute;z-index:-1;inset:6px 0;
+ background:#111d5059;box-shadow:inset 0 1px #c4dcff37,inset 0 -1px #0f153f60;clip-path:var(--cut)
 }
-#guide button,#active button{padding:0 5px;min-width:44px;flex:none;font-size:14px;background:none;border:none;box-shadow:none;color:#ffde7b;text-shadow:inherit}
-#active .icon{width:24px;flex:none}
-#active span{padding:9px 0}
+#guide button,#active button{padding:0 4px;min-width:40px;min-height:36px;flex:none;font-size:12px;background:none;border:none;box-shadow:none;color:#ffde7b;text-shadow:inherit}
+#active .icon{width:20px;flex:none}
+#active span{padding:8px 0}
 #guide:not(:empty){color:#fff5c4}
 #stick{
- width:92px;height:92px;border-radius:50%;border:2px solid #151b3b9e;display:none;
- background:#23386845;box-shadow:inset 0 0 0 2px #b6dcff61;transform:translate(-50%,-50%)
+ width:78px;height:78px;border-radius:50%;border:2px solid #151b3b74;display:none;
+ background:#23386829;box-shadow:inset 0 0 0 1px #b6dcff61;transform:translate(-50%,-50%)
 }
-#stick div{margin:22px;width:44px;height:44px;border:2px solid #171a47c9;background:#394b9cb8;border-radius:50%;box-shadow:inset 0 3px #a4c5ff96,inset 0 -4px #12234462}
-#stick div::before{content:"";display:block;margin:17px;width:6px;height:6px;background:#fdf9d3;box-shadow:-12px 0 #d7faff,12px 0 #d7faff,0 -12px #d7faff,0 12px #d7faff}
-@container (height < 490px){
- .stat canvas{width:28px}.stat b,.conditions{font-size:13px}
- #vitals{gap:1px}
- #message{top:55px;max-width:58%}
- #guide,#active{font-size:13px;gap:5px}
- #guide::before,#active::before{inset:7px 0}
-}
-
-/* The very same live belt becomes row one of the open inventory.
-   The two end controls stay in place while the middle becomes a pager. */
-#dock{display:grid;grid-template-columns:var(--cell) calc(var(--cols) * var(--cell)) var(--cell);gap:6px}
-#dock.open #inventory{position:absolute;top:calc(var(--north) + var(--grid-top));left:var(--west);z-index:4}
-#game:has(#dock.open) :is(#tip,#floater,#speech){visibility:hidden}
-#bagTools{display:none}
-#dock.open #bagTools{display:flex;pointer-events:auto;align-items:center;justify-content:center;gap:6px;text-align:center;font-size:14px;line-height:1.3}
-#dock #bagTools button{flex:none;--gap:2px;font-size:14px}
-#bagPage{min-width:3em}
-#belt,#pockets{display:grid;grid-template-columns:repeat(var(--cols),var(--cell));pointer-events:auto;touch-action:none}
-#dock .pocket{height:var(--cell);width:var(--cell);touch-action:none;--gap:2px;--glass:#323e96b5}
-#dock .pocket:empty{--glass:#26378785;--shine:#abc1ff49;--edge-color:#161d48be}
-#dock.open .pocket:empty{--glass:#2e3d969c}
-.pocket img{width:calc(var(--cell) - 12px);filter:drop-shadow(0 2px #15153980)}
-.pocket b{position:absolute;left:6px;bottom:5px;font-size:14px;line-height:1;pointer-events:none}
-.pocket:has(i) img{margin-top:-4px}
-.pocket:has(i) b{bottom:10px}
-.pocket i{position:absolute;pointer-events:none;bottom:5px;left:7px;right:7px;background:#191635;height:5px;border:1px solid #17162f}
-.pocket em{display:block;height:100%;box-shadow:inset 0 1px #fffbd979}
-#dock .pocket.chosen,#dock #bag[aria-expanded=true],#dock #bag.hasSelection{
- --glass:#ffe548f5;--shine:#fffaa6;--shade:#d8902c;--edge-color:#30213a;--gap:1px
-}
-#dock .pocket.over::before{--glass:#72e9cfde;--shine:#edffcd;--shade:#35a697;--edge-color:#112942}
-.pocket.grabbed img{opacity:.3}
-#dock :is(#make,#bag){height:var(--cell);width:var(--cell);--glass:#394e96cf;--gap:0px;line-height:1;font-size:13px;align-content:center}
-#dock #make{--glass:#256980c7}
-#make .icon,#bag .icon{width:calc(var(--cell) - 19px);margin-bottom:-1px}
-#bag.more i{position:absolute;top:2px;right:2px;width:9px;height:9px;background:#ffda50;border:2px solid #151833}
-#dock.open.centered #inventory{left:var(--west);right:var(--east);width:fit-content;margin-inline:auto}
-@container (width < 540px){
- #dock.open #bagTools{font-size:13px}
-}
+#stick div{margin:19px;width:36px;height:36px;border:2px solid #171a4796;background:#394b9c71;border-radius:50%;box-shadow:inset 0 2px #a4c5ff89,inset 0 -3px #12234462}
+#stick div::before{content:"";display:block;margin:14px;width:4px;height:4px;background:#fdf9d3;box-shadow:-10px 0 #d7faff,10px 0 #d7faff,0 -10px #d7faff,0 10px #d7faff}
 @media(prefers-reduced-motion:reduce){
  .stat.low,#finger{animation:none}
 }

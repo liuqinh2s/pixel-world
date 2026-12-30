@@ -218,7 +218,7 @@ function pause(){
  on('help',manual);on('again',()=>{data.guide=0;setMode('hand');manual()});on('new',newWorld)
 }
 function manual(){
- dialog('生存手册','<p>点空地走过去，拖动控制方向，双指缩放。点背包选物品，再点一次放下。拖到别的格子可换位，拖到地面扔一件。</p>'+
+ dialog('生存手册','<p>点空地走过去，拖动控制方向，双指缩放。竖屏时快捷栏在底边，横屏时在左边。点背包图标展开。点物品拿起，再点一次放下。拖到别的格子可换位，拖到地面扔一件。</p>'+
  '<p>捡枯枝和碎石做石斧，拿斧点树。选石镐点岩石。金光一闪时再点目标能重击。点掉落物捡起这次砍伐或开采的收获。自己扔的东西要单独点。</p>'+
  '<p>选中食物点自己吃，选浆果或胡萝卜点野兔交朋友。选木材点石灶添柴，拿食材点火堆烤熟。锅里放四份食材和一份木材。</p>'+
  '<p>用铲子先铲地皮，再铲裸土挖沟得到土块。也能拖一条线连续开沟。选土块回填，再铺地皮。铲子可以挖掉树桩或回收栈桥。</p>'+
@@ -344,12 +344,12 @@ function helpStep(){
   if(mode!=='hand')return ''
   if(!inv.wood)return point(['twig'],'先捡一根枯枝')
   if(!inv.stone)return point(['stone'],'再捡一块碎石')
-  return active('make','材料齐了，做一把石斧')
+  return active('make','做一把石斧')
  }
  if(mode==='axe')return point(treeTypes,'拿着石斧点树，试着砍倒它')
  if(mode!=='hand')return ''
  const index=data.slots.indexOf('axe')
- return active(index>=pack.columns?'bag':'pocket'+index,'在背包里选中石斧')
+ return index>=pack.count?active('bag','打开背包选石斧'):active('pocket'+index,'选中石斧')
 }
 function guide(){
  const f=$('finger')
@@ -363,7 +363,12 @@ function guide(){
   ;[x,y]=toCss(...view.screen(guidePos.x,guidePos.y));y-=10
   if(x<15||x>w-20||y<68||y>h-100){f.hidden=true;return}
  }
- f.hidden=false;f.style.left=x+2+'px';f.style.top=y+(guideId?-31:2)+'px'
+ // Aim toward the dock from inside the world. Keep the lesson off the fingertip.
+ if(guideId){
+  f.style.rotate=w>h?'-90deg':'180deg'
+  x+=w>h?4:-8;y+=w>h?-2:-14
+ }else{x+=2;y+=2;f.style.rotate=''}
+ f.hidden=false;f.style.left=x+'px';f.style.top=y+'px'
 }
 function handleActivity(){
  const f=sim.fishing,now=performance.now()
@@ -424,6 +429,8 @@ function hud(){
  p.umbrella=mode==='umbrella'
  pack.render()
  let txt=helpStep()
+ $('guide').classList.toggle('pointing',!!guideId&&!pref.reduced)
+ $('guide').classList.toggle('fromLeft',guideId==='make'||(guideId?.startsWith('pocket')&&data.slots.indexOf('axe')<pack.count/2))
  $('guide').innerHTML=txt?txt+'<button id="skip">跳过</button>':''
  if(txt)on('skip',()=>{data.guide=9;dirty=true;save()})
  const active=$('active'),tell=hint(mode,data)
@@ -498,7 +505,7 @@ window.addEventListener('keydown',e=>{
  }
  if((k===' '||k==='e')&&reelInput.pending(performance.now()))return
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){pressed.add(k);return}
- if(/^[0-9]$/.test(k)&&(+k||10)<=pack.columns)return pack.use((+k||10)-1)
+ if(/^[0-9]$/.test(k)&&(+k||10)<=pack.count)return pack.use((+k||10)-1)
  const f=({' ':action,e:action,r:()=>setMode('rod'),q:()=>setMode('shovel'),g:()=>setMode('study'),b:()=>build(),i:()=>pack.toggle(),m:map})[k]
  if(f)f()
 })

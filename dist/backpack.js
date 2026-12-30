@@ -34,25 +34,21 @@ export function organize(d){
  }
  while(a.length&&!a.at(-1))a.pop()
 }
-// Dimensions are in the game's upright coordinate space, after safe area insets.
-// Keep space for the player beside the grid, or below it in portrait.
-export function packLayout(width,height){
- const cell=width>=960&&height>=540?48:44
- const stacked=width<470,centered=width<=height||stacked
- const top=stacked?114:52
- const fit=Math.floor((width-12)/cell)-2
- const side=centered?10:Math.floor((width/2-28)/cell)
- const columns=Math.max(3,Math.min(10,fit,side))
- // Page controls take the place of the shortcut row at the bottom.
- const limit=centered?height/2-38:height-cell-6
- const rows=Math.max(1,Math.min(4,Math.floor((limit-top)/cell)-1))
- return {cell,columns,rows,top,stacked,centered}
+// Measure along the fixed edge, then inward. The first lane is always the
+// shortcut belt, including after rotation. Extra lanes never move that belt.
+export function packLayout(width,height,landscape=width>height){
+ const header=36,along=landscape?height-header:width
+ const cell=Math.min(along<460?34:36,Math.floor(along/5))
+ const slots=Math.max(3,Math.min(10,Math.floor(along/cell)-2))
+ const inward=landscape?width/2-28:height/2-44
+ const lanes=Math.max(1,Math.min(4,Math.floor(inward/cell)-1))
+ return {cell,slots,lanes,header,landscape,stacked:width<376}
 }
 export function backpack({state,coords,size,select,refresh,discard,build,save}){
  const nav=$('dock'),belt=$('belt'),pockets=$('pockets'),ghost=$('dragItem')
- let columns=5,rows=2,cursor=0,drag,signature=''
- $('make').innerHTML=pic('make')+'<span>制作</span>'
- $('bag').innerHTML=pic('bag')+'<span>背包</span><i></i>'
+ let count=5,lanes=2,cursor=0,drag,signature=''
+ $('make').innerHTML=pic('make')
+ $('bag').innerHTML=pic('bag')+'<i></i>'
  function toggle(open=pockets.hidden){
   cancel()
   pockets.hidden=!open
@@ -60,7 +56,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
   if(open)showSelected(state().mode)
   $('bag').setAttribute('aria-expanded',open)
   $('bag').setAttribute('aria-label',open?'收起背包':'展开背包')
-  $('bag').querySelector('span').textContent=open?'收起':'背包'
+  $('bag').title=open?'收起背包 I':'展开背包 I'
   nav.classList.toggle('open',open);refresh()
  }
  $('make').onclick=()=>{toggle(false);build()}
@@ -71,28 +67,27 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
   const [w,h]=size()
   const foot=$('foot'),s=getComputedStyle(foot)
   const plan=packLayout(w-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),
-   h-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom))
-  columns=plan.columns;rows=plan.rows
+   h-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom),w>h)
+  count=plan.slots;lanes=plan.lanes
   $('top').classList.toggle('stacked',plan.stacked)
-  nav.classList.toggle('centered',plan.centered)
+  foot.classList.toggle('landscape',plan.landscape)
   foot.style.setProperty('--cell',plan.cell+'px')
-  foot.style.setProperty('--cols',columns)
-  foot.style.setProperty('--grid-top',plan.top+'px')
+  foot.style.setProperty('--header',plan.header+'px')
   cursor=0;signature=''
   if(!pockets.hidden)showSelected(state().mode)
  }
  function showSelected(id){
   const {data:d}=state();organize(d)
   const i=d.slots.indexOf(id)
-  if(i>=columns)cursor=Math.floor((i-columns)/(columns*rows))
+  if(i>=count)cursor=Math.floor((i-count)/(count*lanes))
  }
  function render(){
   if(drag)return
   const {data:d,mode}=state();organize(d)
-  const slots=d.slots,cap=columns*rows,pages=Math.max(1,Math.ceil((slots.length-columns)/cap))
+  const slots=d.slots,cap=count*lanes,pages=Math.max(1,Math.ceil((slots.length-count)/cap))
   cursor=Math.max(0,Math.min(cursor,pages-1))
   const ratio=id=>life(id)?Math.max(1,Math.ceil(100*condition(d,id)/life(id))):0
-  const key=JSON.stringify([mode,columns,rows,pockets.hidden,cursor,slots.map(k=>[k,d.inv[k],ratio(k)])])
+  const key=JSON.stringify([mode,count,lanes,pockets.hidden,cursor,slots.map(k=>[k,d.inv[k],ratio(k)])])
   if(key===signature)return
   signature=key
   const cell=i=>{
@@ -102,13 +97,16 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
    return '<button data-pos="'+i+'" id="pocket'+i+'" aria-label="'+tag+'" title="'+tag+'" aria-pressed="'+sel+'" class="pocket'+(sel?' chosen':'')+'">'+
     (id?pic(id)+(n>1?'<b>'+n+'</b>':'')+(pct?'<i><em style="width:'+pct+'%;background:'+(pct<20?'#ff6947':pct<50?'#ffb347':'#96dc87')+'"></em></i>':''):'')+'</button>'
   }
-  belt.innerHTML=Array.from({length:columns},(_,i)=>cell(i)).join('')
-  $('bag').classList.toggle('more',!!slots.slice(columns).find(Boolean))
-  $('bag').classList.toggle('hasSelection',slots.indexOf(mode)>=columns)
+  const lane=base=>Array.from({length:count},(_,i)=>cell(base+i)).join('')
+  belt.innerHTML=lane(0)
+  $('bag').classList.toggle('more',slots.slice(count).some(Boolean))
+  $('bag').classList.toggle('hasSelection',slots.indexOf(mode)>=count)
   if(!pockets.hidden){
-   pockets.innerHTML=Array.from({length:cap},(_,i)=>cell(columns+cursor*cap+i)).join('')
-   $('bagPage').textContent=pages>1?(cursor+1)+' / '+pages:'拖动换格 · 拖到地上扔出 1 件'
-   $('pageBack').hidden=$('pageNext').hidden=pages<=1
+   const first=count+cursor*cap
+   const visible=pages>1?lanes:Math.min(lanes,Math.max(2,Math.ceil((slots.length-first)/count)))
+   pockets.innerHTML=Array.from({length:visible},(_,i)=>'<div class="lane">'+lane(first+i*count)+'</div>').join('')
+   $('bagTools').hidden=pages<=1
+   $('bagPage').textContent=pages>1?(cursor+1)+' / '+pages:''
    $('pageBack').disabled=cursor===0;$('pageNext').disabled=cursor+1>=pages
   }else pockets.textContent=''
  }
@@ -169,5 +167,5 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
   el.onclick=e=>{const b=e.target.closest('[data-pos]');if(b&&e.detail===0)use(+b.dataset.pos)}
   el.oncontextmenu=e=>e.preventDefault()
  }
- return {toggle,layout,showSelected,render,use,cancel,get open(){return !pockets.hidden},get columns(){return columns}}
+ return {toggle,layout,showSelected,render,use,cancel,get open(){return !pockets.hidden},get count(){return count}}
 }
