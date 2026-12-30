@@ -1,15 +1,13 @@
+import {handTool} from './implements.js'
 // Palettes and grip-relative cels, drawn underneath the thumb of the live sleeve.
 const colors={k:'382336',d:'464059',s:'52708a',v:'a2c6d2',w:'fffce2',m:'824138',a:'c97a43',o:'f5ac56',h:'ffdc7e',r:'de4631',t:'bf7245',b:'398eaa',c:'70ccdf',f:'65a74c',g:'30665b'}
 const heads={
- axe:[-3,-3,'..kkkk.k/.kmomkkvk/kmmomvvvk/.kmomsvvwk/..kmksvvwk/...k.ksvwk/......kkk'],
- pick:[-6,-3,'.....kkk/...kkmokkk/.kkvvvovvvkk/kwvvssmssvvwk/kvskkk.kkksvk/ksk.......ksk/kk.........kk'],
- shovel:[-4,-4,'...kkk/...kmk/.kkmookk/kwvvovvvk/kwvvsvvvk/kwvvsvvsk/.kwvvvsk/..kwvsk/...kkk'],
  bench:[-5,-5,'..kkkkkkkkkkk/.khhooohhhooak/koooaaaoooaatk/ktaaammttaammk/.kkokkkkktakk/..kok..kkotk/..kmkkkaomkk/..kk..kkkmk/........kk'],
  boat:[-6,-4,'.........kkk/kk...kkkkhok/khkkkhoaoak/kaohhommakk/.kmmmaook/..kaaamkk/...kkkk'],
  study:[-3,-6,'..kkkkkkk/.kgfffgkak/kgffhhfkak/kgfwhhfkak/kgfffffkak/kgfffggkwk/kgfggkkhwk/kkkwhhhkk/.kkkkkk'],
  torch:[-3,-5,'..kkk/.khhok/khottok/koaamak/kmttaak/.khhok/.kmmmk/..kkk']
 }
-export const canCarry=id=>Object.hasOwn(heads,id)||id==='can'||id==='rod'
+export const canCarry=id=>handTool(id)||Object.hasOwn(heads,id)||id==='can'||id==='rod'
 export function carry(stamp,put,f,id,time,lit=false){
  const [x,y]=f.hand,sway=f.swing||0
  const line=(a,b,u,v,col)=>{
@@ -33,10 +31,9 @@ export function carry(stamp,put,f,id,time,lit=false){
   return
  }
  let u=4,v=1
- if(id==='pick'||id==='axe'||id==='torch'){
-  u=(id==='torch'?5:7)+sway;v=id==='torch'?-9:-10
-  shaft(-2,3,u,v)
- }else if(id==='shovel'){shaft(-5,-3,8+sway,4);stamp(x-8,y-6,'..kk./.khok/koamk/kkmk./.kk',colors);u=8+sway;v=4}
+ if(id==='torch'){
+  u=5+sway;v=-9;shaft(-2,3,u,v)
+ }
  else if(id==='study'){u=3;v=0}
  const [dx,dy,rows]=heads[id]
  stamp(x+dx+u,y+dy+v,rows,colors)

@@ -10,7 +10,7 @@ import {climate,PERIOD} from '../dist/seasons.js'
 import {fieldArt} from '../dist/forest.js'
 import {boatArt,panorama,drawTraveller,drawTruffle} from '../dist/lake-art.js'
 import {hero} from '../dist/actors.js'
-import {frameFor} from '../dist/poses.js'
+import {frameFor,workMotion} from '../dist/poses.js'
 
 // The pixel painter only needs a buffer and a place to copy the finished pixels.
 class Pixels {
@@ -106,10 +106,11 @@ test('a tool, rod or offered berry occupies one hand even in rain or torchlight'
  for(const dir of [-1,1]){
   p.flip=dir<0
   const check=(actual,pose)=>{
-   const [x,y]=frameFor({face:1,...pose},1).hand
-   assert.deepEqual(actual,[x*dir,y])
+   const view={face:1,flip:dir<0,...pose}
+   const [x,y]=frameFor(view,1).hand,[sx,sy]=workMotion(view)
+   assert.deepEqual(actual,[x*dir+sx,y+sy])
   }
-  for(const tool of ['axe','pick','hammer','spade'])check(draw({tool,progress:.62,dx:28*dir,dy:0}),{axe:.62})
+  for(const tool of ['axe','pick','hammer','spade'])check(draw({tool,progress:.62,dx:28*dir,dy:0}),{axe:.62,tool})
   for(const held of [false,true])check(draw(null,{held,dx:dir*50}),{angling:{held}})
   check(draw(null,null,.26),{offer:.5})
   check(draw({progress:.5}),{gather:.5})

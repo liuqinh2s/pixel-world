@@ -1,4 +1,4 @@
-import {makeExposure,exposure} from './exposure.js'
+import {makeExposure,exposure,screenRim} from './exposure.js'
 import {wildlife,signs,colony,iris} from './living.js'
 import {paint,surface} from './pixels.js'
 import {terrain,shadow,tileMark as diamond} from './terrain.js'
@@ -53,7 +53,8 @@ export function coversHarvest(it,points){
  }
  return false
 }
-export function createView(canvas,sim){
+export function createView(canvas,sim,overlay){
+ const rim=overlay&&screenRim(overlay)
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],animals=[],pointer,mode='hand',reduce=false
  let preview=[]
@@ -73,6 +74,7 @@ export function createView(canvas,sim){
  const screen=(x,y)=>{let [a,b]=project(x,y);return [offset[0]+Math.round(a),offset[1]+Math.round(b)]}
  function resize(width,height,zoom){
   const base=Math.max(1,Math.round(Math.min(Math.max(width,height)/400,Math.min(width,height)/240)))
+  rim?.resize(width,height)
   const factor=clamp((width<550&&height>470?width/302:height<510?height/238:base)*zoom,Math.max(1,width/950,height/700),8)
   W=canvas.width=Math.ceil(width/factor);H=canvas.height=Math.ceil(height/factor);c.imageSmoothingEnabled=false
   veil.canvas.width=W;veil.canvas.height=H
@@ -123,7 +125,9 @@ export function createView(canvas,sim){
    if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41])
    if(o.t==='lamp'&&!o.off)lights.push([x,y,80,o.beam])
    if(x<-52||y<-17||x>W+52||y>H+108)continue
-   shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k})
+   // Keep the bed under the boots when the player crosses its centre.
+   const underfoot=(o.t==='bed'||o.t==='ripe')&&key(p.x,p.y)===k
+   shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k,underfoot})
   }
   if(mode==='shovel')for(const a of preview.length?preview:sim.furrow){
    const [x,y]=screen(a.x,a.y)
@@ -176,6 +180,7 @@ export function createView(canvas,sim){
   }
   const [px,py]=screen(p.x,p.y)
   let grip,cover
+  const toolPath=[]
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
   shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})
   if(p.torch>0)lights.push([px,py-10,62])
@@ -221,7 +226,7 @@ export function createView(canvas,sim){
    let x=Math.round(p.x+Math.random()*18-9),y=Math.round(p.y+Math.random()*18-9)
    if(pass(w,x,y)&&Math.hypot(p.x-x,p.y-y)>5)animals.push({x,y,timer:1,seed:Math.random()*12,hop:0})
   }
-  objects.sort((a,b)=>a.y-b.y||a.x-b.x);items=objects
+  objects.sort((a,b)=>(a.underfoot?py-1:a.y)-(b.underfoot?py-1:b.y)||a.x-b.x);items=objects
   for(let it of objects){
    let {x,y,obj:o,v,big,k}=it
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
@@ -231,6 +236,13 @@ export function createView(canvas,sim){
     if(p.aboard)skiff(g,x,y,actor,false)
     let mouth=[x+(p.flip?-6:6),y-19]
     grip=hero(g,x,y,actor,t,sim.job,sim.fishing,sim.repel,sky.wet,sim.data.time-pet?.since,{
+     onTool:(u,v)=>{
+      // Probe the held blade and the contact tile for the whole stroke.
+      // Translucent foreground trees still receive taps on their trunks.
+      toolPath.push({x:x+u,y:y+v,base:y})
+      const j=sim.job
+      if(j)toolPath.push({x:x+j.dx,y:y+j.dy-(j.tool==='spade'?2:8),base:y})
+     },
      item:sim.data.inv[mode]?mode:null,chill:state.chill,wince:sim.hurt>.11,
      mouth:speech.mouth,point:speech.point,exhale:effects.exhale,onMouth:(u,v)=>{mouth=[x+u,y+v]},
      storm:sky.weather==='storm',reduce,onCover:d=>{cover={x:x+d.x,y:y+d.y,feet:y}}
@@ -259,7 +271,8 @@ export function createView(canvas,sim){
    it.shift=dx
    const covers=(big||o.t==='tent')&&visibleHarvest.length&&coversHarvest(it,visibleHarvest)
    if(covers)it.fade=true
-   if(it.fade)c.globalAlpha=covers?.24:.36
+   const toolCovered=big&&toolPath.length&&coversHarvest(it,toolPath)
+   if(it.fade||toolCovered)c.globalAlpha=covers||toolCovered?.24:.36
    const img=art.img,ax=x-art.cx,ay=y-art.cy
    if(o===focus&&!it.fade)c.filter='brightness(1.28) saturate(1.1)'
    if(it.shift){
@@ -386,7 +399,8 @@ export function createView(canvas,sim){
   land.draw(c,w,offset[0],offset[1],t,sim.sky.season)
   fx.ground(offset)
   drawWorld(dt)
-  effects.edges(c,W,H,state,sim.hurt,sim.data.time,reduce)
+  if(rim)rim.paint(effects,state,sim.hurt,sim.data.time,reduce)
+  else effects.edges(c,W,H,state,sim.hurt,sim.data.time,reduce)
  }
  function nearbyRabbit(){
   let nearest,dist=5.4

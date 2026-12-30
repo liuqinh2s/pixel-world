@@ -76,11 +76,11 @@ test('rain flattens on the panel and splits into a pair of rising drops',()=>{
  assert.ok(hit(x,y)&&hit(x-1,y-1)&&hit(x+1,y-1))
  assert.ok(bounce(x-3,y-6)&&bounce(x+2,y-4))
 })
-test('both eyes remain visible behind glasses with all hats and hairstyles',()=>{
+test('two front eyes and the single visible profile eye survive every hat, haircut and pair of glasses',()=>{
  for(const face of [0,1])for(const glasses of [1,2,3])for(let hat=0;hat<8;hat++)for(let hair=0;hair<9;hair++){
   const pixels=new Map()
   figure((x,y,c)=>pixels.set(x+','+y,c),{...baseLook,glasses,hat,hair,iris:2},{face},.1)
-  assert.equal([...pixels.values()].filter(c=>c===irises[2]).length,2)
+  assert.equal([...pixels.values()].filter(c=>c===irises[2]).length,face===1?1:2,JSON.stringify({face,glasses,hat,hair}))
  }
 })
 test('the atlas respects fog and round-trips taps in both projections',()=>{

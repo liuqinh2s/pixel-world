@@ -1,4 +1,5 @@
 import {coverAt,parasol,ceiling} from './umbrella.js'
+import {workMotion} from './poses.js'
 import {figure} from './avatar.js'
 /* 灯船湖畔 · 湖口。All positions in native pixels. */
 import {surface} from './pixels.js'
@@ -765,31 +766,26 @@ const tips=[
  [[18,-22],[16,-26],[13,-32],[9,-36],[15,-34],[22,-27],[26,-18],[26,-7],[23,-4],[20,-11],[18,-22]],
  [[19,-19],[22,-25],[17,-29],[13,-34],[10,-38],[7,-40],[4,-39],[0,-35],[1,-33],[13,-29],[19,-19]]
 ]
-const toolHeads={
- axe:['...kkk...','..kffsk..','..kvsdk..','..kmomk..','..kvvsk..','.kvvssk..','.kvsssdk.','.kfffffk.','..kkkkk..'],
- pick:['..kkk..','...kfk.','...kfvk','...kfvk','...kvsk','...kvsk','..kmomk','..kmmmk','...kvsk','...kvsk','..kfsk.','..kfvk.','.kfvk..','kffk...','.kk....'],
- hammer:['.kkkkkkk.','.khhhhok.','.kammoak.','..kmmmk..','..kmmmk..','.kaomoak.','.koaaaok.','.kkkkkkk.'],
- spade:['..kkkkk..','..komok..','..kmmmk..','.kfvvvsk.','.kfvsvsk.','.kfvsvsk.','.kfvsvsk.','..kvsvk..','...kfk...','....k....']
-}
+const mallet=['.kkkkkkk.','.khhhhok.','.kammoak.','..kmmmk..','..kmmmk..','.kaomoak.','.koaaaok.','.kkkkkkk.']
 const metal={k:'362436',d:'42415a',s:'52708a',v:'a2c6d2',f:'fffce2',m:'824138',a:'c97a43',o:'f5ac56',h:'ffdc7e'}
 function held(f,dir,pose){
  const [x,y]=f.hand
  if(f.prop==='tool'){
-  const i=f.phase,tool=pose.tool||'axe',pick=tool==='pick'
+  const i=f.phase
   let [ex,ey]=tips[f.face][i]
   const weight=[0,0,0,0,0,.15,.48,1,.92,.4,0][i]
   if(weight){
    const [u,v]=tips[f.face][7]
    const [dx,dy]=pose.aim||[f.side?28:0,f.side?0:f.back?-28:28]
-   ex+=I((max(0,abs(dx)-(pick?6:2))-u)*weight)
-   ey+=I((dy-(pick?10:7)-v)*weight)
+   ex+=I((max(0,abs(dx)-2)-u)*weight)
+   ey+=I((dy-7-v)*weight)
    if(f.face===0&&ey>10)ey-=I(4*weight)
   }
   const r=Math.hypot(ex-x,ey-y)||1,cs=(ex-x)/r,sn=(ey-y)/r
   const X=dir*(x-I(cs*2)),Y=y-I(sn*2)
   for(const [u,v] of [[1,0],[-1,0],[0,-1],[0,1]])line(X+u,Y+v,dir*ex+u,ey+v,metal.k)
   line(X,Y,dir*ex,ey,metal.o)
-  const blade=toolHeads[tool]||toolHeads.axe,ox=blade[0].length>>1,oy=blade.length>>1
+  const blade=mallet,ox=blade[0].length>>1,oy=blade.length>>1
   const forward=f.face===0&&(i===7||i===8)&&abs(ex)<7
   // In the front view the cutting edge is on the leading, lower edge.
   const ux=forward?1:cs,uy=forward?0:sn
@@ -809,9 +805,14 @@ function player(x,y,pose={}){
  x=I(x);y=I(y)
  shadow(x-1,y,10,2)
  let frame
- local(x,y,()=>{frame=figure(p,pose.look,pose,clock,(cel,dir)=>held(cel,dir,pose))})
+ const [sx,sy]=workMotion(pose)
+ const shifted=(sx||sy)?{...pose,
+  onMouth:(u,v)=>pose.onMouth?.(u+sx,v+sy),
+  onTool:(u,v)=>pose.onTool?.(u+sx,v+sy),
+  aim:pose.aim&&[pose.aim[0]-sx,pose.aim[1]-sy]}:pose
+ local(x+sx,y+sy,()=>{frame=figure(p,pose.look,shifted,clock,(cel,dir)=>held(cel,dir,shifted))})
  z=z0
- return [frame.hand[0]*(pose.flip?-1:1),frame.hand[1]]
+ return [sx+frame.hand[0]*(pose.flip?-1:1),sy+frame.hand[1]]
 }
 const fur={k:'452e37',o:'78423c',p:'ff9890',h:'fff8d7',v:'ffdbac',w:'ffffff',c:'f2b288',d:'613648'}
 const sitting='...kkkkkk/..kwwhhhhk/.kwwhhhhhhkkk/.khhkhhhhhhhhk..k/khhhkhhhwhhhhhkkwk/kphhhpphhhhhhhvkhk/.kvhhhhhhhhhvvhhk/..kkvhhhvchhvvkk/...khvkkvhhvvk/...kkk..kkkkk'

@@ -10,7 +10,7 @@ export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1,rain={}){
  const face=row?1:eating?0:angling||offer?1:p.face,flip=eating?false:angling?angling.dx<0:p.flip
  return drawTraveller(g,x,y,time,{
   row,item:free&&!row&&(!p.aboard||rain.item==='rod')?(p.torch>0&&!rain.item?'torch':rain.item):null,point:rain.point,mouth:rain.mouth,chill:rain.chill,wince:rain.wince,
-  onMouth:rain.onMouth,exhale:rain.exhale,reduced:rain.reduce,
+  onMouth:rain.onMouth,onTool:rain.onTool,exhale:rain.exhale,reduced:rain.reduce,
   look:p.look,smile:offer,face,flip,walking:free&&!p.aboard&&p.walking,step:p.step*.4,
   angling,offer:offer?fed/.52:undefined,gather:job&&!act&&!eating&&!pouring?job.progress:undefined,
   eat:eating?job.progress:undefined,food:eating?job.item:undefined,

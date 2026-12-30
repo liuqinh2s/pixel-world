@@ -142,3 +142,23 @@ export function makeExposure(){
  }
  return {breath,edges,get exhale(){return air>0}}
 }
+
+// Match the viewport, never the zoomed terrain buffer. Only orientation or
+// a window resize can change the scale and seed positions of the rim.
+export function screenRim(canvas){
+ const c=canvas.getContext('2d')
+ let active=true
+ function resize(width,height){
+  const scale=clamp(Math.min(width,height)/250,1,4)
+  const w=Math.ceil(width/scale),h=Math.ceil(height/scale)
+  if(canvas.width===w&&canvas.height===h)return
+  canvas.width=w;canvas.height=h;c.imageSmoothingEnabled=false;active=false
+ }
+ function paint(fx,state,hurt,time,reduced){
+  const {width:w,height:h}=canvas
+  if(active)c.clearRect(0,0,w,h)
+  active=!!(state.cold||state.hot||warning(state,hurt,time,reduced))
+  if(active)fx.edges(c,w,h,state,hurt,time,reduced)
+ }
+ return {resize,paint}
+}

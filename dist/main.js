@@ -84,7 +84,7 @@ function handle(type,o){
  }
 }
 function init(d){
- data=d;sim=session(data,handle);view=createView(canvas,sim);lastSave=d.time
+ data=d;sim=session(data,handle);view=createView(canvas,sim,$('weatherRim'));lastSave=d.time
  field=workshop({sim,setMode,button,on,dialog,close,note})
  camp=campUI({sim,button,dialog,close,choice,cost,on,setMode})
  talkTime=0;$('speech').hidden=true;pack.toggle(false)
@@ -175,7 +175,7 @@ function release(){
 }
 function close(){
  if(badSave||data?.dead)return
- overlay.hidden=true;menu='';release();last=performance.now();dirty=true
+ overlay.hidden=true;menu='';release();mix.focus();last=performance.now();dirty=true
 }
 function dialog(title,html,id='other',locked=false){
  menu=id;pack.toggle(false);release();quiet();overlay.hidden=false;$('paneltitle').textContent=title;$('close').hidden=locked
@@ -579,10 +579,10 @@ window.addEventListener('resize',resize)
 window.addEventListener('focus',()=>{if(!menu)mix.focus()})
 window.addEventListener('blur',()=>{release();save();quiet()})
 document.addEventListener('visibilitychange',()=>{
- release();last=performance.now();if(document.hidden){save();quiet()}else resize()
+ release();last=performance.now();if(document.hidden){save();quiet()}else{if(!menu)mix.focus();resize()}
 })
 window.addEventListener('pagehide',save)
-window.addEventListener('pageshow',()=>{last=performance.now();resize()})
+window.addEventListener('pageshow',()=>{last=performance.now();if(!menu)mix.focus();resize()})
 canvas.addEventListener('contextrestored',()=>{view.reset();resize()})
 function frame(now){
  const seconds=(now-last)/1000;last=now

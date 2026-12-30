@@ -1,3 +1,4 @@
+import {implement,handTool} from './implements.js'
 import {carry} from './carry.js'
 import {heads,straw,brimFace,hood,shirts,backs,packs} from './thread.js'
 import {baseLook,dyes,skins,hairs,irises} from './looks.js'
@@ -9,12 +10,12 @@ const art={k:ink,l:'532c36',d:'74373a',w:'fff6d9',f:'fff4ce',s:'ffdcaa',t:'e7b98
  W:milk,P:'ffa194',z:'f2b988',I:flax,N:'ffc569',K:'ffd981',G:'a54a24',g:'d27326',y:'f4a330',j:'fed053'}
 const smooth=[
  '.....kkkkkk/...kkcccccckk/..kccnnnnnncck/.kccnnnnnnnnnck/.kcnnnnnnnnnnnk/kpcnnnnnnnnnccpk/kpcnnnnnnnnnccpk/kpcnnennnnnencpk/.kcnnennnnnencpk/.kccZZnnnnnZZck/..kdnnnncnnnndk/...kpcnnnnncpk/....kkccccckk',
- '.....kkkkkk/...kkcccccckk/..kccnnnnnncck/.kccnnnnnnnnnck/.kcnnnnnnnnnnnck/kpcnnnnnnnnnnnnk/kpcnncnnnnnnnnnk/kpcnccnennnnnenck/.kpcccnennnnnenck/.kpcpcZZnnnnnZZck/..kpccnnnncnnnck/...kkpccnnnnnck/.....kkpccccck',
+ '.....kkkkkk/...kkcccccckk/..kccnnnnnncck/.kccnnnnnnnnnck/.kcnnnnnnnnnnnck/kpcnnnnnnnnnnnnk/kpccnncppcnnnnnk/kpccnpcncnnennnk/.kpcnccpcnnennnck/.kpcccpnnnZZnnnck/..kppccnnnnnnnck/...kkppcnnnnnck/.....kkkpppppk',
  '.....kkkkkk/...kkcccccckk/..kccnnnnnncck/.kccnnnnnnnnnck/.kcnnnnnnnnnnnk/kpcnnnnnnnnnccpk/kpcnnnnnnnnnccpk/kpccnnnnnnnnccpk/.kpccnnnnnnccpk/..kpccccccccpk/...kppccccppk/....kkkkkkkkk'
 ]
 const crop=[
  '.......kk/....kkkhhkkk/..kkhuiiuuuhkk/.khuuiuuuuhhuhk/.khhuihuuhuhhhdkk/khdhhhdhdhhddhhk/khdhdcpddhpcpddk/khdpcnnpddnnccdk/.kdcnnnncpnnncdk/.klcnnnnnnnnnclk',
- '.......kk/....kkkhhkkk/..kkhuiiuuuhkk/.khuuiuuuuhhuhk/.khhuihuuhuhhhdkk/khdhhhdhdhhddhhk/khdhhdhdhddccddk/khdhhdhdhdcnncck/klhdhdhdhpcnnnck/.kldhdpddcnnnnnk/.klhdppdknnnnnnkk/..khhdlk/..klldlk/...kkklk',
+ '.......kk/....kkkhhkkk/..kkhuiiuuuhkk/.khuuiuuuuhhuhk/.khhuihuuhuhhhdkk/khdhhhdhdhhddhhk/khdhhdhdhddccddk/khdhhdhdhdcnncck/klhdhdhdpcnnnnck/.kldhddpccnnnnnk/.klhdldk/..khhdlk/..klldlk/...kkklk',
  '.......kk/....kkkhhkkk/..kkhuiiuuuhkk/.khuuiuuuuhhuhk/.khhuihuuhuhhhdkk/khdhhhdhuhhdhhhk/khdhhuhhhuhhhddk/khdhhhhdhhhhdhdk/.kldhdhldhddhdlk/.klhhdlhddhdlhdk/..kldhddhldhddk/...kldlldddllk/....kkkkkkkkk'
 ]
 // Small hand-held food needs its own silhouettes. A scaled bag icon
@@ -114,7 +115,8 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  const hand=(which,base,pal,reverse=false)=>stamp((reverse?-base:base)+which.x,level+which.y,which.rows,pal,reverse)
  const bag={...art,...ramp('ldoa',pack),m:pack[0],j:pack[3],L:'477644',A:'91b74a',V:'ef634d',Y:'ffc54e'}
  const prop=()=>{
-  if(f.prop==='carry')carry(stamp,put,f,pose.item,pose.reduced?0:time,pose.glow)
+  if(f.prop==='carry'&&handTool(pose.item)||f.prop==='tool'&&propPainter&&pose.tool!=='hammer')implement(put,f,pose,skin,sleeve)
+  else if(f.prop==='carry')carry(stamp,put,f,pose.item,pose.reduced?0:time,pose.glow)
   else if(f.prop==='can')watering(stamp,put,pose,f)
   else if(f.prop&&propPainter)propPainter(f,dir)
  }
@@ -130,7 +132,8 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  if(v.bag&&side)stamp(tx-7,-13+ty,packs[v.bag][1],bag)
  const shirt=back&&backs[v.shirt]||shirts[v.shirt][+side]
  stamp(tx-(side?4:v.shirt===1?6:5),-14+ty,shirt,fabric)
- if(!side&&!back&&meal<0)hand(far,tx-5,sleeve,true)
+ const bracing=f.prop==='tool'&&propPainter&&pose.tool!=='hammer'&&(pose.tool==='spade'||phase>0&&phase<10)||f.prop==='carry'&&pose.item==='shovel'
+ if(!side&&!back&&meal<0&&!bracing)hand(far,tx-5,sleeve,true)
  if(v.bag&&back)stamp(tx-4,-13+ty,packs[v.bag][0],bag)
  // The collar overlaps the chin and body even in the deepest gathering pose.
  const collar=v.scarf?body:{...body,r:cloth[2],R:cloth[0],O:cloth[3]}
@@ -189,7 +192,8 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
     if(actual===4)dot(x+outward,y+1,eye)
    }
   }
-  const [x,y]=anchors[0]||[-3,-21],mid=side?x+3:0
+  const [x,y]=anchors[0]||[-3,-21],mid=side?x+2:0
+  if(side&&!v.glasses){dot(x-1,y-2,hair[1]);dot(x,y-2,hair[1])}
   if(v.cheek===2)for(const u of side?[x]:[-3,3]){dot(u-1,y+2,skin[0]);dot(u+1,y+2,skin[0]);dot(u,y+3,hair[1])}
   if(v.cheek===3)dot(x-1,y+2,eye)
   if(v.cheek===4)bar(mid-1,y+2,3,milk)
@@ -205,12 +209,13 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
    }else grid(-1,lip,'k.k/.k.',{k:'723137'})
   }
   const lip=y+3
-  pose.onMouth?.(dir*(hx+mid),hy+lip)
+  pose.onMouth?.(dir*(hx+mid+(side?1:0)),hy+lip)
   if(meal<0){
    if(pose.chill>.28)bar(mid-1,lip-1,2,'ed9582')
    if(pose.mouth||pose.exhale||pose.wince){
     grid(mid-1,lip,pose.mouth===2||pose.wince?'kkk/kzk':'.kk',{k:'612e3a',z:'ff9690'})
    }else if(pose.chill>.47)grid(mid-1,lip,'kkk/w.w',{k:'614258',w:'d2eff8'})
+   else if(side&&v.cheek!==5){dot(mid-1,lip,'99504a');dot(mid,lip,'99504a')}
   }
   if(v.glasses){
    const square=v.glasses===2,single=v.glasses===3
@@ -224,6 +229,7 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
     grid(rx-2,top,rim,lens)
     if(side)bar(x-5,y,3,lens.b)
    }else if(single)grid(x-3,y+2,'a/w/b',lens)
+   else if(side){bar(x-6,y,4,lens.d);bar(x+3,y+1,2,lens.b)}
    grid(x-2,top,rim,lens)
   }
  }

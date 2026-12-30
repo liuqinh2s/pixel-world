@@ -121,21 +121,57 @@ const cuts=[.09,.18,.28,.39,.48,.55,.62,.74,.84,.93]
 const indexAt=(q,at)=>{const i=at.findIndex(v=>q<v);return i<0?at.length:i}
 // Torso, head, visible-side arm, opposite arm, stance. The head lags the
 // shoulders on wind-up and catches up after contact.
+// A spade goes down under the forward boot, then levers up towards the belt.
+const spadeSide=[
+ [0,0,0,0,'grip','tucked'],[0,0,0,0,'draw','tucked'],
+ [0,0,0,0,'drive','tucked'],[0,0,1,0,'coil','tucked','plant'],
+ [1,0,1,0,'drive','tucked','plant'],[1,0,2,1,'chop','tucked','plant'],
+ [1,1,2,2,'push','tucked','plant'],[2,1,3,2,'push','tucked','plant'],
+ [2,2,3,3,'pluck','tucked','bend'],[0,1,1,2,'cup','tucked','plant'],
+ [0,0,0,0,'grip','tucked']
+]
+const spadeFront=[
+ [0,0,0,0,'downGrip','close'],[0,0,0,0,'gate','close'],
+ [0,0,0,0,'mid','close'],[0,0,0,0,'gate','curl','plant'],
+ [0,0,0,0,'mid','curl','plant'],[0,0,0,1,'close','front','plant'],
+ [0,1,0,2,'lower','front','plant'],[0,3,0,5,'plunge','front','bend'],
+ [0,3,-1,4,'lower','front','bend'],[0,1,-1,2,'close','curl','plant'],
+ [0,0,0,0,'downGrip','close']
+]
+const spadeBack=[
+ [0,0,0,0,'downGrip','sway'],[0,0,0,0,'gate','tucked'],
+ [0,0,0,0,'wind','tucked'],[0,0,0,0,'up','tucked','plant'],
+ [0,0,0,0,'wind','tucked','plant'],[0,0,1,0,'gate','tucked','plant'],
+ [0,1,1,1,'mid','tucked','plant'],[0,1,0,0,'curl','tucked','plant'],
+ [0,2,0,2,'curl','front','bend'],[0,0,0,-1,'gate','tucked','plant'],
+ [0,0,0,0,'downGrip','sway']
+]
+// Translate the entire figure in the sprite buffer. Boots, fists, tool and
+// breath move together. The ground shadow and interaction tile never jump.
+export function workMotion(pose){
+ const q=pose.axe,spade=pose.tool==='spade'
+ if(pose.reduced||!(q>0&&q<1)||pose.tool==='hammer')return [0,0]
+ const u=Math.max(0,Math.min(1,(q-.225)/.395))
+ const lift=spade?0:Math.round(4*u*(1-u)*(pose.tool==='pick'?6:5))
+ const travel=Math.round((spade?2:3)*Math.max(0,Math.min(1,(q-.41)/.21,(1-q)/.23)))
+ const brace=q<.26&&q>.065?1:0
+ return [pose.face===1?(travel-brace)*(pose.flip?-1:1):0,(pose.face===1?0:pose.face===2?-1:1)*travel-lift]
+}
 const sideStrike=[
- [0,0,0,0,'cup','tucked'],[-1,0,-1,0,'draw','cup'],
- [-1,0,-2,-1,'coil','tucked'],[-1,0,-2,-1,'high','trail'],
- [0,0,-1,0,'arc','jog'],[1,0,0,0,'drive','trail','plant'],
- [1,1,2,1,'chop','trail','plant'],[2,1,3,2,'push','behind','plant'],
- [2,1,3,2,'drop','jog','plant'],[1,1,2,1,'swing','tucked','plant'],
- [0,0,0,0,'cup','tucked']
+ [0,0,0,0,'grip','tucked'],[-1,1,-1,1,'draw','tucked','plant'],
+ [-1,2,-2,2,'coil','tucked','bend'],[-1,0,-2,-1,'high','tucked'],
+ [0,0,-1,0,'arc','tucked'],[1,0,0,0,'drive','tucked','plant'],
+ [1,1,2,1,'chop','tucked','plant'],[2,1,3,2,'push','tucked','plant'],
+ [2,2,3,3,'drop','tucked','bend'],[1,1,2,1,'swing','tucked','plant'],
+ [0,0,0,0,'grip','tucked']
 ]
 const frontStrike=[
- [0,0,0,0,'close','quiet'],[0,0,0,0,'gate','curl'],
+ [0,0,0,0,'downGrip','quiet'],[0,0,0,0,'gate','curl'],
  [0,0,-1,0,'wind','close'],[0,0,-1,-1,'up','close'],
  [0,0,-1,0,'wind','close'],[0,0,0,0,'gate','curl','plant'],
  [0,1,0,1,'lower','front','plant'],[0,3,0,5,'plunge','sway','bend'],
  [0,3,0,4,'plunge','sway','bend'],[0,2,0,2,'lower','front','plant'],
- [0,0,0,0,'close','quiet']
+ [0,0,0,0,'downGrip','quiet']
 ]
 const backStrike=[
  [0,0,0,0,'sway','quiet'],[0,0,0,0,'mid','sway'],
@@ -225,7 +261,8 @@ export function frameFor(pose={},time=0){
   stance='rest'
  }else if(axe>=0){
   phase=indexAt(axe,cuts)
-  poseRow=(side?sideStrike:back?backStrike:frontStrike)[phase]
+  const sequence=pose.tool==='spade'?(side?spadeSide:back?spadeBack:spadeFront):(side?sideStrike:back?backStrike:frontStrike)
+  poseRow=sequence[phase]
   stance='rest'
  }else if(offer!=null){
   poseRow=treat[indexAt(offer,[.11,.24,.4,.5,.67,.83])]
@@ -254,18 +291,20 @@ export function frameFor(pose={},time=0){
   const beat=Math.floor(time*14)%23
   const shake=!pose.reduced&&beat<4+Math.floor(cold*14)&&beat%2===1
   if(!walking){
-   tx=shake?1:0;ty=shake?-1:0
-   hx=shake?-1:0;hy=cold>.42?1:0
+   tx=hx=shake?(beat%4===1?1:-1):0
+   ty=hy=cold>.42?1:0
    if(!back){left=side?'tucked':'huddle';right=side?'hug':'huddle'}
    else{right=left=shake?'tucked':'curl'}
-  }else if(shake){hx--;hy++}
+  }else if(shake){tx++;hx++}
  }
- if(pose.wince&&!pose.reduced){hx--;hy++}
+ if(pose.wince&&!pose.reduced){tx--;hx--;ty++;hy++}
  const hips=legs(face,legsPose||stance,n)
  const base=side?(phase>=0||pour!=null||angling||offer!=null||gather!=null||glow||umbrella||carrying||pointing?0:-2):5
  const prop=meal>=0?null:pour!=null?'can':phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':carrying?'carry':glow?'light':null
  const umbrellaArm=side?walking&&n%4===1?'cradle':'crook':walking&&n%4===1?'brace':!walking&&time%3.8>2.3&&time%3.8<3?'clasp':'shade'
- const held=side?(walking&&swing>0?'ahead':walking&&swing<0?'mid':'grip'):(walking&&swing>0?'upGrip':'downGrip')
+ const longTool=['axe','pick','shovel'].includes(pose.item)
+ const held=longTool?(side?swing<0?'cup':'grip':swing<0?'quiet':'downGrip')
+  :side?(walking&&swing>0?'ahead':walking&&swing<0?'mid':'grip'):(walking&&swing>0?'upGrip':'downGrip')
  const wrist=carrying?held:prop==='umbrella'?umbrellaArm:prop==='light'?(side?'carry':'gate'):right
  const near=arms[wrist],far=arms[left]
  const shoulder=base+tx,level=-13+ty

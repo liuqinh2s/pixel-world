@@ -5,23 +5,32 @@ import {exposure,beatLength} from './exposure.js'
 
 const variants={axe:4,ore:2,dig:2,grass:3,path:3,snow:3,wade:2,board:3,pluck:2,row:3,bird:3}
 const levels={axe:.46,ore:.28,creak:.19,crash:.55,shatter:.47,hammer:.32,bench:.38,pluck:.26,
- grass:.1,snow:.085,path:.105,wade:.14,board:.125,drop:.35,pickup:.26,equip:.23,snap:.24,
- open:.23,fold:.28,dig:.3,soil:.28,break:.39,ice:.18,thaw:.105,bite:.25,soup:.24,
+ grass:.38,snow:.41,path:.27,wade:.31,board:.25,
+ grass2:.35,snow0:.56,snow1:.36,path0:.36,board0:.69,drop:.35,pickup:.26,equip:.23,snap:.24,
+ open:.23,fold:.28,dig:.3,soil:.28,break:.39,rime:.49,crystal:.48,frost:.52,ice:.57,thaw:.29,bite:.25,soup:.24,
  splash:.36,launch:.4,row:.23,refill:.29,pour:.29,reel:.2,boil:.21,bell:.27,ignite:.17,
  swoosh:.32,thunder:.54,bird:.062,breath:.11,pulse:.48,ouch:.44,relief:.32}
-const cooldown={hup:2.5,yum:6,uhOh:3.4,effort:3.2,ice:8,thaw:10,relief:12,frozen:14,cold:14,
+const cooldown={hup:2.5,yum:6,uhOh:3.4,effort:3.2,rime:6,crystal:6,frost:6,ice:6,thaw:8,relief:12,frozen:14,cold:14,
  hammer:.74,ignite:.45,break:.65,reel:.46,boil:.9,breath:7,pulse:.68,oof:8}
 const comments={
  water:['quiet','puzzle','wonder'],rabbit:['happy','bright','quiet'],rock:['ponder','puzzle','wonder'],
  stump:['ponder','bright','quiet'],oak:['wonder','puzzle','ponder'],birch:['quiet','wonder','bright'],
  maple:['bright','happy','wonder'],pine:['puzzle','ponder','quiet']
 }
+const iceCues=['rime','crystal','frost','ice']
+const thresholds=[38,30,18,12]
+export function frostStage(heat,last=0){
+ let level=last
+ while(level<4&&heat<thresholds[level])level++
+ while(level>0&&heat>=thresholds[level-1]+2)level--
+ return level
+}
 export function makeSound(pref,env=globalThis){
  const Context=env.AudioContext||env.webkitAudioContext
  const clips={},loaded={},cycles={},played={},loops={},nodes=new Set()
  let ctx,bus,epoch=0,serial=0,voice=null,pending=false,lastSay='',count=0
  let prior,world,beat=-1,nextBird=4,nextPain=0,thaw=false
- let focused=true
+ let focused=true,iceStage=0
  function download(bank){
   return env.fetch(new URL('./sounds/'+bank+'.mp3'+new URL(import.meta.url).search,import.meta.url)).then(r=>{
    if(!r.ok)throw Error('audio bank unavailable')
@@ -93,7 +102,7 @@ export function makeSound(pref,env=globalThis){
    if(version!==epoch||voiced&&serial!==utterance)return
    if(voiced)pending=false
    if(!loaded[bank]||!focused||!pref.sound||voiced&&pref.voice===false||ctx.currentTime-now>(priority?1.6:.55))return
-   const volume=levels[id]??(voiced?.52:.36)
+   const volume=levels[key]??levels[id]??(voiced?.52:.36)
    const rate=1+(Math.random()-.5)*(voiced?.072:.11)
    const node=start(key,volume,rate)
    if(voiced)voice=node
@@ -132,7 +141,7 @@ export function makeSound(pref,env=globalThis){
   if(!ctx||!focused||!pref.sound||env.document?.hidden)return
   const {p,time}=sim.data,sky=sim.sky,night=sim.dark(),state=exposure(p)
   if(world!==sim||time<prior?.time){
-   world=sim;prior=null;nextPain=time+7;nextBird=time+3;thaw=false;beat=-1
+   world=sim;prior=null;nextPain=time+7;nextBird=time+3;thaw=false;iceStage=0;beat=-1
   }
   ambience('rain',sky.wet?(sky.weather==='storm'?.074:.043):0)
   ambience('fire',sim.byFire?.17:p.torch>0?.047:0)
@@ -142,7 +151,12 @@ export function makeSound(pref,env=globalThis){
   if(!sky.wet&&!sky.cold&&!night&&time>nextBird){
    play('bird');nextBird=time+10+Math.random()*13
   }
-  if(state.freezing&&!prior?.freezing){play('ice');play('frozen');nextPain=time+9}
+  // The first facets, branches and icicles are audible before health drops.
+  // A two-degree retreat rearms a band. On load skip any crossed bands.
+  const stage=frostStage(p.heat,iceStage)
+  if(stage>iceStage)play(iceCues[stage-1])
+  iceStage=stage
+  if(state.freezing&&!prior?.freezing){play('frozen');nextPain=time+9}
   else if(state.chill>0&&!prior?.chill)play('cold')
   if(state.cold>.6)thaw=true
   if(thaw&&state.cold<.47){play('thaw');play('relief');thaw=false}

@@ -2,6 +2,7 @@
 :root{font:700 16px "Trebuchet MS","Microsoft YaHei","PingFang SC",sans-serif;color:#fff1d0;--ink:#291f2c;--gold:#ffdc8b;--copper:#bc794a;--foam:#b8dfdc;--rim:inset 0 0 0 2px var(--copper),inset 0 4px #ffda8a,inset 0 -5px #5b3930,0 3px #19172566;--outline:1px 1px #14132a,-1px -1px #14132a,1px -1px #14132a,-1px 1px #14132a,0 2px #14132a;--cut:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))}
 body,#game{margin:0;overflow:hidden;background:#203e40;position:fixed;inset:0;overscroll-behavior:none}
 #game{isolation:isolate;container-type:size}
+#weatherRim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
 #world{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 img,canvas{image-rendering:pixelated}
 img{pointer-events:none}
