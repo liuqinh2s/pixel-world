@@ -34,14 +34,30 @@ export function organize(d){
  }
  while(a.length&&!a.at(-1))a.pop()
 }
+// Dimensions are in the game's upright coordinate space, after safe area insets.
+// Keep space for the player beside the grid, or below it in portrait.
+export function packLayout(width,height){
+ const cell=width>=960&&height>=540?48:44
+ const stacked=width<470,centered=width<=height||stacked
+ const top=stacked?114:52
+ const fit=Math.floor((width-12)/cell)-2
+ const side=centered?10:Math.floor((width/2-28)/cell)
+ const columns=Math.max(3,Math.min(10,fit,side))
+ // Page controls take the place of the shortcut row at the bottom.
+ const limit=centered?height/2-38:height-cell-6
+ const rows=Math.max(1,Math.min(4,Math.floor((limit-top)/cell)-1))
+ return {cell,columns,rows,top,stacked,centered}
+}
 export function backpack({state,coords,size,select,refresh,discard,build,save}){
- const nav=$('dock'),extra=$('satchel'),belt=$('belt'),pockets=$('pockets'),ghost=$('dragItem')
+ const nav=$('dock'),belt=$('belt'),pockets=$('pockets'),ghost=$('dragItem')
  let columns=5,rows=2,cursor=0,drag,signature=''
  $('make').innerHTML=pic('make')+'<span>制作</span>'
  $('bag').innerHTML=pic('bag')+'<span>背包</span><i></i>'
- function toggle(open=extra.hidden){
-  extra.hidden=!open
-  if(!open)cursor=0
+ function toggle(open=pockets.hidden){
+  cancel()
+  pockets.hidden=!open
+  cursor=0
+  if(open)showSelected(state().mode)
   $('bag').setAttribute('aria-expanded',open)
   $('bag').setAttribute('aria-label',open?'收起背包':'展开背包')
   $('bag').querySelector('span').textContent=open?'收起':'背包'
@@ -53,15 +69,17 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
  $('pageNext').onclick=()=>{cursor++;refresh()}
  function layout(){
   const [w,h]=size()
-  columns=Math.max(4,Math.min(12,Math.floor((w-26)/(w<395?45:w<600?49:h<480?48:59))-2))
-  rows=Math.max(1,Math.min(4,Math.floor((h-238)/55)))
-  const insets=getComputedStyle($('top'))
-  const safe=Math.max(8,parseFloat(insets.left),parseFloat(insets.right))
-  columns=Math.max(3,Math.min(columns,Math.floor((w-2*safe-32)/44)-2))
-  const cell=Math.floor(Math.min(h<480?49:w<600?51:60,(w-2*safe-32)/(columns+2)))
-  $('foot').style.setProperty('--cell',cell+'px')
-  $('foot').style.setProperty('--cols',columns)
+  const foot=$('foot'),s=getComputedStyle(foot)
+  const plan=packLayout(w-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),
+   h-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom))
+  columns=plan.columns;rows=plan.rows
+  $('top').classList.toggle('stacked',plan.stacked)
+  nav.classList.toggle('centered',plan.centered)
+  foot.style.setProperty('--cell',plan.cell+'px')
+  foot.style.setProperty('--cols',columns)
+  foot.style.setProperty('--grid-top',plan.top+'px')
   cursor=0;signature=''
+  if(!pockets.hidden)showSelected(state().mode)
  }
  function showSelected(id){
   const {data:d}=state();organize(d)
@@ -74,7 +92,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
   const slots=d.slots,cap=columns*rows,pages=Math.max(1,Math.ceil((slots.length-columns)/cap))
   cursor=Math.max(0,Math.min(cursor,pages-1))
   const ratio=id=>life(id)?Math.max(1,Math.ceil(100*condition(d,id)/life(id))):0
-  const key=JSON.stringify([mode,columns,rows,extra.hidden,cursor,slots.map(k=>[k,d.inv[k],ratio(k)])])
+  const key=JSON.stringify([mode,columns,rows,pockets.hidden,cursor,slots.map(k=>[k,d.inv[k],ratio(k)])])
   if(key===signature)return
   signature=key
   const cell=i=>{
@@ -87,11 +105,9 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
   belt.innerHTML=Array.from({length:columns},(_,i)=>cell(i)).join('')
   $('bag').classList.toggle('more',!!slots.slice(columns).find(Boolean))
   $('bag').classList.toggle('hasSelection',slots.indexOf(mode)>=columns)
-  if(!extra.hidden){
-   const used=Math.ceil((slots.length-columns-cursor*cap)/columns)
-   const count=columns*Math.min(rows,Math.max(1,used))
-   pockets.innerHTML=Array.from({length:count},(_,i)=>cell(columns+cursor*cap+i)).join('')
-   $('bagPage').textContent=pages>1?(cursor+1)+' / '+pages:''
+  if(!pockets.hidden){
+   pockets.innerHTML=Array.from({length:cap},(_,i)=>cell(columns+cursor*cap+i)).join('')
+   $('bagPage').textContent=pages>1?(cursor+1)+' / '+pages:'拖动换格 · 拖到地上扔出 1 件'
    $('pageBack').hidden=$('pageNext').hidden=pages<=1
    $('pageBack').disabled=cursor===0;$('pageNext').disabled=cursor+1>=pages
   }else pockets.textContent=''
@@ -153,5 +169,5 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
   el.onclick=e=>{const b=e.target.closest('[data-pos]');if(b&&e.detail===0)use(+b.dataset.pos)}
   el.oncontextmenu=e=>e.preventDefault()
  }
- return {toggle,layout,showSelected,render,use,cancel,get open(){return !extra.hidden},get columns(){return columns}}
+ return {toggle,layout,showSelected,render,use,cancel,get open(){return !pockets.hidden},get columns(){return columns}}
 }

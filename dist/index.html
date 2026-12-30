@@ -4,21 +4,21 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#182d37">
 <title>荒野拾光</title>
-<link rel="stylesheet" href="./game.css?v=29d0f5323b8d">
-<link rel="stylesheet" href="./wardrobe.css?v=29d0f5323b8d">
+<link rel="stylesheet" href="./game.css?v=25549d0f765e">
+<link rel="stylesheet" href="./wardrobe.css?v=25549d0f765e">
 </head>
 <body>
 <main id="game">
  <canvas id="world" aria-label="像素荒野。点击地面移动，捡枯枝和碎石，制作石斧。点击背包选择物品，拖到地面丢弃。"></canvas>
  <header id="top">
   <div class="left">
+   <button id="portrait" title="捏人换装 C" aria-label="捏人换装"><canvas></canvas></button>
    <div id="vitals"></div>
-   <div id="trail"><button id="portrait" title="捏人换装 C" aria-label="捏人换装"><canvas></canvas></button></div>
   </div>
   <div class="right">
-   <button id="clock" class="frame" aria-label="节气和天气"><img class="icon" id="sky" alt=""><div><b id="day"></b><span id="hour"></span></div></button>
-   <div class="quick"><button id="fullBtn" aria-label="横屏全屏" title="横屏全屏"></button><button id="mapBtn" aria-label="地图 M"></button><button id="pauseBtn" aria-label="暂停 Esc"></button></div>
-   <div id="region" class="strip"></div><div id="temperature" class="strip"></div>
+   <button id="clock" title="节气和天气"><img class="icon" id="sky" alt=""><span><b id="day"></b><span id="hour"></span></span></button>
+   <div class="quick"><button id="fullBtn" aria-label="横屏全屏" title="横屏全屏"></button><button id="mapBtn" aria-label="地图 M" title="地图 M"></button><button id="pauseBtn" aria-label="暂停 Esc" title="暂停 Esc"></button></div>
+   <div class="conditions"><span id="temperature"></span><span id="region"></span></div>
   </div>
  </header>
  <div id="speech" hidden></div>
@@ -40,14 +40,17 @@
   <div id="active" class="strip"></div>
   <nav id="dock" aria-label="背包">
    <button id="make" aria-label="制作" title="制作 B"></button>
-   <div id="belt"></div>
-   <button id="bag" aria-label="展开背包" title="背包 I"></button>
+   <div id="inventory">
+    <div id="belt" role="group" aria-label="快捷栏"></div>
+    <div id="pockets" role="group" aria-label="背包物品" hidden></div>
+   </div>
+   <div id="bagTools">
+    <button id="pageBack" hidden>上页</button>
+    <span id="bagPage" aria-live="polite"></span>
+    <button id="pageNext" hidden>下页</button>
+   </div>
+   <button id="bag" aria-label="展开背包" aria-controls="pockets" aria-expanded="false" title="背包 I"></button>
   </nav>
-  <aside id="satchel" class="frame" hidden>
-    <div class="bagHead"><b>背包</b><span id="bagPage"></span><button id="pageBack">上页</button><button id="pageNext">下页</button></div>
-    <div id="pockets"></div>
-    <small>点选物品 · 拖动换格 · 拖到地面扔出一件</small>
-  </aside>
  </div>
  <img id="finger" alt="" hidden draggable="false">
  <div id="overlay" hidden>
@@ -61,47 +64,47 @@
 <script type="importmap">
 {
  "imports": {
-  "./actors.js": "./actors.js?v=29d0f5323b8d",
-  "./atlas.js": "./atlas.js?v=29d0f5323b8d",
-  "./avatar.js": "./avatar.js?v=29d0f5323b8d",
-  "./backpack.js": "./backpack.js?v=29d0f5323b8d",
-  "./camp.js": "./camp.js?v=29d0f5323b8d",
-  "./carry.js": "./carry.js?v=29d0f5323b8d",
-  "./controls.js": "./controls.js?v=29d0f5323b8d",
-  "./cue-sheet.js": "./cue-sheet.js?v=29d0f5323b8d",
-  "./ecology.js": "./ecology.js?v=29d0f5323b8d",
-  "./effects.js": "./effects.js?v=29d0f5323b8d",
-  "./exposure.js": "./exposure.js?v=29d0f5323b8d",
-  "./fitting.js": "./fitting.js?v=29d0f5323b8d",
-  "./forest.js": "./forest.js?v=29d0f5323b8d",
-  "./game.js": "./game.js?v=29d0f5323b8d",
-  "./gauges.js": "./gauges.js?v=29d0f5323b8d",
-  "./gear.js": "./gear.js?v=29d0f5323b8d",
-  "./harbor.js": "./harbor.js?v=29d0f5323b8d",
-  "./icons.js": "./icons.js?v=29d0f5323b8d",
-  "./inlet.js": "./inlet.js?v=29d0f5323b8d",
-  "./lake-art.js": "./lake-art.js?v=29d0f5323b8d",
-  "./lake.js": "./lake.js?v=29d0f5323b8d",
-  "./living.js": "./living.js?v=29d0f5323b8d",
-  "./looks.js": "./looks.js?v=29d0f5323b8d",
-  "./main.js": "./main.js?v=29d0f5323b8d",
-  "./marks.js": "./marks.js?v=29d0f5323b8d",
-  "./meadow.js": "./meadow.js?v=29d0f5323b8d",
-  "./objects.js": "./objects.js?v=29d0f5323b8d",
-  "./pixels.js": "./pixels.js?v=29d0f5323b8d",
-  "./poses.js": "./poses.js?v=29d0f5323b8d",
-  "./seasons.js": "./seasons.js?v=29d0f5323b8d",
-  "./sound.js": "./sound.js?v=29d0f5323b8d",
-  "./terrain.js": "./terrain.js?v=29d0f5323b8d",
-  "./thread.js": "./thread.js?v=29d0f5323b8d",
-  "./umbrella.js": "./umbrella.js?v=29d0f5323b8d",
-  "./view.js": "./view.js?v=29d0f5323b8d",
-  "./wardrobe.js": "./wardrobe.js?v=29d0f5323b8d",
-  "./workshop.js": "./workshop.js?v=29d0f5323b8d",
-  "./world.js": "./world.js?v=29d0f5323b8d"
+  "./actors.js": "./actors.js?v=25549d0f765e",
+  "./atlas.js": "./atlas.js?v=25549d0f765e",
+  "./avatar.js": "./avatar.js?v=25549d0f765e",
+  "./backpack.js": "./backpack.js?v=25549d0f765e",
+  "./camp.js": "./camp.js?v=25549d0f765e",
+  "./carry.js": "./carry.js?v=25549d0f765e",
+  "./controls.js": "./controls.js?v=25549d0f765e",
+  "./cue-sheet.js": "./cue-sheet.js?v=25549d0f765e",
+  "./ecology.js": "./ecology.js?v=25549d0f765e",
+  "./effects.js": "./effects.js?v=25549d0f765e",
+  "./exposure.js": "./exposure.js?v=25549d0f765e",
+  "./fitting.js": "./fitting.js?v=25549d0f765e",
+  "./forest.js": "./forest.js?v=25549d0f765e",
+  "./game.js": "./game.js?v=25549d0f765e",
+  "./gauges.js": "./gauges.js?v=25549d0f765e",
+  "./gear.js": "./gear.js?v=25549d0f765e",
+  "./harbor.js": "./harbor.js?v=25549d0f765e",
+  "./icons.js": "./icons.js?v=25549d0f765e",
+  "./inlet.js": "./inlet.js?v=25549d0f765e",
+  "./lake-art.js": "./lake-art.js?v=25549d0f765e",
+  "./lake.js": "./lake.js?v=25549d0f765e",
+  "./living.js": "./living.js?v=25549d0f765e",
+  "./looks.js": "./looks.js?v=25549d0f765e",
+  "./main.js": "./main.js?v=25549d0f765e",
+  "./marks.js": "./marks.js?v=25549d0f765e",
+  "./meadow.js": "./meadow.js?v=25549d0f765e",
+  "./objects.js": "./objects.js?v=25549d0f765e",
+  "./pixels.js": "./pixels.js?v=25549d0f765e",
+  "./poses.js": "./poses.js?v=25549d0f765e",
+  "./seasons.js": "./seasons.js?v=25549d0f765e",
+  "./sound.js": "./sound.js?v=25549d0f765e",
+  "./terrain.js": "./terrain.js?v=25549d0f765e",
+  "./thread.js": "./thread.js?v=25549d0f765e",
+  "./umbrella.js": "./umbrella.js?v=25549d0f765e",
+  "./view.js": "./view.js?v=25549d0f765e",
+  "./wardrobe.js": "./wardrobe.js?v=25549d0f765e",
+  "./workshop.js": "./workshop.js?v=25549d0f765e",
+  "./world.js": "./world.js?v=25549d0f765e"
  }
 }
 </script>
-<script type="module" src="./main.js?v=29d0f5323b8d"></script>
+<script type="module" src="./main.js?v=25549d0f765e"></script>
 </body>
 </html>

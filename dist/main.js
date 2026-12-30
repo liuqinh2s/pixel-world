@@ -498,7 +498,7 @@ window.addEventListener('keydown',e=>{
  }
  if((k===' '||k==='e')&&reelInput.pending(performance.now()))return
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){pressed.add(k);return}
- if(/^[1-9]$/.test(k)&&+k<=pack.columns)return pack.use(+k-1)
+ if(/^[0-9]$/.test(k)&&(+k||10)<=pack.columns)return pack.use((+k||10)-1)
  const f=({' ':action,e:action,r:()=>setMode('rod'),q:()=>setMode('shovel'),g:()=>setMode('study'),b:()=>build(),i:()=>pack.toggle(),m:map})[k]
  if(f)f()
 })
