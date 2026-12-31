@@ -1,3 +1,4 @@
+import {levels,fireLevel} from './hearth.js'
 import {wildNames,homeInfo,hasProduct,gardenProducts} from './wilds.js'
 import {key,R,at,groundNames,treeTypes} from './world.js'
 import {name,DAY} from './game.js'
@@ -38,12 +39,14 @@ export function workshop({sim,setMode,button,on,dialog,close,note}){
   if(ice)details.push(e.holes[k]?'冰洞会在约 '+Math.ceil(e.holes[k]-sim.data.time)+' 秒后冻住。':'冰面可以行走，下竿会凿开冰洞。开春时会回到岸边。')
   else if(!s.g&&!moon)details.push(s.light?'这里太亮。调转附近的灯，或等火把熄灭。':e.shoals[k]?'鱼群刚散开，过会儿再来。':'岸边种芦苇，夜晚或雨天会有萤火虫引来月光鱼。')
   if(t==='sapling')details.push('树苗长成后能遮阴。靠近水源长得快，严寒时长得慢。')
-  if(t==='stump')details.push(!o.spore?'用菌种接种，或等树桩腐烂成肥。':!s.canopy?'菌木缺树荫，在旁边种树。':s.moist<55?'菌木太干，浇水或把水沟引到这里。':s.temp<=1?'气温太低，等待回暖。':'菌丝正在蔓延，已经长了 '+Math.floor((o.mycelium||0)/24*100)+'%。')
+  if(o?.burn)details.unshift(o.burn.lit?'正燃烧，用浇水壶灭火。':'草木正在冒烟，赶紧浇水。')
+  if(o?.charred)details.push('空手点焦树桩收木炭，一块可以烧 150 秒。')
+  else if(t==='stump')details.push(!o.spore?'用菌种接种，或等树桩腐烂成肥。':!s.canopy?'菌木缺树荫，在旁边种树。':s.moist<55?'菌木太干，浇水或把水沟引到这里。':s.temp<=1?'气温太低，等待回暖。':'菌丝正在蔓延，已经长了 '+Math.floor((o.mycelium||0)/24*100)+'%。')
   if(t==='fungus')details.push('采下蘑菇会留下菌丝，保持湿润还能再长。')
   if(t==='shoot')details.push(s.temp<=1?'天冷，暂停生长。':plant==='reed'&&s.moist<55&&!s.wetland?'太干了，试试浇水。':plant!=='reed'&&s.shade>=.8?'树荫太浓，试着疏林。':'新芽正在生长。')
   if(plant==='reed')details.push('水边连种两丛，春秋白天能引白鹭来觅食。黄昏在暗处挥网可捉萤火虫。')
   if(plant==='flower')details.push(s.shade>=.73?'树荫太浓了，蜜蜂更喜欢向阳的花。':'晴天会有蝴蝶，用网捉来能种花。四格内有蜂巢就能酿蜜。')
-  if(t==='fire')details.push(o.fuel>0?'火边能驱寒，土壤也干得更快。':'添一块木材可以复燃。')
+  if(t==='fire')details.push(o.fuel>0?levels[fireLevel(o.fuel)].title+'，还能烧 '+Math.ceil(o.fuel)+' 秒。火边能驱寒，土壤也干得更快。':'添干草、木材等可燃物可以复燃。')
   if(t==='lamp')details.push(o.off?'点亮营灯能驱赶夜魇。':'光会惊散萤火虫，调转灯光能给水面留出暗处。')
   if(t==='bed'&&o.crop)details.push(name(o.crop)+'已长到 '+Math.floor(o.growth*100)+'%，'+(s.moist>=60?'水分充足。':'从湖边引水能加快生长。'))
   if(o?.wild&&treeTypes.includes(t)&&sim.data.time-o.born>DAY*8)details.push('这棵自生的老树会逐渐倒伏，树桩能养菌。')

@@ -887,15 +887,69 @@ function berryPlant(x,y,ripe=true){
     b(X-2,Y-1,4,3,'882533');b(X-1,Y-2,3,3,'ec3726');b(X,Y-2,1,1,'fff39f')
  }
 }
-function reed(x,y){
- for(let i=0;i<13;i++){
- let X=x+ri(-8,8),Y=y+ri(-1,1),v=ri(8,18)
- let vx=X+I(v*.14+ri(-6,5))
- line(X,Y,vx,Y-v,one('8b6234','a4833d','ad7639'))
- if(i%3===0){line(vx,Y-v+3,vx+1,Y-v-1,'905535',2);p(vx,Y-v,'ffdd82')}
- }
- tussle('9c6f32',x,y,9,14,8,-.38)
- tussle('ffe38e',x-2,y-1,8,9,8,-.24)
+// Broad folded blades in a low rosette. Each fan has a dark basal
+// sheath, two turning planes and a sunlit tip. No per-frame noise.
+const tuftColors=[
+ ['394a29','577030','8ea638','c3d34d','f6ee88'],
+ ['41482a','72712a','ac9e32','dfc14b','fff297'],
+ ['6b392b','985129','ce7928','f9b441','ffe698'],
+ ['664e4b','9c7651','c19a68','e5c895','fff7dd']
+]
+function meadowGrass(x,y,v,season){
+ const [deep,low,mid,sun,tip]=tuftColors[season]
+ local(x,y,()=>{
+  oval(0,0,8,2,deep);oval(0,-2,7,3,low);b(-5,0,9,1,low)
+  function blade(base,tx,h,bend,k,lit,face){
+   const u=I(base+(tx-base)*.48)+bend,j=-I(h*.73)
+   poly(deep,base-2,0,u-2,j+1,tx,-h,u+2,j,base+2,0)
+   poly(k,base-1,-1,u-1,j,tx,-h+1,u+2,j+1,base+1,-1)
+   path(k,2,base-1,-3,u-1,j+1,tx,-h+1)
+   path(lit,1,base-1,-3,u-1,j+1,tx,-h)
+   if(face){line(u,j+1,tx,-h+1,tip);p(u-1,j,tip)}
+  }
+  const tilt=[0,-2,2][v%3]
+  blade(-4,-12,8,0,low,mid)
+  blade(-4,-9+tilt,13,-1,low,sun)
+  blade(-1,tilt-3,15-v%3,-1,mid,sun,true)
+  blade(3,7+tilt,14,0,low,mid)
+  blade(5,12,10,1,mid,sun,true)
+  blade(-3,-11,6,-2,mid,sun,true)
+  blade(0,2+tilt,12,0,mid,sun,true)
+  blade(3,9,7,0,low,sun)
+  blade(0,-5,8,1,low,sun,true)
+  blade(1,5,6,0,mid,sun)
+  b(-6,-2,10,2,low);b(0,-3,3,1,mid);b(-5,-3,3,1,sun)
+  b(-4,-1,3,1,mid);b(1,0,3,1,sun);p(-8,1,sun);p(7,-2,tip)
+  if(season===3){b(-6,-7,3,1,tip);b(4,-5,4,1,tip);b(-4,-2,4,1,'f0faff')}
+ })
+}
+const reedColors=[
+ ['24443a','397052','64a35c','a9c86c'],['274939','366c48','669042','b0bb53'],
+ ['553d30','926636','c49243','f3cf74'],['474754','846f56','baa375','edf3e6']
+]
+function reed(x,y,v,season){
+ const [k,d,m,l]=reedColors[season],frost=season===3
+ local(x,y,()=>{
+  oval(0,0,8,2,k);b(-7,0,7,1,d)
+  // Long, jointed stems and leaning plumes, held well above the leaves.
+  const heads=[ [[-5,21,-3],[4,25,2],[0,29,0]], [[-3,24,-4],[3,30,1]], [[-6,19,-3],[4,23,3],[-1,28,-2],[1,16,1]] ]
+  for(const [u,h,s] of heads[v%3]){
+   const a=u+s,j=-h
+   line(u,0,a,j,k,2);line(u,-2,a,j,l)
+   b(u,-9,3,1,d);b(a,-17,2,1,m)
+   const pal={s:'753f32',a:'ad6638',b:'e7a95b',g:'ffdb8f',h:'fff5d1'}
+   if(frost)Object.assign(pal,{s:'76554e',a:'af8969',b:'d4ba9a',g:'edf6f7',h:'ffffff'})
+   sprite('......h/.....gh/....hgb/....ggs/..hggba/...gbba/..ggba./.gbbaa./.gbsa../.bas.../..s....',pal,a-(s<0?4:2),j-8,s<0)
+   p(a+1,j-1,pal.b)
+  }
+  for(const [u,end,h,arc] of [[-4,-12,17,-1],[3,10,21,0],[0,-3,19,1],[-3,-10,11,-2],[5,13,12,2],[1,7,14,0],[-1,-6,12,0],[1,5,7,1]]){
+   const a=I((u+end)/2)+arc,y=-I(h*.68)
+   poly(k,u-1,0,a-1,y,end,-h,a+2,y,u+2,0)
+   path(m,2,u-1,-3,a,y,end,-h+1)
+   path(l,1,u-1,-4,a-1,y,end,-h)
+  }
+  b(-6,-2,3,1,m);b(2,0,3,1,l);b(-9,1,3,1,l)
+ })
 }
 function stump(x,y){
  b(x-4,y-6,9,6,'69392c');b(x-5,y-3,11,3,'63332c');b(x-4,y-6,2,6,'b36536');b(x+1,y-4,1,4,'8d4d2e')
@@ -1029,12 +1083,7 @@ export function fieldObject(t,v,season){
  return stamp(60,62,30,49,0,(x,y)=>{
   seed=23131+v*992
   if(t==='berry'||t==='bush')berryPlant(x,y,t==='berry')
-  if(t==='grass'){
-   const k=season===3?['9c8062','dbab70','fff7e0']:season===2?['a86532','ed912c','fff6b0']:['676035','b0ad42','f5e77a']
-   tussle(k[0],x,y,13,20,8,-.45)
-   tussle(k[1],x-1,y-1,16,18,6,-.2)
-   tussle(k[2],x-3,y-2,14,8,6,-.31)
-  }
+  if(t==='grass')meadowGrass(x,y,v,season)
   if(t==='rock')quarryStone(x,y,0)
   if(t==='stump')stump(x,y)
   if(t==='twig'){
@@ -1042,7 +1091,7 @@ export function fieldObject(t,v,season){
     path(earth[3],1,x-6,y-1,x+1,y-2,x+6,y-7)
     line(x+1,y-2,x-1,y-7,earth[1])
   }
-  if(t==='reed')reed(x,y)
+  if(t==='reed')reed(x,y,v,season)
   if(t==='flower'){
     seeds(x,y,16,29,cornflower,-2);seeds(x-1,y,11,9,whitebells,-1)
     for(let i of [-4,4]){

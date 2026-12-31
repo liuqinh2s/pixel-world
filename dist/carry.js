@@ -33,7 +33,10 @@ export function carry(stamp,put,f,id,time,lit=false){
  }
  let u=4,v=1
  if(id==='torch'){
-  u=5+sway;v=-9;shaft(-2,3,u,v)
+  const q=f.lighting==null?0:Math.min(1,f.lighting/.54,(1-f.lighting)/.26)
+  u=5+sway+Math.round(q*(f.side?7:-1))
+  v=-9+Math.round(q*(f.back?1:f.side?11:20))
+  shaft(-2,3,u,v)
  }
  else if(id==='study'){u=3;v=0}
  const [dx,dy,rows]=heads[id]

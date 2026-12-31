@@ -76,7 +76,7 @@ export function feedback(g,sim){
  function burst({x,y,t,mode,last,land,dx,dy,foot}){
   let [X,Y]=project(x,y)
   // Pouring and launching the boat already emit a water burst at contact.
-  if(mode==='pour'||mode==='boat')return
+  if(mode==='pour'||mode==='boat'||['acorn','cone','catkin','wing'].includes(mode))return
   const rock=t==='rock'||t==='plug',tree=treeTypes.includes(t),walk=t==='step'||t==='wade',water=t==='water'||t==='wade',sparkle=t==='collect'||t==='ripe'
   const season=sim.sky.season
   if(tree&&(mode==='hand'||mode==='axe')||rock&&(mode==='hand'||mode==='pick'))hit.set(key(x,y),clock)
@@ -92,6 +92,10 @@ export function feedback(g,sim){
   const rnd=Math.random
   if(t==='perfect'||t==='repel'){
    for(let i=0;i<(reduce?4:18);i++)add('star',0,0,Math.sin(i*2.4)*83,Math.cos(i*2.4)*73,10,rnd()*48,i%2?'#ffbd41':'#ffffe2',.26+rnd()*.26)
+   return
+  }
+  if(t==='cinder'){
+   for(let i=0;i<(reduce?4:18);i++)add('small',rnd()*10-5,0,rnd()*34-17,rnd()*14-7,6,15+rnd()*38,i%4?'#50454a':'#f79c2a',.42+rnd()*.45)
    return
   }
   if(t==='ignite'){

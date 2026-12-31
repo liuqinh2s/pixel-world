@@ -1,3 +1,4 @@
+import {blaze} from './flames.js'
 import {homeArt} from './field-art.js'
 import {surface,paint,border,bark as B,dark,greens as G,pine as P,sage as S,ochre as O,slate as R,tan as T} from './pixels.js'
 import {random,treeTypes,iso} from './world.js'
@@ -148,19 +149,22 @@ function draw(d,r,t,v,season){
   ellipse(3,-8,2,1,t==='wing'?O[4]:G[4]);box(1,-9,3,1,T[6]);box(-2,-4,2,1,T[6])
   if(t==='cone')for(let j=0;j<3;j++)box(j%2-2,-5+j*2,4,1,B[2])
   break
+ case 'charred':
+  ellipse(0,0,8,3,'#392d35')
+  poly([-6,0,-5,-8,-3,-6,-2,-11,1,-8,5,-10,6,0],'#322934')
+  box(-5,-5,2,5,'#625360');box(1,-7,2,6,'#4c4355')
+  line(-3,-6,-2,-9,'#a99b93');line(2,-7,5,-9,'#857983')
+  box(-1,-3,1,2,'#ed692a');dot(4,0,'#efa24a');dot(-4,-1,'#aea295')
+  break
  case 'fire':case 'ashes':
   ellipse(0,0,11,5,B[0])
   // The fire and ash sprites share one stone rim, independent of the flame frame.
   const rim=random(10200)
   for(let j=0;j<10;j++){let a=j*.628;stone(d,rim,Math.cos(a)*10,Math.sin(a)*5,3,4)}
   for(let i of [-1,1]){line(-6,i*3,5,-i*4,B[1],3);line(-6,i*3,5,-i*4,B[4]);box(-6,i*3,2,2,T[4])}
-  if(t==='fire'){
-   for(let i=0;i<5;i++){
-    const a=i*2-5,h=6+Math.floor(r()*8)+(i===2?6:0)
-    poly([a-3,-2,a-1,-h*.63,a+v-1,-h,a+3,-h*.35,a+3,-2],i%2?'#ff7b19':'#ff5125')
-   }
-   ellipse(0,-4,5,4,'#ffaf25');poly([-5,-3,-2,-11,0,-8,3,-13,4,-2],'#ffe445');ellipse(0,-4,3,3,'#fff4a6')
-  }break
+  if(t==='fire')blaze(d,0,0,Math.floor(v/8)||3,v%8)
+  else{ellipse(0,-2,6,2,'#453940');box(-4,-3,6,1,'#8c7c7a');dot(3,-2,'#b5a39a')}
+  break
  case 'tent':tent(d);break
  case 'bed':case 'ripe':bed(d,r);break
  case 'lamp':

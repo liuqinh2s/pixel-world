@@ -240,6 +240,8 @@ export function inventoryCanvas(id){
   poly([2,15,5,8,11,5,17,6,14,12,9,15],R[4])
   poly([3,15,7,13,13,13,11,19,5,17],R[3]);poly([14,12,17,7,20,13,16,17],R[2])
   line(5,9,11,6,R[6]);box(11,6,5,1,R[5]);box(7,14,4,1,R[4]);break
+ case 'charcoal':
+  grid(2,5,['..........kkkkkk','.........ksgggggk','.....kkkkgggsssdkk','....ktgkggsskdkkdk','..kkgsgksskdddkddk','.kgggsskddddkgkddk','kggsskkkddkkgggdk','ksgskddkdkggsskdk','ksskdkkksgssddkk','kddkkdksssskdkdk','.kkdddkddkdddk','...kkkkddkdkk','.......kkkk'],{k:'#1b1c2a',g:'#8590a2',s:'#4b4d66',d:'#343044',t:'#d7d3c9'});break
  case 'wood':
   for(let [x,y] of [[13,16],[6,17],[9,11]]){
    line(x,y,x+5,y-5,B[1],4);line(x,y-2,x+5,y-7,B[4],3)
@@ -284,9 +286,9 @@ export function inventoryCanvas(id){
    poly([2,10,12,5,21,10,21,15,12,20,2,15],B[3],dark);poly([2,10,12,5,21,10,12,15],mapColors[+id[3]||1],dark);box(7,8,4,1,cream);box(13,10,3,1,G[1]);box(5,14,3,1,B[4]);break
   }
   const type=id==='herb'?'flower':id,o=sprite(type)
-  const [w,h]=({pot:[35,31],tent:[56,53],lamp:[22,29],fire:[30,28],bed:[44,24],stone:[17,12],flower:[17,17],mush:[18,15]})[type]||(treeSeeds[id]?[14,15]:[22,22])
+  const [w,h]=({pot:[35,31],tent:[56,53],lamp:[22,29],fire:[30,28],ashes:[30,20],bed:[44,24],stone:[17,12],grass:[27,21],reed:[26,38],flower:[17,17],mush:[18,15]})[type]||(treeSeeds[id]?[14,15]:[22,22])
   const a=20/Math.max(w,h)
-  c.drawImage(o.img,o.cx-w/2,o.cy-h+(type==='bed'?12:type==='tent'?12:type==='fire'||type==='pot'?7:3),w,h,Math.round(12-w*a*.5),Math.round(12-h*a*.5),Math.round(w*a),Math.round(h*a))
+  c.drawImage(o.img,o.cx-w/2,o.cy-h+(type==='bed'?12:type==='tent'?12:type==='fire'||type==='ashes'||type==='pot'?7:3),w,h,Math.round(12-w*a*.5),Math.round(12-h*a*.5),Math.round(w*a),Math.round(h*a))
  }
  border(c,dark);cache.set(id,c.canvas);return c.canvas
 }

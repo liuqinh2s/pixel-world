@@ -2,13 +2,14 @@ import {openSlot,SlotChanged} from './archive.js'
 import {exchange,bugItem} from './wilds.js'
 import {makeSound} from './sound.js'
 import {canCarry} from './carry.js'
-import {backpack,hint} from './backpack.js'
+import {capacity,levels,fireLevel,fuelValues,quickFuel,worth,kindling} from './hearth.js'
+import {backpack,hint,available} from './backpack.js'
 import {life,condition,placeable} from './gear.js'
 import {workshop} from './workshop.js'
 import {wardrobeUI} from './wardrobe.js'
 import {swatch} from './fitting.js'
 import {restoreStyle} from './looks.js'
-import {key,cell,pathTo,groundNames,treeTypes,clamp,axes,iso,setProjection} from './world.js'
+import {key,cell,at,pathTo,groundNames,treeTypes,clamp,axes,iso,setProjection} from './world.js'
 import {newGame,DUSK,session,advance,saveData,loadData,clock,name,food,recipes} from './game.js'
 import {createView} from './view.js'
 import {icon,pic,gauge} from './icons.js'
@@ -19,16 +20,21 @@ import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('world'),overlay=$('overlay')
 const params=new URL(location.href).searchParams
-const slot=params.get('slot'),marshSlot=slot==='marsh',shoreSlot=slot==='shore',mapleSlot=slot==='maple'
-const wildSlot=slot==='bloom'||slot==='wild'
-const packSlot=slot==='pack',winterSlot=slot==='winter'
-const slotLabel=wildSlot?'花野存档':winterSlot?'初雪存档':packSlot?'荒野存档':marshSlot?'萤湾存档':mapleSlot?'金枫存档':shoreSlot?'湖畔存档':'主存档'
-const STORE='pixelworld.v1'+(wildSlot?'.'+slot:winterSlot?'.winter':packSlot?'.pack':marshSlot?'.marsh':mapleSlot?'.maple':shoreSlot?'.shore':''),settings=STORE+'.preferences'
+const worlds=[
+ ['main','主存档',''],['bloom','花野存档','?slot=bloom&seed=731'],
+ ['pack','荒野存档','?slot=pack'],['marsh','萤湾存档','?slot=marsh'],
+ ['shore','湖畔存档','?slot=shore&seed=731'],['maple','金枫存档','?slot=maple&seed=731',2],
+ ['winter','初雪存档','?slot=winter',3],['summer','盛夏存档','?slot=summer',1]
+]
+const slot=params.get('slot'),wildSlot=slot==='bloom'||slot==='wild'
+const [slotId,slotLabel,,firstSeason=0]=worlds.find(([id])=>id===(wildSlot?'bloom':slot))||worlds[0]
+// Keep the legacy 'wild' key separate from 'bloom'.
+const STORE='pixelworld.v1'+(slotId==='main'?'':'.'+slot),settings=STORE+'.preferences'
 const styleKey=STORE+'.wardrobe'
 const newSeed=()=>Math.floor(Math.random()*99999999)+1
 let gains=new Map(),camp,field,sketch=[], landscape=false,orientationChoice=null
 let pref={iso:false,sound:true,voice:true,reduced:false,zoom:1},warn='',badSave=false
-let seed=params.get('seed')||(wildSlot||winterSlot||mapleSlot||packSlot||marshSlot?'731':'')
+let seed=params.get('seed')||(['main','shore'].includes(slotId)?'':'731')
 let data,sim,view,mode='hand',last=performance.now(),lastSave=0,dirty=true,stamp='',gainTime=0,notes=0,menu='',orient=false
 const pressed=new Set()
 let joy,guideId,guidePos,guideTile,engaged=false,phase='',talkTime=0,talkText='',recentTarget=false
@@ -71,7 +77,11 @@ function handle(type,o){
  if(type!=='sound'&&type!=='burst'&&type!=='note')dirty=true
  switch(type){
  case 'note':note(o.text);break
- case 'sound':mix.play(o.id);break
+ case 'sound':
+  // World ambience is paused behind a menu. Let a successful transaction
+  // sound on this input, before the menu closes and simulation resumes.
+  if(menu&&!document.hidden)mix.focus()
+  mix.play(o.id);break
  case 'gain':{
   let n=$('floater')
   if(gainTime<.95)gains.clear()
@@ -187,7 +197,9 @@ function close(){
 }
 function dialog(title,html,id='other',locked=false){
  if(changedElsewhere&&id!=='conflict')return
- menu=id;pack.toggle(false);release();quiet();overlay.hidden=false;$('paneltitle').textContent=title;$('close').hidden=locked
+ const opening=overlay.hidden
+ menu=id;pack.toggle(false);release();if(opening){quiet();if(id!=='pause'&&!locked){mix.focus();mix.play('page')}}
+ overlay.hidden=false;$('paneltitle').textContent=title;$('close').hidden=locked
  $('content').innerHTML=html;$('content').scrollTop=0;$('finger').hidden=true
 }
 function button(text,id,primary=false){return '<button id="'+id+'" class="'+(primary?'primary':'')+'">'+text+'</button>'}
@@ -205,10 +217,9 @@ function pause(){
  save().then(ok=>state.textContent=ok?'已保存在此浏览器':'进度暂未保存')
  on('dressPause',dress)
  on('slots',()=>{
-  const entries=[['main','主存档',''],['bloom','花野存档','?slot=bloom&seed=731'],['pack','荒野存档','?slot=pack'],['marsh','萤湾存档','?slot=marsh'],['shore','湖畔存档','?slot=shore&seed=731'],['maple','金枫存档','?slot=maple&seed=731'],['winter','初雪存档','?slot=winter']]
-  dialog('切换存档','<p>七份进度分别保存在此浏览器。当前为'+slotLabel+'。</p><div class="choices">'+entries.map(([id,label])=>button(label,id+'Slot',label===slotLabel)).join('')+button('返回','prev')+'</div>','slots')
+  dialog('切换存档','<p>各存档的进度独立保存在此浏览器。当前为'+slotLabel+'。</p><div class="choices">'+worlds.map(([id,label])=>button(label,id+'Slot',label===slotLabel)).join('')+button('返回','prev')+'</div>','slots')
   on('prev',pause)
-  for(const [id,label,dest] of entries)on(id+'Slot',async()=>{
+  for(const [id,label,dest] of worlds)on(id+'Slot',async()=>{
    if(label===slotLabel)return close()
    if(await save())location.href=location.pathname+dest
    else if(!changedElsewhere)dialog('进度暂未保存','<p>请检查本机存储空间后重试。</p>')
@@ -231,7 +242,8 @@ function pause(){
 function manual(){
  dialog('生存手册','<p>点空地走过去，拖动控制方向，双指缩放。竖屏时快捷栏在底边，横屏时在左边。点背包图标展开。点物品拿起，再点一次放下。拖到别的格子可换位，拖到地面扔一件。</p>'+
  '<p>捡枯枝和碎石做石斧，拿斧点树。选石镐点岩石。金光一闪时再点目标能重击。点掉落物捡起这次砍伐或开采的收获。自己扔的东西要单独点。</p>'+
- '<p>选中食物点自己吃，选浆果或胡萝卜点野兔交朋友。选木材点石灶添柴，拿食材点火堆烤熟。锅里放四份食材和一份木材。</p>'+
+ '<p>选中食物点自己吃，选浆果或胡萝卜点野兔交朋友。选干草、木材等点石灶添柴，空手点石灶能看燃料和火势。拿生食点火烤熟。锅里放四份食材和一份木材。</p>'+
+ '<p>选火把点自己照明，点树或草引火。夏天草木冒烟时用水壶浇灭，烧完的树桩能收木炭。选树种后点空地连种，也可以拖出一排。</p>'+
  '<p>用铲子先铲地皮，再铲裸土挖沟得到土块。也能拖一条线连续开沟。选土块回填，再铺地皮。铲子可以挖掉树桩或回收栈桥。</p>'+
  '<p>做工作台，放到空地，靠近它制作雨伞、钓竿、浇水壶和木舟。绿条表示耐久。选雨伞撑开，拿壶点水面装水，点地浇水。选木舟点水边下水，再点陆地收船。</p>'+
  '<p>拿钓竿点水面，鱼漂下沉时按住收线，松手回退，指针留在绿色区。冬天能走上冰面，下竿时自动凿冰。</p>'+
@@ -278,23 +290,51 @@ function build(table=sim.benchNear(),tab=table?'advanced':'hand'){
  for(const b of $('content').querySelectorAll('[data-item]'))b.onclick=()=>{
   const id=b.dataset.item,plan=recipes[id]
   if(sim.craft(id,table)){
-   close();setMode(id);return
+   close();setMode(id,true);return
   }
   const needs=Object.entries(plan.cost).filter(([k,n])=>n>(data.inv[k]||0)).map(([k,n])=>name(k)+' ×'+(n-(data.inv[k]||0)))
-  b.querySelector('small').textContent=plan.table&&!table?'先制作工作台，放在身边。':'还缺 '+needs.join('、')
+  mix.play('page');b.querySelector('small').textContent=plan.table&&!table?'先制作工作台，放在身边。':'还缺 '+needs.join('、')
  }
 }
 function openBuilding(o){
  if(o.t==='bench')return build(o)
  if(o.t==='bed')return camp.fields(o)
  if(o.t==='pot')return camp.kitchen(o)
- const fire=o.t==='fire',tent=o.t==='tent'
- const desc=fire?(o.fuel>0?'还可燃烧 '+Math.ceil(o.fuel)+' 秒':'火已熄灭')+'。拿着木材点石灶添柴，拿着生食点它烘烤。':tent?'黄昏后可睡到清晨，消耗 20 饱食，恢复 35 生命和 55 精神。':'灯光能驱散夜魇。'
- let html='<p>'+desc+'</p><div class="choices">'+(fire&&data.inv.wood?button('取出木材','fuel'):'')+(o.t==='lamp'?field.lamps(o):'')+(tent?button(sim.timeOfDay()<DUSK?'睡到黄昏 · 饱食 −15':'睡到天亮 · 饱食 −20','sleep',true):'')+button('收回材料','recover')+'</div>'
+ if(o.t==='fire')return hearthMenu(o)
+ const tent=o.t==='tent'
+ const desc=tent?'黄昏后可睡到清晨，消耗 20 饱食，恢复 35 生命和 55 精神。':'灯光能驱散夜魇。'
+ let html='<p>'+desc+'</p><div class="choices">'+(o.t==='lamp'?field.lamps(o):'')+(tent?button(sim.timeOfDay()<DUSK?'睡到黄昏 · 饱食 −15':'睡到天亮 · 饱食 −20','sleep',true):'')+button('收回材料','recover')+'</div>'
  dialog(name(o.t),html,'building');on('recover',()=>{sim.recover(o);close()})
- if(fire&&data.inv.wood)on('fuel',()=>{close();setMode('wood')})
  if(o.t==='lamp')field.wire(o)
  if(tent)on('sleep',()=>{if(sim.timeOfDay()<DUSK)sim.nap();else sim.sleep();close()})
+}
+function hearthMenu(o,confirm=''){
+ const level=fireLevel(o.fuel),band=levels[level],left=capacity-o.fuel
+ const items=Object.keys(fuelValues).filter(id=>data.inv[id]>0)
+ const seconds=id=>Math.min(Math.floor(left),worth(data,id))
+ const status='<div class="hearthState">'+pic(level?'fire':'ashes')+'<div><b>'+band.title+'　'+Math.ceil(o.fuel)+' / '+capacity+' 秒</b>'+
+  '<div class="heatGauge" aria-hidden="true">'+levels.slice(1).map((_,i)=>'<i class="'+(level>i?'hot':'')+'"></i>').join('')+'</div></div>'+
+  '<span>'+(level?'照亮 '+band.radius+' 格':'可重新点火')+'</span></div>'
+ const fuelButton=id=>'<button data-fuel="'+id+'">'+pic(id)+'<span>'+name(id)+' ×'+data.inv[id]+'</span><b>+'+seconds(id)+' 秒</b></button>'
+ const list=items.filter(quickFuel).map(fuelButton).join(''),gear=items.filter(id=>!quickFuel(id)).map(fuelButton).join('')
+ const body=left<1?'<p>炉膛已满。拿生食点石灶就能烘烤。</p>':confirm?
+  '<div class="dish">'+pic(confirm)+'<div>烧掉一件'+name(confirm)+'？<small>增加 '+seconds(confirm)+' 秒，物品无法收回。</small></div></div><div class="row">'+button('返回','goBack')+button('投入炉中','consume',true)+'</div>':
+  (list?'<p>点一份燃料添柴。拿生食点石灶可以烘烤。</p><div class="pantry fuels">'+list+'</div>':'<p>捡些木材或采干草就能添柴。</p>')+
+  (gear?'<details><summary>用制成品生火</summary><div class="pantry fuels">'+gear+'</div></details>':'')
+ dialog('石灶',status+body+(!confirm?'<div class="row">'+button('收回材料','recover')+button('离开','leaveHearth',true)+'</div>':''),'hearth')
+ const add=id=>{
+  const y=$('content').scrollTop
+  if(sim.fuel(o,id)){pack.render();hearthMenu(o);$('content').scrollTop=y}
+ }
+ if(confirm){
+  on('goBack',()=>hearthMenu(o));on('consume',()=>add(confirm))
+ }else{
+  on('recover',()=>{sim.recover(o);close()});on('leaveHearth',close)
+  for(const b of $('content').querySelectorAll('[data-fuel]')){
+   const id=b.dataset.fuel
+   b.onclick=()=>quickFuel(id)?add(id):hearthMenu(o,id)
+  }
+ }
 }
 function map(){
  showAtlas(data,iso,coords,dialog,sim.day(),node=>{
@@ -304,12 +344,12 @@ function map(){
  })
 }
 const reelInput=reelGuard()
-const pack=backpack({state:()=>({data,mode}),coords,size,select:setMode,refresh:()=>dirty=true,save,build,
+const pack=backpack({sound:id=>mix.play(id),state:()=>({data,mode}),coords,size,select:setMode,refresh:()=>dirty=true,save,build,
  discard(id,e){
   if(data.p.aboard){note('上岸后再把东西放到地上');return false}
   const a=view.pick(...local(e.clientX,e.clientY),'tile')
   const ok=sim.discard(id,a.x,a.y)
-  if(ok){if(!data.inv[mode])mode='hand';dirty=true}
+  if(ok){if(!available(data,mode))mode='hand';dirty=true}
   return ok
  }
 })
@@ -325,14 +365,15 @@ on('mapBtn',map);on('pauseBtn',pause);on('fullBtn',fullScreen);on('clock',()=>ca
 $('finger').src=icon('finger')
 const bars=[['hp','生命'],['hunger','饱食'],['mind','精神']]
 $('vitals').innerHTML=bars.map(([k,label])=>'<div class="stat" role="img" id="'+k+'"><canvas width="24" height="24"></canvas><b id="'+k+'Num"></b></div>').join('')
-function setMode(m){
- if(m!=='hand'&&m!=='aimLight'&&!data.inv[m])return note('背包里还没有'+name(m))
+function setMode(m,crafted=false){
+ if(m!=='hand'&&m!=='aimLight'&&!available(data,m))return note('背包里还没有'+name(m))
  silence()
- if(m!==mode){
+ if(m!==mode&&!crafted){
   if(m==='umbrella')mix.play('open')
   else if(mode==='umbrella')mix.play('fold')
   else if(canCarry(m))mix.play('equip')
   else if(canCarry(mode))mix.play('snap')
+  else mix.play('select')
  }
  sketch=[];view.preview(sketch);sim.stop();mode=m;data.p.umbrella=m==='umbrella';data.p.lantern=m==='lantern'
  pack.showSelected(m);dirty=true;hud()
@@ -440,7 +481,7 @@ function hud(){
  if((mode==='umbrella'||mode==='lantern')&&Math.ceil(condition(data,mode))!==lastWear){dirty=true;lastWear=Math.ceil(condition(data,mode))}
  if(!dirty)return
  dirty=false
- if(!inv[mode]&&!['hand','aimLight'].includes(mode))mode='hand'
+ if(!available(data,mode)&&!['hand','aimLight'].includes(mode))mode='hand'
  p.umbrella=mode==='umbrella';p.lantern=mode==='lantern'
  pack.render()
  let txt=helpStep()
@@ -467,7 +508,7 @@ function speak(dt){
 function showTooltip(){
  const a=view.focus,tip=$('tip')
  if(menu||talkTime||sim.fishing||sim.target||!a||!a.t||mode!=='hand'){if(tip.textContent)tip.textContent='';return}
- const title=a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?'拾取 '+name(a.t):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
+ const title=a.burn?(a.burn.lit?'着火了 · 浇水灭火':'冒烟了 · 快浇水'):a.charred?'收取木炭':a.t==='fire'&&!a.drop?'石灶 · '+levels[fireLevel(a.fuel)].title+' '+Math.ceil(a.fuel)+' 秒':a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?'拾取 '+name(a.t):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
  if(tip.textContent!==title)tip.textContent=title
  let [x,y]=toCss(...view.screen(a.x,a.y))
  tip.style.left=clamp(x+16,6,size()[0]-tip.offsetWidth-6)+'px';tip.style.top=clamp(y-44,6,size()[1]-45)+'px'
@@ -489,9 +530,10 @@ function interact(a){
   const bug=data.w.eco.visitors.find(v=>!v.leaving&&bugItem[v.kind]&&[v,v.home,v.food].some(b=>b&&b.x===a.x&&b.y===a.y))
   if(bug||['flower','hive','apiary','reed'].includes(a.t))return sim.catchBug(bug)
  }
+ if(mode==='torch'&&kindling(a.t))return sim.order(a.x,a.y,mode)
  if(exchange[a.t]?.[0]===mode)return sim.order(a.x,a.y,mode)
  if(treeTypes.includes(a.t)||a.t==='rock'||a.t==='plug')return sim.order(a.x,a.y,mode)
- if((mode==='wood'||food[mode])&&a.t==='fire')return sim.order(a.x,a.y,mode)
+ if((quickFuel(mode)||food[mode])&&a.t==='fire')return sim.order(a.x,a.y,mode)
  if(!a.t&&mode==='rod'&&!cell(data.w,a.x,a.y))return sim.cast(a)
  const held=!!inv[mode]&&(placeable.includes(mode)||mode.startsWith('sod')||treeSeeds[mode]||mode.endsWith('Seed')||
   ['shovel','cube','can','boat','logBed','spore','daisy','reedRoot','butterfly'].includes(mode))
@@ -512,6 +554,13 @@ function action(){
  if(o)interact(o);else note('点选背包里的物品，再点目标')
 }
 game.addEventListener('pointerdown',e=>{mix.unlock();if(!menu&&!e.target.closest('#pauseBtn,#fullBtn,#clock,#mapBtn,#portrait'))engaged=data.started=true},true)
+// These buttons navigate an overlay. In-game actions supply their own
+// confirmation at the point of success.
+game.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b||b.closest('#dock')||b.matches('[data-item],[data-fuel],#consume,#recover,#brew,#serve,#sleep,#pull,#cancelMode,#sound,#voice'))return
+ mix.play(b.matches('[data-add],[data-slot]')?'shift':'select')
+})
 window.addEventListener('keydown',e=>{
  if(['INPUT','SELECT'].includes(e.target.tagName)&&menu)return
  let k=e.key.toLowerCase()
@@ -547,15 +596,19 @@ canvas.oncontextmenu=e=>e.preventDefault()
 const touch=gestures({
  point:coords,zoom,getZoom:()=>pref.zoom,commitZoom:savePref,
  trace(start,end){
-  if(mode!=='shovel'||menu||data.p.aboard)return false
+  if((mode!=='shovel'&&!treeSeeds[mode])||menu||data.p.aboard)return false
   const [w,h]=size(),tile=([x,y])=>view.pick(x*canvas.width/w,y*canvas.height/h,'channel')
   const a=tile(start)
-  if(!sketch.length&&cell(data.w,a.x,a.y)&&cell(data.w,a.x,a.y)!==7&&!data.w.eco.cuts[key(a.x,a.y)])return false
+  if(!sketch.length&&(treeSeeds[mode]?at(data.w,a.x,a.y)||sim.check(a.x,a.y,mode):cell(data.w,a.x,a.y)&&cell(data.w,a.x,a.y)!==7&&!data.w.eco.cuts[key(a.x,a.y)]))return false
   if(!sketch.length)pencil(sketch,a)
   pencil(sketch,tile(end));view.preview(sketch)
   return true
  },
- finishTrace(){if(sketch.length&&mode==='shovel'&&!menu)sim.trace(sketch)},
+ finishTrace(){
+  if(!sketch.length||menu)return
+  if(treeSeeds[mode])sim.grove(sketch,mode)
+  else if(mode==='shovel')sim.trace(sketch)
+ },
  move(anchor,a,b,d){
   const stick=$('stick')
   if(!anchor){joy=null;sketch=[];view?.preview(sketch);stick.style.display='none';return}
@@ -631,8 +684,8 @@ function frame(now){
  requestAnimationFrame(frame)
 }
 if(!data){
- data=newGame(/^[1-9]\d{0,8}$/.test(seed)?+seed:newSeed(),winterSlot?3:mapleSlot?2:0)
- if(winterSlot)data.p.heat=37
+ data=newGame(/^[1-9]\d{0,8}$/.test(seed)?+seed:newSeed(),firstSeason)
+ if(firstSeason===3)data.p.heat=37
  if(wildSlot)data.guide=9
 }
 init(data)

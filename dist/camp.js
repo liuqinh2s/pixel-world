@@ -72,7 +72,7 @@ export function campUI({dialog,close,choice,button,cost,on,setMode,sim}){
  function forecast(){
   const sky=sim.sky,now=sim.data.time,until=PERIOD-now%PERIOD
   const next=climate(sim.data,now+until+.1)
-  const label=sky.cold?'生火或喝热汤御寒，雪萝卜耐寒。':sky.hot?'正午炎热，去树荫下或喝凉茶。':sky.wet?'雨水会浇灌菜圃。躲在树下或靠近火堆可以保持精神。':'采种、建菜圃，准备食物和木材。'
+  const label=sky.cold?'生火或喝热汤御寒，雪萝卜耐寒。':sky.hot?'树荫下能避暑。留意冒烟的草木，及时浇水灭火。':sky.wet?'雨水会浇灌菜圃。躲在树下或靠近火堆可以保持精神。':'采种、建菜圃，准备食物和木材。'
   const inSeason=Object.values(crops).filter(c=>c.likes.includes(sky.season)).map(c=>c.name).join('、')
   dialog('四季历','<div class="dish">'+pic(sky.weather==='sun'?'day':sky.weather)+'<div>'+seasonNames[sky.season]+'季 · 第 '+sky.seasonDay+' 天　'+weatherNames[sky.weather]+'<small>约 '+Math.ceil(until)+' 秒后 · '+weatherNames[next.weather]+'</small></div></div><p>'+label+'</p><p>当季作物　'+inSeason+'</p><p>一季 '+DAYS_PER_SEASON+' 天。夏季晴天留心酷热，冬季随身带好火把。夜里离开光源会招来夜魇。</p><div class="row">'+button('继续游戏','back',true)+'</div>','calendar')
   on('back',close)

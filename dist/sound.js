@@ -4,14 +4,43 @@ import {cues} from './cue-sheet.js'
 import {exposure,beatLength} from './exposure.js'
 
 const variants={axe:4,ore:2,dig:2,grass:3,path:3,snow:3,wade:2,board:3,pluck:2,row:3,bird:3}
-const levels={axe:.46,ore:.28,creak:.19,crash:.55,shatter:.47,hammer:.32,bench:.38,pluck:.26,
+// Selected takes from the existing recordings. A layer is [cue, gain,
+// trim in seconds, length, delay, playback ratio]. Schedule the grip and
+// release on one clock, even on a slow frame. Never use timers across saves.
+export const actions={
+ craftTool:[['hammer',.56,.086,.22],['ore0',.32,0,.31,.105,1.34],['snap',.48,.054,.19,.235]],
+ craftBench:[['hammer',.55,.085,.68],['equip',.42,.05,.3,.64]],
+ assemble:[['bench',.58,.031,.25],['snap',.48,.05,.19,.16,.9]],
+ weave:[['fold',.38,.1,.31,0,1.25],['snap',.39,.05,.18,.2]],
+ cutGrass:[['grass2',.28,0,.17],['pluck',.63,.008,.31,.046],['grass0',.32,0,.17,.174,1.2]],
+ cutReed:[['pluck',.52,.008,.29],['snap',.56,.053,.19,.081,.8],['fold',.27,.13,.21,.177]],
+ takeWood:[['drop',.39,.067,.32,0,1.25],['pickup',.54,.026,.22,.106]],
+ takeStone:[['ore',.33,0,.18,0,1.27],['pickup',.57,.022,.22,.102]],
+ harvest:[['pluck',.48,0,.34],['pickup',.51,.018,.23,.171]],
+ plant:[['soil',.49,.112,.39],['grass1',.24,0,.16,.147]],
+ trade:[['pickup',.48,.025,.23],['bell',.24,.048,.32,.16,1.35]],
+ recover:[['drop',.35,.068,.34],['pickup',.5,.024,.19,.195]],
+ stoke:[['drop',.34,.065,.25],['ignite',.34,.074,.46,.066,1.1]],
+ quench:[['splash',.41,.066,.38],['thaw',.49,.105,.53,.11,1.3]],
+ fireOut:[['thaw',.5,.09,.51,0,.95]],
+ smoke:[['fire',.5,3.2,.59],['snap',.3,.049,.22,.1,.8]],
+ roast:[['boil',.54,.074,.62,0,1.38],['pickup',.38,.02,.22,.29]],
+ feed:[['pluck',.37,0,.23],['bite',.28,.072,.26,.18,1.4]],
+ rest:[['fold',.3,.105,.44,0,.87]],
+ openBag:[['open',.27,.094,.24,0,1.46]],
+ closeBag:[['fold',.26,.101,.2,0,1.52]],
+ shift:[['pickup',.34,.032,.16,0,1.35]],
+ select:[['snap',.28,.053,.134,0,1.18]],
+ page:[['grass1',.23,0,.134,0,1.46]]
+}
+const levels={axe:.46,ore:.28,creak:.19,crash:.55,shatter:.47,hammer:.43,bench:.49,pluck:.56,
  grass:.38,snow:.41,path:.27,wade:.31,board:.25,
- grass2:.35,snow0:.56,snow1:.36,path0:.36,board0:.69,drop:.35,pickup:.26,equip:.23,snap:.24,
+ grass2:.35,snow0:.56,snow1:.36,path0:.36,board0:.69,drop:.39,pickup:.6,equip:.34,snap:.39,
  open:.23,fold:.28,dig:.3,soil:.28,break:.39,rime:.49,crystal:.48,frost:.52,ice:.57,thaw:.29,bite:.25,soup:.24,
- splash:.36,launch:.4,row:.23,refill:.29,pour:.29,reel:.2,boil:.21,bell:.27,ignite:.17,
+ splash:.36,launch:.4,row:.23,refill:.29,pour:.29,reel:.2,boil:.32,bell:.27,ignite:.29,
  swoosh:.32,thunder:.54,bird:.062,breath:.11,pulse:.48,ouch:.44,relief:.32}
 const cooldown={hup:2.5,yum:6,uhOh:3.4,effort:3.2,rime:6,crystal:6,frost:6,ice:6,thaw:8,relief:12,frozen:14,cold:14,
- hammer:.74,ignite:.45,break:.65,reel:.46,boil:.9,breath:7,pulse:.68,oof:8}
+ hammer:.44,ignite:.36,break:.65,reel:.46,boil:.9,breath:7,pulse:.68,oof:8}
 const comments={
  water:['quiet','puzzle','wonder'],rabbit:['happy','bright','quiet'],rock:['ponder','puzzle','wonder'],
  stump:['ponder','bright','quiet'],oak:['wonder','puzzle','ponder'],birch:['quiet','wonder','bright'],
@@ -45,7 +74,8 @@ export function makeSound(pref,env=globalThis){
    if(!ctx){
     ctx=new Context()
     bus=ctx.createGain();bus.gain.value=.82;bus.connect(ctx.destination)
-    for(const bank of Object.keys(clips))clips[bank]=clips[bank].then(bytes=>bytes&&ctx.decodeAudioData(bytes))
+    for(const bank of Object.keys(clips))clips[bank]=clips[bank].then(bytes=>bytes||download(bank))
+     .then(bytes=>bytes&&ctx.decodeAudioData(bytes))
      .then(buffer=>loaded[bank]=buffer).catch(()=>null)
    }
    if(ctx.state!=='running')ctx.resume().catch(()=>{})
@@ -64,11 +94,13 @@ export function makeSound(pref,env=globalThis){
   for(const n of nodes)fade(n)
   for(const k in loops)delete loops[k]
  }
- function start(id,volume,rate,loop=false){
-  const [bank,offset,duration,envelope]=cues[id],buffer=loaded[bank]
-  if(!buffer||!bus||offset+duration>buffer.duration+.01)return
+ function start(id,volume,rate,loop=false,trim=0,length=Infinity,delay=0){
+  const [bank,begin,span,envelope]=cues[id],buffer=loaded[bank]
+  if(!buffer||!bus)return
+  const offset=begin+trim,duration=Math.min(span-trim,length,buffer.duration-offset)
+  if(duration<.055)return
   const src=ctx.createBufferSource(),amp=ctx.createGain(),gain=amp.gain
-  const at=ctx.currentTime,stop=at+duration/rate
+  const at=ctx.currentTime+delay,stop=at+duration/rate
   src.buffer=buffer;src.playbackRate.value=rate;src.connect(amp);amp.connect(bus)
   const node={src,gain,at,stop,rate,envelope,id}
   gain.setValueAtTime(0,at)
@@ -83,9 +115,29 @@ export function makeSound(pref,env=globalThis){
   nodes.add(node)
   return node
  }
+ function take(id){
+  const n=variants[id]
+  return n?id+((cycles[id]=(cycles[id]??-1)+1)%n):id
+ }
  function play(id,priority=false){
   if(!ctx||!focused||!pref.sound||env.document?.hidden)return
-  const n=variants[id],key=n?id+((cycles[id]=(cycles[id]??-1)+1)%n):id
+  if(actions[id]){
+   const now=ctx.currentTime,version=epoch
+   if(now-(played[id]??-100)<.066)return
+   played[id]=now
+   const rate=.965+Math.random()*.07
+   for(const [cue,volume,trim,length,wait=0,pitch=1] of actions[id]){
+    const key=take(cue),bank=cues[key][0]
+    const run=()=>{
+     if(version!==epoch||!focused||!pref.sound||env.document?.hidden||ctx.currentTime-now>.55)return
+     start(key,volume,rate*pitch,false,trim,length,Math.max(0,wait-(ctx.currentTime-now)))
+    }
+    if(loaded[bank])run()
+    else clips[bank]?.then(run)
+   }
+   return
+  }
+  const key=take(id)
   if(!cues[key])return
   const [bank,,,mouth]=cues[key],voiced=!!mouth
   if((voiced||id==='breath')&&pref.voice===false)return
@@ -144,7 +196,7 @@ export function makeSound(pref,env=globalThis){
    world=sim;prior=null;nextPain=time+7;nextBird=time+3;thaw=false;iceStage=0;beat=-1
   }
   ambience('rain',sky.wet?(sky.weather==='storm'?.074:.043):0)
-  ambience('fire',sim.byFire?.17:p.torch>0?.047:0)
+  ambience('fire',sim.fireVolume??(sim.byFire?.17:p.torch>0?.047:0))
   ambience('snowfall',sky.snow?(sky.weather==='heavySnow'?.048:.021):0)
   ambience('crickets',night&&!sky.wet&&!sky.cold?.025:0)
   if(time===prior?.time)return

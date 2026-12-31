@@ -1,3 +1,4 @@
+import {fireRadius} from './hearth.js'
 import {residents,interpolate,hostile} from './wilds.js'
 // Ecology uses the game clock and integer cells, so sleep, pause, save and projection
 // changes do not cause a separate world to appear under the camera.
@@ -45,20 +46,20 @@ export function nature(data,lights,event){
  function bright(x,y,portable=true){
   if(portable&&p.lantern&&Math.hypot(p.x-x,p.y-y)<2.8)return true
   if(portable&&p.torch>0&&Math.hypot(p.x-x,p.y-y)<1.82)return true
-  for(const o of lights)if((o.t==='lamp'||o.fuel>0)&&sourceLight(o,x,y,o.t==='fire'?3.65:2.3))return true
+  for(const o of lights)if(sourceLight(o,x,y,o.t==='lamp'?2.3:fireRadius(o)))return true
   return false
  }
  function survey(x,y,sky){
   x=Math.round(x);y=Math.round(y)
   const k=key(x,y),g=cell(w,x,y),a=soil[k],wetland=g===4
-  let shade=0,canopy=false,shore=0,heat=false,light=bright(x,y),compost=a?.humus||0
+  let shade=0,canopy=false,shore=0,light=bright(x,y),compost=a?.humus||0
+  const heat=lights.some(o=>sourceLight(o,x,y,fireRadius(o)))
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
    const d=i*i+j*j
    if(d>5)continue
    const n=at(w,x+i,y+j)
-   if(n?.t==='fire'&&n.fuel>0)heat=true
    if(d>0&&d<=2)compost+=Math.round((soil[key(x+i,y+j)]?.humus||0)*.45)
-   if(treeTypes.includes(n?.t)&&d<=(n.t==='oak'?4:2)){
+   if(!n?.burn?.lit&&treeTypes.includes(n?.t)&&d<=(n.t==='oak'?4:2)){
     if(sky.season===3&&n.t!=='pine')shade+=.06
     else{shade+=n.t==='birch'?.35:d>2?.31:.57;canopy=true}
    }
@@ -174,6 +175,7 @@ export function nature(data,lights,event){
   if(fall)e.lastFall=year
   for(const o of Object.values(w.nodes)){
    const {x,y,t}=o
+   if(o.burn||o.charred)continue
    if(!w.seen[key(x,y)]&&o.born==null&&!o.planted&&!near(o,p,22)&&['pine','birch','maple','oak','mush','reed'].includes(t))continue
    if(treeTypes.includes(t)){
     // Self-seeded stands thin out over a year. Original and hand-planted trees persist.

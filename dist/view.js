@@ -3,7 +3,9 @@ import {drawResident} from './resident-art.js'
 import {makeExposure,exposure,screenRim} from './exposure.js'
 import {wildlife,signs,colony,iris} from './living.js'
 import {paint,surface} from './pixels.js'
-import {terrain,shadow,tileMark as diamond} from './terrain.js'
+import {fireLevel,fireRadius,onFire,quickFuel} from './hearth.js'
+import {smoke,burningPlant} from './flames.js'
+import {terrain,shadow,castTree,tileMark as diamond} from './terrain.js'
 import {hero,spectre,rabbit} from './actors.js'
 import {sprite} from './objects.js'
 import {project,unproject,hash,key,at,pass,clamp,treeTypes,R,iso,TILE} from './world.js'
@@ -55,6 +57,10 @@ export function coversHarvest(it,points){
  }
  return false
 }
+// A circle on a 2:1 diamond grid is an ellipse on screen.
+function projectLight(c,x,y){
+ c.save();c.translate(x,y);c.scale(Math.SQRT2*24/TILE,Math.SQRT2*12/TILE);c.translate(-x,-y)
+}
 export function createView(canvas,sim,overlay){
  const rim=overlay&&screenRim(overlay)
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
@@ -102,6 +108,14 @@ export function createView(canvas,sim,overlay){
   if(tool!=='tile'&&tool!=='channel'&&tool!=='aimLight'){
    const drop=items.find(a=>a.d&&Math.hypot(a.x-u,a.y-a.height-4-v)<9)
    if(drop)return {x:drop.d.x,y:drop.d.y,t:drop.d.id,drop:drop.d}
+   if(tool==='can'){
+    const fire=items.find(a=>a.obj?.burn&&Math.abs(u-a.x)<=9&&v>=a.y-27&&v<=a.y+4)
+    if(fire)return fire.obj
+   }
+   if(tool==='can'||quickFuel(tool)&&!treeSeeds[tool]){
+    const hit=pickSprite(items,u,v)
+    if(hit&&(tool==='can'?hit.burn:hit.t==='fire'))return hit
+   }
    if(placeable.includes(tool)||tool.startsWith('sod')||treeSeeds[tool]||['shovel','boat','rod','cube','can','daisy','butterfly','logBed','reedRoot','berrySeed'].includes(tool)){
     const [x,y]=unproject(u-offset[0],v-offset[1]).map(Math.round)
     const node=at(w,x,y)
@@ -125,22 +139,41 @@ export function createView(canvas,sim,overlay){
  }
  function drawWorld(dt){
   const sky=sim.sky,season=sky.season
+  const shadeAlpha=sim.dark()?.075:sky.wet||sky.snow?.145:sky.weather==='cloud'?.225:.295
+  const recoil=(k,big)=>{
+   const elapsed=fx.since(k)
+   return elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
+  }
   const objects=[],lights=[],range=iso?Math.ceil(W/48+H/24)+6:Math.ceil(Math.max(W,H)/(TILE*2))+6
   let focus=pointer&&pick(...pointer)
   for(let j=Math.floor(p.y-range);j<=p.y+range;j++)for(let i=Math.floor(p.x-range);i<=p.x+range;i++){
    if(i < -R||i>R||j < -R||j>R)continue
    const [x,y]=screen(i,j)
-   if(x<-120||y<-120||x>W+120||y>H+120)continue
+   if(x<-180||y<-180||x>W+180||y>H+180)continue
    if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25){groundLife(g,w,i,j,x,y,t,sky);signs(g,w,i,j,x,y,sky,t)}
    const o=at(w,i,j);if(!o)continue
    let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
-   if(o.t==='fire'&&o.fuel>0)lights.push([x,y-6,118])
+   if(o.t==='fire'&&o.fuel>0||onFire(o))lights.push([x,y-4,Math.round(fireRadius(o)*TILE),null,true])
    if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41])
    if(o.t==='lamp'&&!o.off)lights.push([x,y,80,o.beam])
-   if(x<-52||y<-17||x>W+52||y>H+108)continue
+   if(big&&x>=-104&&x<=W+50&&y>=-54&&y<=H+12)
+    castTree(c,x,y,sprite(o.t,v,season),shadeAlpha,0,recoil(k,true))
+   if(x<-52||y<-17||x>W+52||y>H+(o.burn?145:108))continue
    // Keep the bed under the boots when the player crosses its centre.
    const underfoot=['bed','ripe','burrow','moleHole','mudVent','pond','cave','shellBed'].includes(o.t)&&key(p.x,p.y)===k
    shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k,underfoot})
+  }
+  if(treeSeeds[mode]){
+   let left=sim.data.inv[mode]||0
+   if(!preview.length&&sim.target?.mode===mode&&!sim.job?.hit)left--
+   for(const a of preview.length?preview:sim.furrow){
+    const [x,y]=screen(a.x,a.y),ok=left>0&&!at(w,a.x,a.y)&&!sim.check(a.x,a.y,mode)
+    diamond(c,x,y,ok?'#8cfa85b0':'#f0465588',true)
+    if(ok){
+     const art=sprite('sapling')
+     left--;c.globalAlpha=.69;c.drawImage(art.img,x-art.cx,y-art.cy);c.globalAlpha=1
+    }
+   }
   }
   if(mode==='shovel')for(const a of preview.length?preview:sim.furrow){
    const [x,y]=screen(a.x,a.y)
@@ -151,32 +184,35 @@ export function createView(canvas,sim,overlay){
   if(laying&&!p.aboard){
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
     let i=Math.round(p.x)+a,j=Math.round(p.y)+b,[x,y]=screen(i,j)
-    if(!sim.check(i,j,mode))diamond(c,x,y,'#fffad370')
+    if(!(treeSeeds[mode]&&at(w,i,j))&&!sim.check(i,j,mode))diamond(c,x,y,'#fffad370')
    }
   }
   let aim=sim.target||focus
   if(aim?.bob||aim?.rabbit||aim?.drop)aim=null
-  if(aim&&(laying||sim.target||mode==='hand')){
+  if(aim&&(laying||sim.target||mode==='hand'||mode==='torch'&&aim.t)){
    const [x,y]=screen(aim.x,aim.y)
    const no=sim.target?false:p.aboard?!(afloat(w,aim.x,aim.y)||pass(w,aim.x,aim.y)):sim.check(aim.x,aim.y,mode)
    if(mode!=='hand'||!aim.t||sim.target){
     diamond(c,x,y,no?'#ff453650':'#fff7b83a',true);diamond(c,x,y,no?'#ff7451':'#fff8bf')
    }
-   if(!no&&!p.aboard&&(placeable.includes(mode)&&mode!=='bridge'||treeSeeds[mode])){
+   if(!no&&!p.aboard&&!at(w,aim.x,aim.y)&&(placeable.includes(mode)&&mode!=='bridge'||treeSeeds[mode])){
     let art=sprite(treeSeeds[mode]?'sapling':mode);c.globalAlpha=.6;c.drawImage(art.img,x-art.cx,y-art.cy);c.globalAlpha=1
    }
   }
-  const visibleHarvest=[]
-  for(const {obj:o,x,y} of objects)if(homeTips[o.t]&&Math.hypot(o.x-p.x,o.y-p.y)<4.5)visibleHarvest.push({x,y:y-8,base:y+1})
+  const visibleHarvest=[],warnings=[]
+  for(const {obj:o,x,y} of objects){
+   if(o.burn||o.charred||homeTips[o.t]&&Math.hypot(o.x-p.x,o.y-p.y)<4.5)
+    visibleHarvest.push({x,y:y-8,base:y+1})
+   if(o.burn&&!o.burn.lit)warnings.push({x,y})
+  }
   for(const f of sim.data.falls){
    const [x,y]=screen(f.x,f.y)
-   const angle=fallPose(f,sim.data.time),u=Math.sin(angle)*40
+   const angle=fallPose(f,sim.data.time),variant=variety(f.x,f.y,f.t,w.seed)
    if(Math.hypot(p.x-f.x,p.y-f.y)<4.5){
     for(const h of [9,24,42,58,70])visibleHarvest.push({x:x+Math.sin(angle)*h,y:y-5-Math.cos(angle)*h,base:y+.1})
    }
-   g.line(x,y,x+u,y+4,'#12223955',3)
-   g.ellipse(x+u,y+4,17,6,'#0c312e4c')
-   objects.push({x,y:y+.1,f,v:variety(f.x,f.y,f.t,w.seed)})
+   castTree(c,x,y,sprite(f.t,variant,season),shadeAlpha,angle)
+   objects.push({x,y:y+.1,f,v:variant})
   }
   for(const d of sim.data.loot){
    const age=sim.data.time-d.start,[height,r]=bounce(age-d.slot*.036)
@@ -265,9 +301,9 @@ export function createView(canvas,sim,overlay){
    if(o.t==='pot')v=o.dish?(o.finish<=sim.data.time?4:1+Math.floor(t*6)%3):0
    if(o.t==='shoot')v=clamp(Math.floor(o.age/5),0,2)
    if(o.t==='sapling')v=Math.min(2,Math.floor((sim.data.time-o.planted)/98))
-   const kind=o.t==='fire'&&o.fuel<=0?'ashes':o.t
-   const art=it.art=sprite(kind,kind==='fire'?Math.floor(t*9)%3:v,season)
-   const elapsed=fx.since(k),dx=(big||kind==='rock'||kind==='plug')&&elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
+   const kind=o.charred?'charred':o.t==='fire'&&o.fuel<=0?'ashes':o.t
+   const art=it.art=sprite(kind,kind==='fire'?fireLevel(o.fuel)*8+Math.floor(t*10)%8:v,season)
+   const dx=big||kind==='rock'||kind==='plug'?recoil(k,big):0
    const tall=big||o.t==='tent'||housing.includes(o.t)
    it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(tall?25:10)&&(tall||y-py<14)
    it.split=big?-15:-4
@@ -275,15 +311,16 @@ export function createView(canvas,sim,overlay){
    const covers=tall&&visibleHarvest.length&&coversHarvest(it,visibleHarvest)
    if(covers)it.fade=true
    const toolCovered=big&&toolPath.length&&coversHarvest(it,toolPath)
-   if(it.fade||toolCovered)c.globalAlpha=covers||toolCovered?.24:.36
+   if(it.fade||toolCovered)c.globalAlpha=onFire(o)?.57:covers||toolCovered?.24:.36
    const img=art.img,ax=x-art.cx,ay=y-art.cy
-   if(o===focus&&!it.fade)c.filter='brightness(1.28) saturate(1.1)'
+   if(onFire(o))c.filter='brightness(.64) sepia(.84) saturate(1.8)'
+   else if(o===focus&&!it.fade)c.filter='brightness(1.28) saturate(1.1)'
    if(it.shift){
     const h=art.cy+it.split
     c.drawImage(img,0,0,img.width,h,ax+it.shift,ay,img.width,h)
     c.drawImage(img,0,h,img.width,img.height-h,ax,ay+h,img.width,img.height-h)
    }else c.drawImage(img,ax,ay)
-   c.globalAlpha=1;if(o===focus)c.filter='none'
+   c.globalAlpha=1;if(o===focus||onFire(o))c.filter='none'
    if(o.t==='pot')kettle(g,x,y,o,t,sim.data.time)
    if(['bed','ripe'].includes(o.t))farm(g,x,y,o,sky)
    if(!it.fade)colony(g,o,x,y,sim.data.time,sky)
@@ -298,18 +335,8 @@ export function createView(canvas,sim,overlay){
     g.line(x-4,y-13,x,y-8,'#353248');g.line(x,y-8,x-2,y-4,'#353248')
     if(o.hits>1){g.line(x,y-8,x+6,y-11,'#363143');g.line(x-2,y-4,x+3,y,'#383344')}
    }
-   if(o.t==='fire'&&o.fuel>0&&!reduce){
-    for(let i=0;i<4;i++){
-     const s=(t*.54+i*.25)%1
-     c.globalAlpha=.36*(1-s)
-     g.ellipse(x+Math.sin(s*9+i)*2,y-15-s*29,1+s*4,2+s*3,'#e9ded0')
-    }
-    c.globalAlpha=1
-   }
-   if(o.t==='fire'&&o.fuel>0)for(let j=0;j<6;j++){
-    const h=(t*(9+j)+j*4)%29
-    g.box(x+Math.sin(h*.4+j)*5,y-7-h,1,1,h<16?'#ffe67c':'#efa463')
-   }
+   if(o.t==='fire'&&o.fuel>0)smoke(g,x,y,t,fireLevel(o.fuel),reduce)
+   if(o.burn)burningPlant(g,x,y,o,big,art,t,sim.data.time,reduce,it.fade||toolCovered)
    if(o.t==='lamp'&&!o.off)g.box(x+4,y-17,3,4,'#fff9af')
   }
   if(!reduce&&!sim.dark()&&season!==3&&!sky.wet)for(let i=0;i<27;i++){
@@ -346,12 +373,13 @@ export function createView(canvas,sim,overlay){
    veil.fillStyle='rgba(177,54,29,'+red*.34+')';veil.fillRect(0,0,W,H)
    veil.fillStyle='rgba(9,22,73,'+night*.76+')';veil.fillRect(0,0,W,H)
    veil.globalCompositeOperation='destination-out'
-   for(let [x,y,r,beam] of [...lights,[px,py-12,36]]){
+   for(let [x,y,r,beam,hearth] of [...lights,[px,py-12,36]]){
+    if(iso&&hearth)projectLight(veil,x,y)
     iris(veil,x,y,beam)
     let grad=veil.createRadialGradient(x,y,0,x,y,r)
     grad.addColorStop(0,'#000e');grad.addColorStop(.45,'#0009');grad.addColorStop(1,'#0000')
     veil.fillStyle=grad;veil.fillRect(x-r,y-r,r*2,r*2)
-    if(beam)veil.restore()
+    if(beam||iso&&hearth)veil.restore()
    }
    if(night>.01){
     c.globalCompositeOperation='luminosity'
@@ -361,16 +389,25 @@ export function createView(canvas,sim,overlay){
    c.drawImage(veil.canvas,0,0)
   }
   c.globalCompositeOperation='screen'
-  for(let [x,y,r,beam] of lights){
+  for(let [x,y,r,beam,hearth] of lights){
+   if(iso&&hearth)projectLight(c,x,y)
    iris(c,x,y,beam)
    const rad=r*(.55+night*.45+.027*Math.sin(t*11))
    let grd=c.createRadialGradient(x,y,0,x,y,rad)
    grd.addColorStop(0,'#ffb437ad');grd.addColorStop(.32,'#f5862b61');grd.addColorStop(1,'#f1710300')
    c.fillStyle=grd;c.fillRect(x-r*2,y-r*2,r*4,r*4)
-   if(beam)c.restore()
+   if(beam||iso&&hearth)c.restore()
   }
   c.globalCompositeOperation='source-over'
   wildlife(g,sim,screen,t,true,reduce,insects)
+  // The warning must remain visible above overhanging branches and rain.
+  for(const {x,y} of warnings){
+   const h=y-19-(reduce?0:Math.round(1.5*Math.sin(t*6)))
+   g.ellipse(x,h,6,7,'#43252c');g.ellipse(x,h,5,6,'#f08827')
+   g.box(x-2,h+6,5,2,'#492435');g.box(x-1,h+8,3,1,'#492435')
+   g.box(x-1,h-4,3,5,'#492435');g.box(x-1,h+2,3,2,'#492435')
+   g.box(x,h-4,2,4,'#fff1a7');g.box(x,h+2,2,1,'#fff1a7')
+  }
   if(mode==='net'){
    const shown=new Set()
    for(const {x,y,bug} of insects){

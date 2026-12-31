@@ -245,3 +245,55 @@ test('a tent above the player remains visible and selectable on a compact full m
  assert.equal(fromChart(items,tent.cx,tent.cy).t,'tent')
  assert.ok(Math.abs(player.cx-tent.cx)>=(player.w+tent.w)/2||Math.abs(player.cy-tent.cy)>=(player.h+tent.h)/2)
 })
+
+test('tree shadows follow the season and variety silhouette down to individual holes',async t=>{
+ raster(t)
+ const {projectCrown,silhouette}=await import('../dist/terrain.js')
+ for(const kind of ['oak','birch','pine','maple']){
+  const forms=[]
+  for(const variant of [0,4,9]){
+   const art=fieldArt(kind,variant,variant===4?3:0)
+   const shade=projectCrown(art),mask=silhouette(art)
+   assert.equal(shade,projectCrown(art))
+   assert.equal(mask,silhouette(art))
+   let n=0
+   for(let j=0;j<shade.img.height;j++)for(let i=0;i<shade.img.width;i++){
+    const u=i-shade.cx,v=j-shade.cy
+    const y=Math.round((.78*v+.245*u)/(.78*.39+.245*.62))
+    const x=Math.round((.39*u-.62*v)/(.78*.39+.245*.62))
+    const dark=shade.img.pixels[(i+j*shade.img.width)*4+3]!==0
+    if(dark)n++
+    assert.equal(dark,art.opaque(x,-y))
+   }
+   assert.ok(n>100)
+   forms.push(n)
+  }
+  assert.ok(new Set(forms).size>1)
+ }
+})
+test('the falling crown maintains a non-degenerate projection in both directions',async t=>{
+ raster(t)
+ const {castTree}=await import('../dist/terrain.js')
+ const art=fieldArt('oak',3,1)
+ let n=0
+ const c={save(){},restore(){},drawImage(){},transform(a,b,x,y){
+  assert.ok(a*y-b*x<-.08)
+  n++
+ }}
+ for(let k=-90;k<=90;k++)castTree(c,80,60,art,.29,k*Math.PI/180)
+ assert.equal(n,180)
+})
+test('field grass stays short and reed plumes are tall, legible and inside their hit masks',t=>{
+ raster(t)
+ for(let season=0;season<4;season++)for(let v=0;v<3;v++){
+  for(const kind of ['reed','grass']){
+   const art=fieldArt(kind,v,season)
+   let height=0
+   for(let y=1;y<=art.cy;y++)for(let x=-art.cx;x<art.cx;x++)if(art.opaque(x,-y)){
+    height=Math.max(height,y)
+    assert.ok(Math.abs(x)<17)
+   }
+   assert.ok(kind==='reed'?height>=34&&height<40:height>=12&&height<=16)
+  }
+ }
+})

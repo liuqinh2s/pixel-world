@@ -300,7 +300,7 @@ export function frameFor(pose={},time=0){
  if(pose.wince&&!pose.reduced){tx--;hx--;ty++;hy++}
  const hips=legs(face,legsPose||stance,n)
  const base=side?(phase>=0||pour!=null||angling||offer!=null||gather!=null||glow||umbrella||carrying||pointing?0:-2):5
- const prop=meal>=0?null:pour!=null?'can':phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':carrying?'carry':glow?'light':null
+ const prop=pose.lighting!=null?'carry':meal>=0?null:pour!=null?'can':phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':carrying?'carry':glow?'light':null
  const umbrellaArm=side?walking&&n%4===1?'cradle':'crook':walking&&n%4===1?'brace':!walking&&time%3.8>2.3&&time%3.8<3?'clasp':'shade'
  const longTool=['axe','pick','shovel','net'].includes(pose.item)
  const held=longTool?(side?swing<0?'cup':'grip':swing<0?'quiet':'downGrip')
@@ -309,5 +309,5 @@ export function frameFor(pose={},time=0){
  const near=arms[wrist],far=arms[left]
  const shoulder=base+tx,level=-13+ty
  const hand=[shoulder+near.grip[0],level+near.grip[1]]
- return {swing,face,side,back,tx,ty,hx,hy,near,far,hips,hand,phase,meal,shoulder,level,prop}
+ return {swing,face,side,back,tx,ty,hx,hy,near,far,hips,hand,phase,meal,shoulder,level,prop,lighting:pose.lighting}
 }

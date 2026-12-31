@@ -10,28 +10,30 @@ export function hint(id,data){
   net:'点蝴蝶、蜜蜂或萤火虫',butterfly:'点草甸或林地种花',bee:'做引蜂巢',lantern:'再点收起，节省灯光',firefly:'可做提灯',
   apiary:'摆在花和菜圃旁',fruit:'点自己吃，喂兔或点猪人房',silk:'与蜂蜜制绷带',wool:'与尾羽做披肩',feather:'与牛绒做披肩',
   shell:'做鱼饵，也可拿去鱼人房换鱼',salve:'点自己敷药',lining:'点自己披上',lure:'点自己装饵',
-  wood:'点石灶添柴',stone:'制作工具和建筑',fiber:'制作工具和建筑',
+  wood:'点石灶添柴 105 秒',charcoal:'点石灶添柴 150 秒',stone:'制作工具和建筑',fiber:'可制作，点石灶添柴 22 秒',
   axe:'点树砍伐',pick:'点岩石开采',shovel:'铲地皮，再铲挖沟',cube:'点坑或水沟回填',
   rod:'点水面下竿',can:'水 '+data.p.water+'/3 · 点水面装水，点地浇水',umbrella:'再点收伞',
-  bench:'点空地摆放',torch:data.p.torch>0?'正在燃烧':'点自己点燃',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
+  bench:'点空地摆放',torch:data.p.torch>0?'点树或草引火':'点自己照明，点树或草引火',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
   study:'点地面、植物或水面观察',aimLight:'点灯要照亮的那一侧'
  }
  if(info[id])return info[id]
  if(food[id])return '点自己吃掉'+(['veg','fruit'].includes(id)?'，点兔子投喂':'')
- if(treeSeeds[id])return '点空地种下'+name(treeSeeds[id])
+ if(treeSeeds[id])return '剩 '+data.inv[id]+' 颗 · 点地或拖动连种'
  if(seedNames[id])return '点空菜圃播种'
  if(id.startsWith('sod'))return '点裸土铺地'
  return plantTips[id]||(placeable.includes(id)?'点空地摆放':'')
 }
 // Slots are persistent. Swapping changes position only, never item identity.
+// A lit torch is held, but is no longer part of the consumable stack.
+export const available=(d,id)=>!!d.inv[id]||id==='torch'&&d.p?.torch>0
 export function organize(d){
  const seen=new Set(),a=d.slots
  for(let i=0;i<a.length;i++){
   const id=a[i]
-  if(!d.inv[id]||seen.has(id))a[i]=''
+  if(!available(d,id)||seen.has(id))a[i]=''
   else seen.add(id)
  }
- for(const id of Object.keys(d.inv))if(d.inv[id]>0&&!seen.has(id)){
+ for(const id of new Set([...Object.keys(d.inv),'torch']))if(available(d,id)&&!seen.has(id)){
   const i=a.indexOf('')
   a[i<0?a.length:i]=id
  }
@@ -47,13 +49,14 @@ export function packLayout(width,height,landscape=width>height){
  const lanes=Math.max(1,Math.min(4,Math.floor(inward/cell)-1))
  return {cell,slots,lanes,header,landscape,stacked:width<376}
 }
-export function backpack({state,coords,size,select,refresh,discard,build,save}){
+export function backpack({state,coords,size,select,refresh,discard,build,save,sound=()=>{}}){
  const nav=$('dock'),belt=$('belt'),pockets=$('pockets'),ghost=$('dragItem')
  let count=5,lanes=2,cursor=0,drag,signature=''
  $('make').innerHTML=pic('make')
  $('bag').innerHTML=pic('bag')+'<i></i>'
  function toggle(open=pockets.hidden){
   cancel()
+  if(open===pockets.hidden)sound(open?'openBag':'closeBag')
   pockets.hidden=!open
   cursor=0
   if(open)showSelected(state().mode)
@@ -64,8 +67,8 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
  }
  $('make').onclick=()=>{toggle(false);build()}
  $('bag').onclick=()=>toggle()
- $('pageBack').onclick=()=>{cursor--;refresh()}
- $('pageNext').onclick=()=>{cursor++;refresh()}
+ $('pageBack').onclick=()=>{cursor--;sound('page');refresh()}
+ $('pageNext').onclick=()=>{cursor++;sound('page');refresh()}
  function layout(){
   const [w,h]=size()
   const foot=$('foot'),s=getComputedStyle(foot)
@@ -90,13 +93,13 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
   const slots=d.slots,cap=count*lanes,pages=Math.max(1,Math.ceil((slots.length-count)/cap))
   cursor=Math.max(0,Math.min(cursor,pages-1))
   const ratio=id=>life(id)?Math.max(1,Math.ceil(100*condition(d,id)/life(id))):0
-  const key=JSON.stringify([mode,count,lanes,pockets.hidden,cursor,slots.map(k=>[k,d.inv[k],ratio(k)])])
+  const key=JSON.stringify([mode,count,lanes,pockets.hidden,cursor,d.p?.torch>0,slots.map(k=>[k,d.inv[k],ratio(k)])])
   if(key===signature)return
   signature=key
   const cell=i=>{
    const id=slots[i],sel=!!id&&mode===id
    const pct=ratio(id),n=d.inv[id]||0
-   const tag=id?name(id)+(n>1?' ×'+n:'')+(pct?' · 耐久 '+pct+'%':''):'空格'
+   const tag=id?name(id)+(id==='torch'&&d.p?.torch>0?' · 燃烧中':'')+(n>1?' ×'+n:'')+(pct?' · 耐久 '+pct+'%':''):'空格'
    return '<button data-pos="'+i+'" id="pocket'+i+'" aria-label="'+tag+'" title="'+tag+'" aria-pressed="'+sel+'" class="pocket'+(sel?' chosen':'')+'">'+
     (id?pic(id)+(n>1?'<b>'+n+'</b>':'')+(pct?'<i><em style="width:'+pct+'%;background:'+(pct<20?'#ff6947':pct<50?'#ffb347':'#96dc87')+'"></em></i>':''):'')+'</button>'
   }
@@ -158,7 +161,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save}){
    if(i===j)return
    while(d.slots.length<=j)d.slots.push('')
    ;[d.slots[i],d.slots[j]]=[d.slots[j],d.slots[i]]
-   save();refresh()
+   sound('shift');save();refresh()
   }else if(t?.id==='world'){
    const ok=discard(id,e)
    if(ok)toggle(false)

@@ -160,7 +160,62 @@ export function terrain(){
  }
  return {draw,reset}
 }
-// Reuse the same translucent pixels for trees of the same species.
+// Build one mask from the exact tree cel, including transparent openings.
+// Origin is the foot of the trunk. Project height down and to the right,
+// then rotate the mask about the same cut as the falling tree.
+const treeMasks=new WeakMap()
+export function silhouette(art){
+ let mask=treeMasks.get(art)
+ if(mask)return mask
+ const {width,height}=art.img,ctx=surface(width,height),image=ctx.createImageData(width,height)
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  if(!art.opaque(x-art.cx,y-art.cy))continue
+  const i=(y*width+x)*4
+  image.data[i]=39;image.data[i+1]=38;image.data[i+2]=56;image.data[i+3]=255
+ }
+ ctx.putImageData(image,0,0)
+ mask=ctx.canvas;treeMasks.set(art,mask)
+ return mask
+}
+// Bake the projection on the game's pixel grid. Taking the inverse
+// projection at each output pixel avoids gaps and subpixel filtering.
+const projected=new WeakMap()
+export function projectCrown(art,shift=0){
+ let poses=projected.get(art)
+ if(!poses){poses=new Map();projected.set(art,poses)}
+ const id=iso+':'+shift
+ if(poses.has(id))return poses.get(id)
+ const width=144,height=72,cx=44,cy=18,ctx=surface(width,height)
+ const image=ctx.createImageData(width,height),a=.78,b=-.245,u=.62,v=iso?.32:.39,det=a*v-u*b
+ for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+  const x=i-cx,y=j-cy,h=Math.round((a*y-b*x)/det)
+  const sx=Math.round((v*x-u*y)/det)-(h>15?shift:0)
+  if(!art.opaque(sx,-h))continue
+  const k=(j*width+i)*4
+  image.data[k]=33;image.data[k+1]=34;image.data[k+2]=51;image.data[k+3]=255
+ }
+ ctx.putImageData(image,0,0)
+ const result={img:ctx.canvas,cx,cy}
+ poses.set(id,result);return result
+}
+export function castTree(c,x,y,art,alpha,angle=0,shift=0){
+ if(!alpha)return
+ c.globalAlpha=alpha
+ if(!angle){
+  const shade=projectCrown(art,shift)
+  c.drawImage(shade.img,x-shade.cx,y-shade.cy)
+ }else{
+  const mask=silhouette(art),lean=Math.sin(angle),lift=Math.cos(angle)
+  c.save()
+  // Pivot around the same cut as the trunk. Rotate the transverse axis
+  // too, so a leftward fall never collapses the crown to a line.
+  const depth=iso?.32:.39
+  c.transform(.78*lift,-.245*lift-.43*lean,-(.62*lift+lean),-depth*lift,x+3,y+depth*5)
+  c.drawImage(mask,0,0,art.img.width,art.cy-4,-art.cx,5-art.cy,art.img.width,art.cy-4)
+  c.restore()
+ }
+ c.globalAlpha=1
+}
 const shadows=new Map()
 export function shadow(g,x,y,t){
  let img=shadows.get(t)
@@ -176,12 +231,6 @@ function paintShadow(g,x,y,t){
  const {ellipse,c}=g,big=treeTypes.includes(t)
  const size=big?9:({tent:18,pot:13,fire:12,bed:14,ripe:14,rock:12,berry:10,reed:8,hero:8,bush:10,grass:7,twig:7})[t]||5
  c.globalAlpha=.29
- if(big){
-  const h=t==='pine'?25:28
-  g.poly([x-2,y-2,x+2,y-2,x+h+2,y+11,x+h-1,y+14],'#803e30')
-  ellipse(x+h,y+14,t==='birch'?14:22,10,'#934433')
-  ellipse(x+h+12,y+17,12,6,'#8e483323');ellipse(x+h-4,y+9,16,8,'#99533358')
- }
  ellipse(x+2,y+1,size+1,Math.max(2,Math.round(size*.37)),'#813d30')
  c.globalAlpha=.38;ellipse(x,y,Math.max(3,size-2),Math.max(1,Math.round(size*.23)),'#5c3634');c.globalAlpha=1
 }
