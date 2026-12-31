@@ -310,6 +310,15 @@ export function createView(canvas,sim,overlay){
   let grip,cover
   const toolPath=[]
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
+  for(const peer of sim.data.friends||[]){
+   const a=peer.p,[sx,y]=screen(a.x,a.y),x=sx+(peer.shift||0)
+   if(x< -90||x>W+90||y< -90||y>H+90)continue
+   objects.push({x,y,peer})
+   if(a.spirit)continue
+   shadow(g,x,y,'hero');visibleHarvest.push({x,y:y-23,base:y+1})
+   const r=Math.max(lampRadius(a),a.lantern?2.8:0,a.torch>0?1.82:0)
+   if(r)lights.push([x,y-4,Math.round((a.hand==='net'?.86:r)*TILE),null,true,a.worn?.head?.id==='hood',true])
+  }
   if(!p.spirit){shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})}
   // Co-located sources share one light pool so the player remains legible.
   const carried=Math.max(lampRadius(p),p.lantern?2.8:0,p.torch>0?1.82:0)
@@ -364,6 +373,15 @@ export function createView(canvas,sim,overlay){
    }
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
+   if(it.peer){
+    const a=it.peer,f=a.p
+    if(f.spirit){spiritArt(g,f,screen,t);continue}
+    if(f.aboard)skiff(g,x,y,f,false)
+    hero(g,x,y,f,t,a.job,a.fishing,a.repel,sky.wet,Infinity,{strike:a.swing,item:f.hand==='hand'?null:f.hand,
+     storm:sky.weather==='storm',reduce,wince:a.hurt>.11})
+    if(f.aboard)skiff(g,x,y,f,true)
+    continue
+   }
    if(it.player){
     const actor=p.aboard?{...p,stowed:!!(sim.fishing||sim.job||!p.walking&&(p.umbrella||mode==='rod'||sim.repel>.62))}:p
     if(p.aboard)skiff(g,x,y,actor,false)

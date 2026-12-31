@@ -45,7 +45,7 @@ export function frontier(d,{benchNear,msg,fx,sound,eco,stow,burning,fireNearby})
   if(!level('ward')||!covers(r.post)||gap(p,r.post)>3||r.charges>=maxCharge()||blocked()||!afford(cost))return
   spend(cost);r.charges=maxCharge();return notify('守圃机芯 · 已上满发条','hammer')
  }
- for(const a of pack)delete a.warn
+ if(!d.follower)for(const a of pack)delete a.warn
  const level=id=>r.active===id?r.levels[id]||0:0
  const radius=()=>[0,5,7,10][level('ward')]
  const post=()=>r.post&&at(w,r.post.x,r.post.y)

@@ -3,7 +3,7 @@
 import {createHash} from 'node:crypto'
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
 const dir=new URL('../dist/',import.meta.url)
-const paths=readdirSync(dir,{recursive:true}).filter(s=>/\.(js|mp3|css)$/.test(s)).sort()
+const paths=readdirSync(dir,{recursive:true}).filter(s=>!s.startsWith("server/")&&/\.(js|mp3|css)$/.test(s)).sort()
 const digest=files=>{
  const hash=createHash('sha256')
  for(const path of files)hash.update(path).update(readFileSync(new URL(path,dir)))

@@ -1,5 +1,9 @@
 {
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test tests/*.mjs" }
+  "scripts": {
+    "test": "node --test tests/*.mjs",
+    "dev": "node scripts/room-dev.mjs",
+    "build": "node scripts/coop-build.mjs"
+  }
 }

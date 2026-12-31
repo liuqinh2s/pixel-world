@@ -58,6 +58,12 @@ export function nature(data,lights,event){
  }
  function bright(x,y,portable=true,quiet=false){
   if(inLight(data,x,y))return true
+  if(portable&&data.group)for(const friend of data.group.others(p)){
+   if(friend.spirit)continue
+   const light=Math.max(lampRadius(friend)||0,friend.lantern?2.8:0,friend.torch>0?1.82:0)
+   const radius=light&&friend.hand==='net'?.86:light
+   if(radius>Math.hypot(friend.x-x,friend.y-y))return true
+  }
   if(flares.some(s=>s.until>data.time&&Math.hypot(x-s.x,y-s.y)<2.65))return true
   // With a net raised, the player shades carried lights. The glow at
   // the player's feet still counts for survival, not insect attraction.

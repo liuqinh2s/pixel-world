@@ -31,9 +31,10 @@ const hostileTo=(a,b)=>a.kind==='arm'?b.kind!=='arm'&&b.kind!=='bat':
 export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
  const {w,p,stats}=d,e=w.eco
  let chosen=null,swing=null,ready=0,stepAt=0,route=[],lock=null,until=0
- const shots=[],marks=[],tells=new Map(),brains=new WeakMap()
+ const crew=d.group
+ const shots=[],marks=crew?.marks||[],tells=crew?.tells||new Map(),brains=crew?.brains||new WeakMap()
  const brain=a=>{if(!brains.has(a))brains.set(a,{});return brains.get(a)}
- for(const a of [...e.visitors,...e.herds])delete a.warn
+ if(!d.follower)for(const a of [...e.visitors,...e.herds])delete a.warn
  const now=()=>d.time
  const here=a=>point(a,now())
  function alive(a){
@@ -327,9 +328,19 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
   }
   while(marks.length&&now()-marks[0].start>.57)marks.shift()
   const all=nearActors()
-  for(const a of tells.keys())if(!all.includes(a)||!alive(a)){tells.delete(a);delete brain(a).attack;delete a.warn}
-  for(const a of all)think(a,all)
+  for(const a of tells.keys())if(!alive(a)||!crew&&!all.includes(a)){tells.delete(a);delete brain(a).attack;delete a.warn}
+  for(const a of all){
+   if(crew){
+    // Only one session steers a creature each step. Keep the target locked
+    // for the whole warning, including the second strike of a wetland arm.
+    const j=brain(a),driver=crew.driver(a,j)
+    if(driver!==p||crew.steered.has(a))continue
+    crew.steered.add(a)
+    if(j.attack?.victim?.look&&j.attack.victim!==p){delete j.attack;delete a.warn;tells.delete(a)}
+   }
+   think(a,all)
+  }
  }
- function reset(){for(const a of tells.keys()){delete brain(a).attack;delete a.warn}tells.clear();cancel();swing=lock=null;shots.length=marks.length=0;ready=0}
+ function reset(){for(const [a,s] of tells)if(!crew||s.victim===p){delete brain(a).attack;delete a.warn;tells.delete(a)}cancel();swing=lock=null;shots.length=marks.length=0;ready=0}
  return {tells,attack,player,tick,cancel,pose,reset,shots,marks,get swing(){return swing},get target(){return chosen?.a},get chasing(){return !!chosen},alive}
 }

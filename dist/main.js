@@ -1,3 +1,4 @@
+import {roomUI} from './room.js'
 import {ruin,repairs} from './relief.js'
 import {trails} from './paths.js'
 import {panStatus} from './tide.js'
@@ -56,9 +57,11 @@ function silence(){
  if(talkTime){talkTime=0;$('speech').hidden=true;mix.hush()}
 }
 function quiet(){silence();mix.quiet()}
+let rooms,solo,boxView
 let changedElsewhere=false
 function saveActive(){if(engaged)save()}
 async function save(){
+ if(rooms?.active)return rooms.write()
  if(changedElsewhere||badSave||!data)return false
  data.p.hand=available(data,mode)?mode:'hand'
  lastSave=data.time
@@ -116,12 +119,13 @@ function handle(type,o){
  case 'death':death();break
  case 'return':
   game.classList.remove('spirit');$('beyond').hidden=true;mode='hand';dirty=true;view.recenter()
-  note('第 '+sim.day()+' 天 · 清晨醒来'+(data.loot.some(a=>a.grave)?'，点遗物标记找回背包':''));break
+  note(rooms?.active?'已回到营地': '第 '+sim.day()+' 天 · 清晨醒来'+(data.loot.some(a=>a.grave)?'，点遗物标记找回背包':''));break
  case 'resetMode':mode='hand';data.p.umbrella=data.p.lantern=false;break
  }
 }
-function init(d){
- data=d;sim=session(data,handle);view=createView(canvas,sim,$('weatherRim'));lastSave=d.time
+function init(d,connected){
+ boxView=null;impact=null;sketch=[]
+ data=d;sim=connected||session(data,handle);view=createView(canvas,sim,$('weatherRim'));lastSave=d.time
  field=workshop({sim,setMode,button,on,dialog,close,note})
  camp=campUI({sim,button,dialog,close,choice,cost,on,setMode})
  talkTime=0;$('speech').hidden=true;pack.toggle(false)
@@ -140,7 +144,8 @@ const tryOn=wardrobeUI({rotated:()=>orient,reduced:()=>pref.reduced,async finish
   const prev={look:data.p.look,closet:data.p.closet}
   Object.assign(data.p,{look,closet})
   if(!await save()){Object.assign(data.p,prev);return changedElsewhere}
-  try{localStorage.setItem(styleKey,JSON.stringify({seed:data.w.seed,look,closet}))}catch{
+  if(rooms?.active)rooms.send('look',look)
+  else try{localStorage.setItem(styleKey,JSON.stringify({seed:data.w.seed,look,closet}))}catch{
    try{localStorage.removeItem(styleKey)}catch{}
   }
   updatePortrait()
@@ -212,7 +217,8 @@ function release(){
  $('stick').style.display='none';$('tip').textContent='';view?.hover(null)
 }
 function close(){
- if(badSave||changedElsewhere||data?.dead)return
+ if(rooms?.joining||badSave||changedElsewhere||data?.dead&&!rooms?.active)return
+ if(menu==='lobby'&&location.hash.startsWith('#camp='))history.replaceState(null,'',location.pathname+location.search)
  overlay.hidden=true;menu='';release();mix.focus();last=performance.now();dirty=true
 }
 function dialog(title,html,id='other',locked=false){
@@ -232,9 +238,11 @@ function death(){
  $('cause').textContent='第 '+sim.day()+' 天 · '+data.dead
  $('revive').hidden=true
 }
-on('revive',()=>{if(data.dead&&data.p.spirit.age>=2.3)data.p.spirit.returning=true})
+function returnToCamp(){if(data.dead&&data.p.spirit.age>=2.3){data.p.spirit.returning=true;rooms?.send('revive')}}
+on('revive',returnToCamp)
+const ownGrave=b=>b.grave&&(!rooms?.active||String(b.grave).startsWith(data.member+'-')||data.member==='host'&&typeof b.grave==='number')
 on('lost',()=>{
- const d=data.loot.findLast(b=>b.grave)
+ const d=data.loot.findLast(ownGrave)
  if(d&&!data.dead)sim.collect(d)
 })
 function graveUI(){
@@ -244,7 +252,7 @@ function graveUI(){
   $('revive').textContent=s.returning?'回营途中…':'引魂回营'
   $('ghostHelp').textContent=s.age<2.3?'':s.returning?'移动可中断':'点地面飘行 · 回营后可找回遗物'
  }
- const d=!s&&data.loot.findLast(b=>b.grave),el=$('lost')
+ const d=!s&&data.loot.findLast(ownGrave),el=$('lost')
  el.hidden=!d
  if(d){
   const [x,y]=view.screen(d.x,d.y),[u,v]=view.screen(data.p.x,data.p.y)
@@ -254,8 +262,16 @@ function graveUI(){
 }
 function pause(){
  if(changedElsewhere)return
+ if(rooms?.active){
+  dialog(rooms.owner?'全员暂停':'联机菜单','<p>'+(rooms.owner?'全员进度保存在房主的浏览器。':'世界仍在运行，留意周围的危险。')+'</p><div class="choices">'+button('继续游戏','resume',true)+button('好友联机 · 房间与成员','openRoom')+button('捏人换装','dressPause')+'<div class="row">'+button('声音 '+(pref.sound?'开':'关'),'sound')+button('人声 '+(pref.voice?'开':'关'),'voice')+'</div><div class="row">'+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+button(landscape?'退出全屏':'横屏全屏','full')+'</div></div>','pause')
+  on('resume',close);on('openRoom',()=>rooms.open());on('dressPause',dress);on('full',fullScreen)
+  for(const [id,key] of [['sound','sound'],['voice','voice'],['motion','reduced']])on(id,()=>{pref[key]=!pref[key];savePref();pause()})
+  if(rooms.owner)save()
+  return
+ }
  dialog('暂停 · '+slotLabel,'<p>世界种子 '+data.w.seed+'　<span id="savedState">正在保存</span></p><div class="choices">'+
- button('继续游戏','resume',true)+button('捏人换装','dressPause')+'<div class="row">'+button('声音 '+(pref.sound?'开':'关'),'sound')+button('人声 '+(pref.voice?'开':'关'),'voice')+'</div><div class="row">'+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+button('生存手册','help')+'</div><div class="row">'+button('切换横竖屏','rotate')+button('情景开局与存档','slots')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div></div>','pause')
+ button('继续游戏','resume',true)+button('好友联机 · 最多 4 人','openRoom')+button('捏人换装','dressPause')+'<div class="row">'+button('声音 '+(pref.sound?'开':'关'),'sound')+button('人声 '+(pref.voice?'开':'关'),'voice')+'</div><div class="row">'+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+button('生存手册','help')+'</div><div class="row">'+button('切换横竖屏','rotate')+button('情景开局与存档','slots')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div></div>','pause')
+ on('openRoom',()=>rooms.open())
  const state=$('savedState')
  save().then(ok=>state.textContent=ok?'已保存在此浏览器':'进度暂未保存')
  on('dressPause',dress)
@@ -322,7 +338,7 @@ function choice(k,title,desc,extra='',dim=false){
  return '<button data-item="'+k+'" class="'+(dim?'dim':'')+'"><span class="art">'+pic(k)+'</span><div>'+title+extra+'<small>'+desc+'</small></div></button>'
 }
 function showBox(o){
- storage({sim,o,dialog,on,button,close,refresh:()=>{dirty=true;pack.render()}})
+ boxView={o,check:storage({sim,o,dialog,on,button,close,refresh:()=>{dirty=true;pack.render()}})}
 }
 function build(table=sim.benchNear(),tab=table?'tech':'hand'){
  if(data.p.aboard)return note('先上岸再制作')
@@ -366,10 +382,10 @@ function openBuilding(o){
  const flood=underSiege&&sim.watch.forecastType()==='flood'
  const hold=flood?'春汛结束后才能入睡。去水柱旁站稳 1 秒堵漏。':'兽袭结束后才能入睡。点兽踪查看对策。'
  const desc=tent?(underSiege?hold:(o.torn?'帐篷破损 · 休息前消耗 3 干草修补。':'')+'夜宿恢复 35 生命和 55 精神。'+(sim.watch.r.next===sim.day()?sim.watch.watch()+'，看兽踪备战。':'')):'灯光能驱散夜魇。'
- let html='<p>'+desc+'</p><div class="choices">'+(o.t==='lamp'?field.lamps(o):'')+(tent?button(underSiege?(flood?'查看春汛 · 前往堵漏':'兽踪与机芯 · 准备守夜'):(nap?'睡到黄昏':'睡到天亮')+' · 饱食 −'+sim.watch.cost(nap),'sleep',true):'')+button('收回材料','recover')+'</div>'
+ let html='<p>'+desc+'</p><div class="choices">'+(o.t==='lamp'?field.lamps(o):'')+(tent&&rooms?.active?'<p>联机时共用昼夜，无法跳过时间。</p>':tent?button(underSiege?(flood?'查看春汛 · 前往堵漏':'兽踪与机芯 · 准备守夜'):(nap?'睡到黄昏':'睡到天亮')+' · 饱食 −'+sim.watch.cost(nap),'sleep',true):'')+button('收回材料','recover')+'</div>'
  dialog(name(o.t),html,'building');on('recover',()=>{sim.recover(o);close()})
  if(o.t==='lamp')field.wire(o)
- if(tent)on('sleep',underSiege?openWatch:()=>{if(sim.timeOfDay()<DUSK)sim.nap(o);else sim.sleep(o);close();hud()})
+ if(tent&&!rooms?.active)on('sleep',underSiege?openWatch:()=>{if(sim.timeOfDay()<DUSK)sim.nap(o);else sim.sleep(o);close();hud()})
 }
 // Keep each cell anchored while the fire menu is open. Repeated taps on the
 // last piece of grass must not spend the next item or recover the stove.
@@ -497,7 +513,7 @@ function setMode(m,crafted=false){
   else if(canCarry(mode))mix.play('snap')
   else mix.play('select')
  }
- sketch=[];view.preview(sketch);sim.stop();mode=m;data.p.umbrella=m==='umbrella';data.p.lantern=m==='lantern'
+ sketch=[];view.preview(sketch);sim.stop();mode=m;rooms?.send('hand',mode);data.p.umbrella=m==='umbrella';data.p.lantern=m==='lantern'
  pack.showSelected(m);dirty=true;hud();if(engaged)save()
 }
 function helpStep(){
@@ -709,7 +725,7 @@ function action(){
  const o=sim.nearby()
  if(o)interact(o);else note('点选背包里的物品，再点目标')
 }
-game.addEventListener('pointerdown',e=>{mix.unlock();if(!menu&&!e.target.closest('#pauseBtn,#fullBtn,#clock,#pathsBtn,#mapBtn,#portrait'))engaged=data.started=true},true)
+game.addEventListener('pointerdown',e=>{mix.unlock();if(!menu&&!e.target.closest('#pauseBtn,#roomBtn,#crew,#fullBtn,#clock,#pathsBtn,#mapBtn,#portrait'))engaged=data.started=true},true)
 // These buttons navigate an overlay. In-game actions supply their own
 // confirmation at the point of success.
 game.addEventListener('click',e=>{
@@ -722,7 +738,7 @@ window.addEventListener('keydown',e=>{
  let k=e.key.toLowerCase()
  if(!menu&&(k===' '||k==='e'))e.preventDefault()
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
- if(data.dead&&k===' '&&data.p.spirit.age>=2.3){data.p.spirit.returning=true;return}
+ if(data.dead&&k===' '&&data.p.spirit.age>=2.3){returnToCamp();return}
  if(data.dead&&!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k))return
  if(menu==='wardrobe')return
  if(k==='c')return dress()
@@ -782,7 +798,7 @@ const touch=gestures({
   silence()
   const [u,v]=local(e.clientX,e.clientY),p=data.p,[px,py]=view.screen(p.x,p.y)
   if(data.dead){
-   if(p.spirit.age>=2.3){delete p.spirit.returning;p.spirit.goal=view.pick(u,v,'tile')}
+   if(p.spirit.age>=2.3){delete p.spirit.returning;p.spirit.goal=view.pick(u,v,'tile');if(p.spirit.goal)rooms?.send('ghost',p.spirit.goal.x,p.spirit.goal.y)}
    return
   }
   if((food[mode]||['torch','salve','lure','lining','veil'].includes(mode))&&Math.abs(u-px)<14&&v>py-37&&v<py+6){
@@ -828,17 +844,24 @@ window.addEventListener('pageshow',()=>{last=performance.now();if(!menu)mix.focu
 canvas.addEventListener('contextrestored',()=>{view.reset();resize()})
 function frame(now){
  const seconds=(now-last)/1000;last=now
+ rooms.update()
+ if(rooms.active&&menu==='storage'&&boxView){
+  const {o,check}=boxView
+  if(!Array.isArray(o)&&(o!==at(data.w,o.x,o.y)||o.burn?.lit)){close();note('储物箱已不可用')}
+  else check()
+ }
  if(!document.hidden&&!menu){
   if(sim.target||sim.job||sim.fishing||sim.combat.chasing)engaged=true
   if((pressed.has('hit')||pressed.has('f'))&&!direction())strike(false)
   if(pref.reduced||impact?.until+99<now)impact=null
   const freeTime=impact?Math.max(0,Math.min(seconds,(now-impact.until)/1000)):seconds
-  const dt=engaged&&!pack.open?advance(sim,freeTime,direction(),()=>!!menu||impact?.until>now):clamp(seconds,0,.05)
-  if(!menu&&engaged&&!pack.open&&pref.gather!==false&&data.loot.length)sim.gatherNearby()
+  const dt=!rooms.active&&engaged&&!pack.open?advance(sim,freeTime,direction(),()=>!!menu||impact?.until>now):clamp(seconds,0,.05)
+  if(!rooms.active&&!menu&&engaged&&!pack.open&&pref.gather!==false&&data.loot.length)sim.gatherNearby()
   if(data.p.walking||sim.job||sim.combat.swing||sim.fishing)silence()
   if(!menu&&engaged&&!pack.open)mix.update(sim)
   const point=mode==='hand'&&talkTime>2?(3.6-talkTime)/1.6:undefined
   view.frame(dt,mode,pref.reduced,{impact,now,...mix.expression(talkTime?3.6-talkTime:undefined),point,onBreath:engaged&&!menu?mix.breath:null})
+  if(rooms.active)rooms.draw(size(),(x,y)=>[...toCss(...view.screen(x,y)),size()[1]/canvas.height])
   hud();guide();showTooltip();speak(dt)
   if(notes>0&&engaged&&(notes-=dt)<=0)$('message').textContent=''
   if(gainTime>0){
@@ -846,7 +869,7 @@ function frame(now){
    if(gainTime<=0)$('floater').textContent=''
    else{let [x,y]=toCss(...view.screen(data.p.x,data.p.y));$('floater').style.cssText='left:'+x+'px;top:'+(y-40*size()[1]/canvas.height-21*(1.4-gainTime))+'px;opacity:'+Math.min(1,gainTime*2)}
   }
-  if(data.time-lastSave>7||Math.floor(lastSave/DAY)!==Math.floor(data.time/DAY))save()
+  if(!rooms.active&&(data.time-lastSave>7||Math.floor(lastSave/DAY)!==Math.floor(data.time/DAY)))save()
  }
  requestAnimationFrame(frame)
 }
@@ -856,6 +879,16 @@ if(!data){
  if(wildSlot)data.guide=9
 }
 init(data)
+rooms=roomUI({store:STORE,current:()=>data,blocked:()=>badSave||changedElsewhere||menu==='wardrobe',
+ enter:s=>{solo={data,engaged};init(s.data,s);engaged=true},
+ exit:()=>{init(solo.data);engaged=solo.engaged;solo=null},
+ handle,dialog,button,on,close,note,menu:()=>menu,soloSave:()=>engaged?save():true,
+ controls:()=>{
+  const free=!menu&&!pack.open&&!document.hidden
+  return {mode,dir:free?direction():null,hold:free&&(pressed.has('hit')||pressed.has('f')),gather:free&&pref.gather!==false}
+ },changed:()=>{dirty=true}})
+if(!badSave)rooms.invite()
+window.addEventListener('hashchange',()=>rooms.invite())
 if(location.hash==='#wardrobe')dress()
 window.addEventListener('hashchange',()=>{if(location.hash==='#wardrobe')dress()})
 if(wildSlot&&!data.started&&!badSave)note('先捡枯枝和碎石，造斧头、石镐和齿轮研究台')

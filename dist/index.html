@@ -16,6 +16,7 @@
 #landfall a[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="./game.css?v=899bf76be656">
+<link rel="stylesheet" href="./room.css?v=dc036f77ce2f">
 <link rel="stylesheet" href="./wardrobe.css?v=76dad1cfb602">
 </head>
 <body>
@@ -50,11 +51,12 @@
   </div>
   <div class="right">
    <button id="clock" title="节气和天气"><img class="icon" id="sky" alt=""><span><b id="day"></b><span id="hour"></span></span></button>
-   <div class="quick"><button id="fullBtn" aria-label="横屏全屏" title="横屏全屏"></button><button id="pathsBtn" aria-label="行迹 V" title="行迹 V · 采集、营地与寻踪"></button><button id="mapBtn" aria-label="地图 M" title="地图 M"></button><button id="pauseBtn" aria-label="暂停 Esc" title="暂停 Esc"></button></div>
+   <div class="quick"><button id="roomBtn" aria-label="好友联机" title="好友联机"><canvas></canvas><b></b></button><button id="fullBtn" aria-label="横屏全屏" title="横屏全屏"></button><button id="pathsBtn" aria-label="行迹 V" title="行迹 V · 采集、营地与寻踪"></button><button id="mapBtn" aria-label="地图 M" title="地图 M"></button><button id="pauseBtn" aria-label="暂停 Esc" title="暂停 Esc"></button></div>
    <div class="conditions"><span id="temperature"></span><span id="region"></span></div>
    <button id="watchBtn" hidden title="兽踪与机芯 J"></button>
   </div>
  </header>
+ <div id="crew"></div><span class="strip" id="netStatus" hidden role="status"></span>
  <button id="alarm" hidden>营地冒烟 · 赶去灭火</button>
  <div id="speech" hidden></div>
  <div id="dragItem" hidden></div>
@@ -105,31 +107,32 @@
 {
  "imports": {
   "./actors.js": "./actors.js?v=310452c85110",
-  "./afterlife.js": "./afterlife.js?v=17c394d5bc50",
+  "./afterlife.js": "./afterlife.js?v=8701f8c5d4d4",
   "./archive.js": "./archive.js?v=95d1c684d43f",
   "./arsenal.js": "./arsenal.js?v=1030b537aebb",
   "./atlas.js": "./atlas.js?v=ebcbaf783fb4",
   "./avatar.js": "./avatar.js?v=2b004889ea5f",
-  "./backpack.js": "./backpack.js?v=5eb5619b94d0",
+  "./backpack.js": "./backpack.js?v=6176652a7fd1",
   "./badger-art.js": "./badger-art.js?v=b07b61456560",
   "./beacon-art.js": "./beacon-art.js?v=82822f1c138c",
   "./camp.js": "./camp.js?v=63a06a2d1b2b",
   "./carry.js": "./carry.js?v=2e04b52b25cf",
-  "./combat.js": "./combat.js?v=f2e67e1d0086",
+  "./channel.js": "./channel.js?v=23900b5f14c1",
+  "./combat.js": "./combat.js?v=8e51a8c93ab6",
   "./controls.js": "./controls.js?v=e8dfecfb98b6",
   "./cue-sheet.js": "./cue-sheet.js?v=952ab9416e86",
-  "./den.js": "./den.js?v=ba8dc7f0ed40",
-  "./ecology.js": "./ecology.js?v=594a0a13b74c",
+  "./den.js": "./den.js?v=fa2c0052b359",
+  "./ecology.js": "./ecology.js?v=0094319abc00",
   "./effects.js": "./effects.js?v=65789792715c",
   "./exposure.js": "./exposure.js?v=ee73440fd02f",
   "./fauna.js": "./fauna.js?v=dc816759bd57",
   "./field-art.js": "./field-art.js?v=8b5cf90534b2",
-  "./fieldbook.js": "./fieldbook.js?v=902914d86ac3",
+  "./fieldbook.js": "./fieldbook.js?v=ce46d9016946",
   "./fitting.js": "./fitting.js?v=3ed3395258fc",
   "./flames.js": "./flames.js?v=6ce40ccbd4e6",
   "./forest.js": "./forest.js?v=75a8ea2f1d20",
   "./frontier-art.js": "./frontier-art.js?v=560c6d736ce9",
-  "./game.js": "./game.js?v=2691aa9ad141",
+  "./game.js": "./game.js?v=e501cf1f37d9",
   "./gauges.js": "./gauges.js?v=b0d7283700c2",
   "./gear.js": "./gear.js?v=5868c7e3cf08",
   "./harbor.js": "./harbor.js?v=647c64558cc3",
@@ -141,20 +144,24 @@
   "./lake.js": "./lake.js?v=47459238d83f",
   "./living.js": "./living.js?v=94bd257c9458",
   "./looks.js": "./looks.js?v=f8020718ee65",
-  "./main.js": "./main.js?v=31fd40b5545d",
+  "./main.js": "./main.js?v=0a055b98018e",
   "./marks.js": "./marks.js?v=b3423c1fd9b1",
   "./materials.js": "./materials.js?v=38b41262b74d",
   "./meadow-fauna.js": "./meadow-fauna.js?v=27843f1a2304",
   "./meadow.js": "./meadow.js?v=2276cf1ff6f8",
+  "./mirror.js": "./mirror.js?v=7c5e36cead6d",
   "./objects.js": "./objects.js?v=07b97dd81e2c",
+  "./orders.js": "./orders.js?v=f668e34710ae",
   "./outfit-art.js": "./outfit-art.js?v=c42bdd57b0e3",
   "./packs.js": "./packs.js?v=dde25f47b203",
   "./pantry.js": "./pantry.js?v=0229daa3705e",
+  "./party.js": "./party.js?v=ddbc1d378fad",
   "./paths.js": "./paths.js?v=cdbee670b3f7",
   "./pixels.js": "./pixels.js?v=0b3e8967f5fb",
   "./poses.js": "./poses.js?v=727e18c0d5dd",
   "./relief.js": "./relief.js?v=179db072794a",
   "./resident-art.js": "./resident-art.js?v=dc36fde46575",
+  "./room.js": "./room.js?v=de5eba6a7c07",
   "./seasons.js": "./seasons.js?v=237088c32c6a",
   "./settlement.js": "./settlement.js?v=be9ff91d1079",
   "./ship-art.js": "./ship-art.js?v=2acd6f98a343",
@@ -166,7 +173,7 @@
   "./thread.js": "./thread.js?v=ece5e6322c23",
   "./tide.js": "./tide.js?v=572fb5c5cc17",
   "./umbrella.js": "./umbrella.js?v=3c3e948b94d3",
-  "./view.js": "./view.js?v=4fa2e1095924",
+  "./view.js": "./view.js?v=381b9176a97c",
   "./voyage.js": "./voyage.js?v=3150dca2b79c",
   "./wardrobe.js": "./wardrobe.js?v=339f8f63f679",
   "./watch.js": "./watch.js?v=1af9b43dd7b0",
@@ -177,31 +184,32 @@
 }
 </script>
 <link rel="modulepreload" href="./actors.js?v=310452c85110">
-<link rel="modulepreload" href="./afterlife.js?v=17c394d5bc50">
+<link rel="modulepreload" href="./afterlife.js?v=8701f8c5d4d4">
 <link rel="modulepreload" href="./archive.js?v=95d1c684d43f">
 <link rel="modulepreload" href="./arsenal.js?v=1030b537aebb">
 <link rel="modulepreload" href="./atlas.js?v=ebcbaf783fb4">
 <link rel="modulepreload" href="./avatar.js?v=2b004889ea5f">
-<link rel="modulepreload" href="./backpack.js?v=5eb5619b94d0">
+<link rel="modulepreload" href="./backpack.js?v=6176652a7fd1">
 <link rel="modulepreload" href="./badger-art.js?v=b07b61456560">
 <link rel="modulepreload" href="./beacon-art.js?v=82822f1c138c">
 <link rel="modulepreload" href="./camp.js?v=63a06a2d1b2b">
 <link rel="modulepreload" href="./carry.js?v=2e04b52b25cf">
-<link rel="modulepreload" href="./combat.js?v=f2e67e1d0086">
+<link rel="modulepreload" href="./channel.js?v=23900b5f14c1">
+<link rel="modulepreload" href="./combat.js?v=8e51a8c93ab6">
 <link rel="modulepreload" href="./controls.js?v=e8dfecfb98b6">
 <link rel="modulepreload" href="./cue-sheet.js?v=952ab9416e86">
-<link rel="modulepreload" href="./den.js?v=ba8dc7f0ed40">
-<link rel="modulepreload" href="./ecology.js?v=594a0a13b74c">
+<link rel="modulepreload" href="./den.js?v=fa2c0052b359">
+<link rel="modulepreload" href="./ecology.js?v=0094319abc00">
 <link rel="modulepreload" href="./effects.js?v=65789792715c">
 <link rel="modulepreload" href="./exposure.js?v=ee73440fd02f">
 <link rel="modulepreload" href="./fauna.js?v=dc816759bd57">
 <link rel="modulepreload" href="./field-art.js?v=8b5cf90534b2">
-<link rel="modulepreload" href="./fieldbook.js?v=902914d86ac3">
+<link rel="modulepreload" href="./fieldbook.js?v=ce46d9016946">
 <link rel="modulepreload" href="./fitting.js?v=3ed3395258fc">
 <link rel="modulepreload" href="./flames.js?v=6ce40ccbd4e6">
 <link rel="modulepreload" href="./forest.js?v=75a8ea2f1d20">
 <link rel="modulepreload" href="./frontier-art.js?v=560c6d736ce9">
-<link rel="modulepreload" href="./game.js?v=2691aa9ad141">
+<link rel="modulepreload" href="./game.js?v=e501cf1f37d9">
 <link rel="modulepreload" href="./gauges.js?v=b0d7283700c2">
 <link rel="modulepreload" href="./gear.js?v=5868c7e3cf08">
 <link rel="modulepreload" href="./harbor.js?v=647c64558cc3">
@@ -213,20 +221,24 @@
 <link rel="modulepreload" href="./lake.js?v=47459238d83f">
 <link rel="modulepreload" href="./living.js?v=94bd257c9458">
 <link rel="modulepreload" href="./looks.js?v=f8020718ee65">
-<link rel="modulepreload" href="./main.js?v=31fd40b5545d">
+<link rel="modulepreload" href="./main.js?v=0a055b98018e">
 <link rel="modulepreload" href="./marks.js?v=b3423c1fd9b1">
 <link rel="modulepreload" href="./materials.js?v=38b41262b74d">
 <link rel="modulepreload" href="./meadow-fauna.js?v=27843f1a2304">
 <link rel="modulepreload" href="./meadow.js?v=2276cf1ff6f8">
+<link rel="modulepreload" href="./mirror.js?v=7c5e36cead6d">
 <link rel="modulepreload" href="./objects.js?v=07b97dd81e2c">
+<link rel="modulepreload" href="./orders.js?v=f668e34710ae">
 <link rel="modulepreload" href="./outfit-art.js?v=c42bdd57b0e3">
 <link rel="modulepreload" href="./packs.js?v=dde25f47b203">
 <link rel="modulepreload" href="./pantry.js?v=0229daa3705e">
+<link rel="modulepreload" href="./party.js?v=ddbc1d378fad">
 <link rel="modulepreload" href="./paths.js?v=cdbee670b3f7">
 <link rel="modulepreload" href="./pixels.js?v=0b3e8967f5fb">
 <link rel="modulepreload" href="./poses.js?v=727e18c0d5dd">
 <link rel="modulepreload" href="./relief.js?v=179db072794a">
 <link rel="modulepreload" href="./resident-art.js?v=dc36fde46575">
+<link rel="modulepreload" href="./room.js?v=de5eba6a7c07">
 <link rel="modulepreload" href="./seasons.js?v=237088c32c6a">
 <link rel="modulepreload" href="./settlement.js?v=be9ff91d1079">
 <link rel="modulepreload" href="./ship-art.js?v=2acd6f98a343">
@@ -238,13 +250,13 @@
 <link rel="modulepreload" href="./thread.js?v=ece5e6322c23">
 <link rel="modulepreload" href="./tide.js?v=572fb5c5cc17">
 <link rel="modulepreload" href="./umbrella.js?v=3c3e948b94d3">
-<link rel="modulepreload" href="./view.js?v=4fa2e1095924">
+<link rel="modulepreload" href="./view.js?v=381b9176a97c">
 <link rel="modulepreload" href="./voyage.js?v=3150dca2b79c">
 <link rel="modulepreload" href="./wardrobe.js?v=339f8f63f679">
 <link rel="modulepreload" href="./watch.js?v=1af9b43dd7b0">
 <link rel="modulepreload" href="./wilds.js?v=6ac0c9c2169c">
 <link rel="modulepreload" href="./workshop.js?v=817e18857606">
 <link rel="modulepreload" href="./world.js?v=a9ebf89a7d8d">
-<script type="module" src="./main.js?v=31fd40b5545d"></script>
+<script type="module" src="./main.js?v=0a055b98018e"></script>
 </body>
 </html>

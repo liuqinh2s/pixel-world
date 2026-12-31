@@ -1,0 +1,175 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {newGame,saveData,NIGHT} from '../dist/game.js'
+import {hostParty,readCamp,copyCamp,meet} from '../dist/party.js'
+import {applyOrder} from '../dist/orders.js'
+import {mirror} from '../dist/mirror.js'
+import {isCode,codeOf,encodeFrame,decodeFrame} from '../dist/channel.js'
+import {organize,ground} from '../dist/packs.js'
+import {at,put,key,cell} from '../dist/world.js'
+import {roomAPI} from '../worker/index.js'
+
+const id='b'.repeat(64),run='a'.repeat(16)
+const packet=(ops=[],extra={})=>({id,age:0,packet:{v:1,run,seen:0,name:'青苔',gather:false,ops,...extra}})
+const participant=s=>s.roster.get(id).sim
+const noop=()=>{}
+const host=(data=copyCamp(newGame(731)))=>hostParty(data,'房主',noop)
+const frame=async s=>decodeFrame(await encodeFrame(s.frame(false)))
+function advance(s,seconds){
+ for(let i=0;i<Math.round(seconds*50);i++)s.tick(.02,null,i*20)
+}
+function team(){
+ const s=host()
+ s.receive([packet()],0)
+ return {s,d:s.sim.data,g:participant(s).data}
+}
+test('new co-op world, networked harvest, crafting and reconnect leave the single-player slot alone',async()=>{
+ const original=newGame(731),before=saveData(original,true),s=host(copyCamp(original)),ops=[]
+ s.receive([packet()],0)
+ const client=mirror(await frame(s),id,noop,cmd=>ops.push([ops.length+1,cmd]))
+ const sim=client.sim,d=sim.data,guest=participant(s)
+ async function flush(){
+  s.receive([packet(ops)],0)
+  advance(s,4)
+  client.apply(await frame(s))
+ }
+ sim.order(2,0,'hand');await flush()
+ sim.order(0,-2,'hand');await flush()
+ assert.equal(d.inv.stick,3);assert.equal(d.inv.flint,2)
+ assert.equal(d.time,Math.round(guest.data.time))
+ assert.ok(sim.craft('axe'));await flush()
+ assert.equal(d.inv.axe,1);assert.equal(guest.data.inv.axe,1)
+ assert.equal(s.sim.data.inv.axe,undefined)
+ assert.deepEqual(d.inv,guest.data.inv)
+ s.receive([],0);s.receive([packet(ops)],0)
+ assert.equal(participant(s).data.inv.axe,1)
+ assert.equal(s.roster.get(id).ack,ops.length)
+ const restored=host(readCamp(s.write()))
+ restored.receive([packet([],{run:'c'.repeat(16)})],0)
+ assert.equal(participant(restored).data.inv.axe,1)
+ assert.equal(saveData(original,true),before)
+ assert.equal(s.sim.data.time,guest.data.time)
+})
+test('a contested chest row, loot stack and harvest are paid once even on retransmit',async()=>{
+ const {s,d,g}=team()
+ g.p.x=g.p.y=0
+ const box=put(d.w,1,0,'chest',{contents:[{id:'wood',n:4},{id:'stone',n:3}]})
+ const ops=[],m=mirror(await frame(s),id,noop,cmd=>ops.push([ops.length+1,cmd]))
+ const chest=at(m.sim.data.w,1,0)
+ assert.equal(m.sim.transfer(chest,false,0),4)
+ assert.equal(s.sim.transfer(box,false,0),4)
+ s.receive([packet(ops)],0);m.apply(await frame(s))
+ assert.equal(d.inv.wood,4);assert.ok(!g.inv.stone&&!g.inv.wood)
+ assert.equal(chest.contents[0].id,'stone')
+ assert.equal(m.sim.transfer(chest,false,0),3)
+ s.receive([packet(ops)],0);s.receive([packet(ops)],0)
+ assert.equal(g.inv.stone,3);assert.equal(box.contents.length,0)
+ ground(d,{id:'gold',n:2},0,0)
+ const loot=d.loot.at(-1)
+ m.apply(await frame(s));m.sim.collect(m.sim.data.loot.at(-1));s.sim.collect(loot)
+ s.receive([packet(ops)],0);advance(s,2)
+ assert.equal((g.inv.gold||0)+(d.inv.gold||0),2)
+ assert.equal(d.loot.length,0)
+ s.sim.order(2,0);participant(s).order(2,0);advance(s,4)
+ assert.equal((g.inv.stick||0)+(d.inv.stick||0),3)
+})
+test('guest reshapes a tile and builds a campfire that both players see',async()=>{
+ const {s,d,g}=team()
+ g.p.x=g.p.y=0
+ const k=key(1,0)
+ delete d.w.nodes[k];d.w.edits[k]=d.w.tiles[k]=1
+ g.inv.shovel=1;g.kit.shovel=[{left:48}];g.inv.campfire=1;organize(g)
+ const ops=[],m=mirror(await frame(s),id,noop,cmd=>ops.push([ops.length+1,cmd]))
+ m.sim.order(1,0,'shovel')
+ s.receive([packet(ops)],0);advance(s,2);m.apply(await frame(s))
+ assert.equal(g.inv.sod1,1)
+ assert.equal(cell(m.sim.data.w,1,0),7)
+ m.sim.order(1,0,'campfire')
+ s.receive([packet(ops)],0);advance(s,3);m.apply(await frame(s))
+ assert.equal(at(d.w,1,0)?.t,'campfire')
+ assert.ok(Math.abs(at(m.sim.data.w,1,0).fuel-at(d.w,1,0).fuel)<.0001)
+ assert.equal(g.inv.campfire,0)
+})
+test('meeting a companion stops alongside them, and short direction taps survive packet coalescing',()=>{
+ const {s,g,d}=team()
+ g.p.x=3;g.p.y=1
+ assert.ok(meet(participant(s),d.p))
+ advance(s,3)
+ assert.ok(Math.hypot(g.p.x,g.p.y)>=.89)
+ assert.ok(Math.hypot(g.p.x,g.p.y)<1.5)
+ const prev=g.p.x
+ s.receive([packet([[1,['step',-1,0]]])],0)
+ advance(s,.5)
+ assert.ok(g.p.x<prev&&prev-g.p.x<.6)
+})
+test('one clock, shared light at night and player-specific graves and revival',async()=>{
+ const {s,d,g}=team()
+ g.p.x=g.p.y=0
+ d.time=NIGHT+1;g.p.torch=40
+ advance(s,2)
+ assert.ok(s.sim.lit)
+ assert.equal(g.time,d.time)
+ assert.ok(Math.abs(d.time-(NIGHT+3))<.001)
+ g.inv.wood=5;g.p.hp=-1;g.p.torch=0
+ advance(s,2.6)
+ assert.ok(g.dead);assert.equal(d.dead,false)
+ assert.ok(d.loot.some(l=>l.grave===id+'-1'&&l.id==='wood'&&l.n===5))
+ const prev=d.time
+ s.receive([packet([[1,['revive']]])],0)
+ advance(s,1)
+ assert.equal(g.dead,false);assert.ok(g.p.torch>0)
+ assert.ok(Math.abs(d.time-prev-1)<.001)
+ assert.ok((await frame(s)).states[id].p.hp>0)
+})
+test('shared tentacle targets the closest player once and the remote client sees its tell',async()=>{
+ const {s,d,g}=team()
+ d.p.x=-4;g.p.x=g.p.y=0
+ d.w.edits[key(0,0)]=d.w.tiles[key(0,0)]=4
+ const a={kind:'arm',x:1,y:0,home:{x:1,y:0},resident:true,since:0,wait:60,seed:0}
+ put(d.w,1,0,'mudVent',{awakeUntil:60});d.w.eco.visitors.push(a)
+ advance(s,.3)
+ const f=await frame(s)
+ assert.ok(f.tells.some(([i,t,who])=>who===id&&i===a.linkId))
+ const m=mirror(f,id,noop,()=>1)
+ assert.ok(m.sim.warning())
+ advance(s,.68);assert.equal(g.p.hp,89)
+ advance(s,.28);assert.equal(g.p.hp,78);assert.equal(d.p.hp,100)
+})
+test('command validation, room capacity, pause and safe retries',async()=>{
+ const {s,d,g}=team()
+ const box=put(d.w,40,40,'chest',{contents:[{id:'gold',n:8}]})
+ for(const cmd of [['transfer',[40,40,'chest'],false,0,false,'gold'],['order',500,500,'hand'],['craft','unknown'],['hand','axe'],['unknown'],null])applyOrder(participant(s),cmd)
+ assert.equal(g.p.hand,'hand');assert.equal(box.contents[0].n,8);assert.ok(!g.inv.gold)
+ const guests=[packet([[1,['order',2,0,'hand']]]),...['c','d','e'].map(c=>({...packet(),id:c.repeat(64)}))]
+ s.receive(guests,0,true)
+ assert.equal(s.roster.size,4);assert.equal(s.roster.get(id).ack,0)
+ s.receive(guests,0,false)
+ assert.equal(s.roster.get(id).ack,1)
+ const f=await frame(s)
+ assert.equal(f.players.length,4);assert.ok(!f.world.inv);assert.ok(!f.states[id].p.closet)
+ await assert.rejects(decodeFrame('j{"example":"<tag>"}'))
+})
+test('room relay uses private host authority, three guest seats, expiry and deletion',{skip:Number(process.versions.node.split('.')[0])<24},async t=>{
+ const {localDB}=await import('../scripts/room-dev.mjs')
+ const DB=localDB(),env={DB}
+ t.after(()=>DB.close())
+ let now=50000,code
+ const post=(op,who,more={})=>roomAPI(new Request('https://game.example/camp/'+op,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,secret:who.repeat(32),...more})}),env,now)
+ code=(await(await post('create','a')).json()).code
+ assert.ok(isCode(code));assert.equal(codeOf('https://example.test/#camp='+code),code)
+ const join=c=>post('guest',c,{packet:packet().packet,since:-1})
+ for(const c of 'bcd')assert.equal((await join(c)).status,200)
+ assert.equal((await join('e')).status,409)
+ assert.equal((await post('host','b',{frame:'fake'})).status,410)
+ const res=await(await post('host','a',{frame:'world'})).json()
+ assert.equal(res.guests.length,3);assert.equal((await(await join('c')).json()).frame,'world')
+ await post('leave','c');assert.ok((await join('e')).ok)
+ now+=14001
+ assert.equal((await(await post('host','a',{frame:''})).json()).guests.length,0)
+ assert.ok((await join('b')).ok)
+ await post('end','b');assert.ok((await join('b')).ok)
+ await post('end','a');assert.equal((await join('b')).status,410)
+ code=(await(await post('create','a')).json()).code
+ now+=35001
+ assert.equal((await join('b')).status,410)
+})

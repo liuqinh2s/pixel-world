@@ -166,7 +166,9 @@ export function session(data,event=()=>{}){
  let sky=climate(data),lastPeriod=Math.floor(data.time/PERIOD),weatherAlert=false
  let fishing=null,repel=0,route=[],target=null,job=null,hurt=0,grace=0,dim=0,lastSecond=Math.floor(data.time),shades=[],reason=''
  let furrow=[],sidestep=null,guard=null,counter=null
- const lights=Object.values(w.nodes).filter(o=>isHearth(o.t)||o.t==='lamp')
+ const group=data.group,secondary=!!data.follower
+ const lights=group?.lights||Object.values(w.nodes).filter(o=>isHearth(o.t)||o.t==='lamp')
+ if(group)group.lights=lights
  const fx=(type,detail={})=>event(type,detail),msg=text=>fx('note',{text}),sound=id=>fx('sound',{id})
  const bags=inventory(data,{msg,fx,sound,stop,name})
  const eco=nature(data,lights,(kind,o)=>{
@@ -483,6 +485,7 @@ export function session(data,event=()=>{}){
   shades=[];dim=0
  }
  function nap(tent){
+  if(group)return msg('联机时共用时钟，不能跳过白天')
   if(rescue.alarm())return msg('营地有火情，先灭火')
   if(timeOfDay()>=DUSK)return msg('已经是黄昏了')
   if(!canRest(true,tent))return
@@ -502,6 +505,7 @@ export function session(data,event=()=>{}){
   return true
  }
  function sleep(tent){
+  if(group)return msg('联机时共用时钟，不能跳过夜晚')
   if(rescue.alarm())return msg('营地有火情，先灭火')
   if(timeOfDay()<DUSK)return msg('黄昏后可以睡觉')
   if(!canRest(false,tent))return
@@ -1157,6 +1161,7 @@ export function session(data,event=()=>{}){
  }
  function updateGrowth(dt=1,sleeping=false){
   tendPantry(data,give,msg)
+  if(secondary)return
   eco.update(sky,dt);burning.sun(sky,dt,sleeping);fauna.step(sky,sleeping)
   if(p.aboard&&w.eco.ice){stop();land()}
   for(let o of Object.values(w.nodes)){
@@ -1220,10 +1225,12 @@ export function session(data,event=()=>{}){
   }else if(auto){stop();msg('前面有障碍')}
  }
  function tick(dt,input){
-  if(data.dead){hurt=Math.max(0,hurt-dt);drift(data,dt,input,revive,sound);return}
+  if(data.dead&&!group){hurt=Math.max(0,hurt-dt);drift(data,dt,input,revive,sound);return}
   if(!data.started)return
-  data.time+=dt
-  follow(dt);updateLoot()
+  if(secondary)data.time=group.root.time
+  else data.time+=dt
+  if(!data.dead)follow(dt)
+  if(!secondary)updateLoot()
   const period=Math.floor(data.time/PERIOD)
   if(sky.hot&&timeOfDay()>=DUSK)sky=climate(data)
   if(period!==lastPeriod){
@@ -1231,12 +1238,16 @@ export function session(data,event=()=>{}){
    if(sky.weather==='storm')sound('thunder')
    if(period%5)msg(seasonNames[sky.season]+' · '+weatherNames[sky.weather]+(sky.wet?'，田地正吸收雨水':sky.hot?'，树下能乘凉':sky.cold?'，靠近火堆取暖':''))
   }
-  burning.step(sky,false,dt)
+  if(!secondary)burning.step(sky,false,dt)
   if(lastSecond!==Math.floor(data.time)){
    lastSecond=Math.floor(data.time);updateGrowth()
    if(lastSecond%DAY===DUSK&&!litHere())msg(inv.lantern?'黄昏了，拿起提灯照路':inv.net?'黄昏了，去芦苇边捉萤火虫做提灯':'黄昏了，记得在入夜前生火')
    if(lastSecond%DAY===NIGHT&&!litHere())msg(inv.lantern?'天黑了，拿起提灯照路':'天黑了，靠近火光或点火把')
    if(lastSecond%DAY===0&&lastSecond)msg(seasonNames[sky.season]+' · '+weatherNames[sky.weather]+' · 第 '+day()+' 天')
+  }
+  if(data.dead){
+   if(!secondary)watch.tick(dt)
+   drift(data,dt,input,revive,sound);return
   }
   p.walking=false
   repel=Math.max(0,repel-dt)
@@ -1340,7 +1351,7 @@ export function session(data,event=()=>{}){
   if(p.mind===0){p.hp-=dt*.9;reason='精神耗尽'}
   if(p.hp>0&&lit&&p.hunger>55)p.hp=full(p.hp+.27*dt)
   dim=dark()&&!lit?dim+dt:0;hurt=Math.max(0,hurt-dt);grace=Math.max(0,grace-dt)
-  if(fauna.chase(dt)&&grace<=0){
+  if(!secondary&&fauna.chase(dt)&&grace<=0){
    grace=1.15
    if(p.veil>0){p.veil--;sound('snap');if(!p.veil)msg('蜂帽破了！')}
    else{p.hp-=bags.absorb(10);hurt=.38;reason='护巢蜂蜇伤';sound('ouch')}
@@ -1348,9 +1359,9 @@ export function session(data,event=()=>{}){
   if(grace<=0&&burning.danger()){
    p.hp-=5;hurt=.38;grace=1.2;reason='灼伤';sound('ouch');msg('离火远一点！')
   }
-  watch.tick(dt)
+  if(!secondary)watch.tick(dt)
   combat.tick()
-  if(watch.r.running)watch.finish()
+  if(!secondary&&watch.r.running)watch.finish()
   if(guard&&(guard.s.second||combat.tells.get(guard.a)!==guard.s)){
    const queued=counter
    counter=guard=null
@@ -1382,9 +1393,17 @@ export function session(data,event=()=>{}){
   for(let i=0;!found&&i<=R;i++)for(let a=x-i;a<=x+i&&!found;a++)for(let b=y-i;b<=y+i;b++)if(pass(w,a,b)){found=[a,b];break}
   if(!found)return
   p.x=found[0];p.y=found[1];p.hunger=61;p.hp=85;p.mind=76;p.torch=0;p.aboard=false;p.umbrella=false;p.lantern=false
-  watch.abandon();skipNight();data.dead=false;delete p.spirit;hurt=0;grace=3;stop();reveal(w,p);sound('rebirth');fx('return');fx('save')
+  if(!group){watch.abandon();skipNight()}
+  else{p.torch=dark()?25:0;p.wet=0;p.heat=50;dim=0;shades=[]}
+  data.dead=false;delete p.spirit;hurt=0;grace=3;stop();reveal(w,p);sound('rebirth');fx('return');fx('save')
  }
- return {data,eco,combat,watch,rescue,rush,repair,clearRuin,get counter(){return !!counter},warning,dodge,stalk,assembly,inlay,withdraw,gatherNearby,attack,...bags,fits:(id,cost=recipes[id].cost)=>fits(data,id,{cost,qty:recipes[id].qty}),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
+ return {data,eco,combat,watch,rescue,rush,
+  // A guest renders a mirror of the host's clock. Refresh weather and references
+  // without running growth or AI twice.
+  refreshMirror(rebuild){
+   sky=climate(data)
+   if(rebuild)lights.splice(0,lights.length,...Object.values(w.nodes).filter(o=>isHearth(o.t)||o.t==='lamp'))
+  },repair,clearRuin,get counter(){return !!counter},warning,dodge,stalk,assembly,inlay,withdraw,gatherNearby,attack,...bags,fits:(id,cost=recipes[id].cost)=>fits(data,id,{cost,qty:recipes[id].qty}),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
   get job(){return job},get target(){return target},get shades(){return shades},get lit(){return litHere()},get hurt(){return hurt},
   get byFire(){return fireNearby()},get fireVolume(){return fireVolume()}}
 }

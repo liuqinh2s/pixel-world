@@ -1,0 +1,63 @@
+#roomBtn{position:relative}
+#roomBtn canvas{display:block;width:26px;height:22px}
+#roomBtn b{display:none}
+#roomBtn.linked b{display:block;position:absolute;right:0;bottom:0;color:#76ffcd;font-size:12px;text-shadow:var(--outline)}
+#roomBtn.linked{background:#285969c9}
+#crew{position:absolute;inset:0;pointer-events:none}
+.compassTag,.compassTag:active{position:absolute;transform:translate(-50%,-50%);color:var(--tint);text-shadow:var(--outline);background:#111c32c7;clip-path:var(--cut);border:0;box-shadow:none;min-height:23px;padding:3px 8px 5px;font-size:12px;white-space:nowrap;transition:none}
+.compassTag:after{content:"";position:absolute;bottom:1px;left:6px;right:6px;height:2px;background:linear-gradient(90deg,var(--tint) var(--life),#803f48 var(--life))}
+#netStatus{position:absolute;top:max(12%,56px);left:50%;transform:translateX(-50%);color:#ffdc85;z-index:2;pointer-events:none;background:#142032d9}
+.lobby,.hostGame,.linkWait{display:grid;gap:12px}
+.bonfire,.roomField,.inviteLine,.seatHead{display:flex;align-items:center;gap:7px}
+.bonfire{background:linear-gradient(#0f2436,#173346 74%,#396460 74% 78%,#192f3b 78%);clip-path:var(--cut);padding:10px 6px;justify-content:center;gap:1px}
+.bonfire canvas{width:47px;height:57px;object-fit:contain}
+.bonfire .icon{width:32px;align-self:flex-end}
+.bonfire div{display:grid;gap:4px;margin-left:14px}
+.bonfire strong{color:var(--gold);font-size:19px;letter-spacing:2px}
+.bonfire span,.hostGame span,.seatHead span,.lobby .joinHint{font-size:13px;color:#bde7e3;line-height:1.45}
+.lobby input{width:100%;min-width:0;flex:1;user-select:text;-webkit-user-select:text;background:#142531;color:#fff4d2;font:inherit;font-size:16px;outline:none;border:2px solid #527e82;padding:8px 9px;box-shadow:inset 0 3px #0d1827;border-radius:4px;touch-action:manipulation}
+.lobby input:focus{border-color:var(--gold)}
+.lobby input::placeholder{color:#91acad;font-size:13px}
+.roomField,.inviteLine button{white-space:nowrap}
+.hostGame{gap:6px;text-align:center;border-block:2px solid #365363;padding:12px 0}
+.lobby .joinHint{margin:0;text-align:center;min-height:19px}
+.linkWait{text-align:center;justify-items:center}
+.linkWait .icon{width:64px}
+.inviteLine{flex-wrap:wrap}
+.inviteLine div{display:grid;flex:1;gap:4px}
+.inviteLine span{font-size:13px;color:var(--foam)}
+#roomCode{letter-spacing:1px;color:var(--gold);font:700 20px monospace;white-space:nowrap;user-select:text;-webkit-user-select:text}
+.inviteLine button{padding:8px;font-size:14px}
+.seatHead{justify-content:space-between;border-top:2px solid #3d5c67;padding-top:10px}
+.seatHead span{color:#83ebae}
+.crewList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.seat{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:0 4px;background:#142735;border-bottom:3px solid var(--tint);height:64px;padding:6px;clip-path:var(--cut)}
+.seat canvas{grid-row:span 2;width:42px;height:46px;object-fit:contain}
+.seat strong{color:var(--tint);font-size:14px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.seat span{color:var(--foam);font-size:11px}
+.seat small{font-size:12px;grid-column:2/4}
+.seat.vacant{display:grid;grid-template-columns:auto;justify-content:center;background:#19323f;border-color:#41616b;color:#719699;font-size:13px}
+@container (width < 440px){
+ .bonfire canvas{width:31px}
+ .bonfire .icon{width:24px}
+ .bonfire div{margin-left:5px}
+ .bonfire span{font-size:11px}
+ .lobby .row button{padding-inline:5px;font-size:14px}
+ .inviteLine div{flex-basis:100%;display:flex;align-items:center;gap:10px}
+ .inviteLine button{flex:1}
+ .seat{grid-template-columns:30px minmax(0,1fr);gap:0 3px}
+ .seat canvas{width:30px}
+ .seat span{display:none}
+}
+@container (height < 485px){
+ .lobby{gap:6px}
+ .seat{height:48px;padding-block:1px}
+ .bonfire{padding:3px 5px}
+ .bonfire canvas{height:44px}
+ .hostGame{padding:5px 0;gap:4px}
+ .lobby button{min-height:37px;padding-block:6px}
+ .lobby input{padding-block:6px}
+ .lobby .joinHint{font-size:12px}
+ .seatHead{padding-top:4px}
+ #panel:has(.lobby) .panelhead{padding-block:3px}
+}

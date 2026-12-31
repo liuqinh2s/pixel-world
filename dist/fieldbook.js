@@ -133,11 +133,14 @@ function group(id,title,amount,max,body,kind='',cols=5){
   '<div class="crates" style="--cols:'+cols+'">'+body+'</div></section>'
 }
 export function storage({sim,o,dialog,on,button,close,refresh}){
- const d=sim.data,legacy=o===d.p.savedCargo,rows=legacy?o:(o.contents??=[])
+ const d=sim.data,legacy=o===d.p.savedCargo
+ let rows=legacy?o:(o.contents??=[]),signature
+ const stamp=()=>JSON.stringify([legacy?o:o.contents,d.inv,d.slots])
  const ice=o.t==='cellar',size=legacy?rows.length:boxSize[o.t]
  let single=false
  function render(y=0,hint=''){
-  organize(d)
+  rows=legacy?o:(o.contents??=[])
+  organize(d);signature=stamp()
   const earth=k=>k&&(treeSeeds[k]||k.startsWith('sod')||k==='cube')
   const bulk=!legacy&&d.slots.some(earth)
   const bin=group(legacy?'bag':o.t,legacy?'寄存物品':name(o.t),rows.length,size,
@@ -174,6 +177,7 @@ export function storage({sim,o,dialog,on,button,close,refresh}){
   }
  }
  render()
+ return ()=>{if(signature!==stamp())render($('content').querySelector('.holds')?.scrollTop||0,'库存已更新')}
 }
 export function groundMenu({sim,drop,dialog,on,button,close}){
  const d=sim.data,pile=pileAt(d,drop)

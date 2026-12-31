@@ -9,7 +9,8 @@ import {life,take} from './gear.js'
 export function fall(data,reason){
  const {w,p,inv}=data
  if(data.dead)return
- const grave=data.stats.deaths=(data.stats.deaths||0)+1
+ const serial=data.stats.deaths=(data.stats.deaths||0)+1
+ const grave=data.group?data.member+'-'+serial:serial
  const {x,y}=p,ox=Math.round(x),oy=Math.round(y)
  const nearBank=(a,b)=>cell(w,a,b)&&pass(w,a,b)
  let center

@@ -43,7 +43,7 @@ export function hint(id,data){
 // A lit torch is held, but is no longer part of the consumable stack.
 export const available=(d,id)=>!!d.inv[id]||id==='torch'&&d.p?.torch>0
 export {organize}
-function promote(d,i){
+export function promote(d,i){
  const {id,index,unit}=stackAt(d,i)
  if(!unit||!index)return false
  if(id==='can')d.kit.can[0].water=d.p.water
@@ -59,7 +59,7 @@ export function packLayout(width,height,landscape=width>height){
  const slots=Math.max(3,Math.min(10,Math.floor(along/cell)-2))
  const inward=landscape?width/2-28:height/2-44
  const lanes=Math.max(1,Math.min(4,Math.floor(inward/cell)-1))
- return {cell,slots,lanes,header,landscape,stacked:width<376}
+ return {cell,slots,lanes,header,landscape,stacked:width<422}
 }
 export function backpack({state,coords,size,select,refresh,discard,build,save,sound=()=>{}}){
  const nav=$('dock'),belt=$('belt'),pockets=$('pockets'),ghost=$('dragItem')
@@ -144,6 +144,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
   const {data:d,mode}=state(),id=d.slots[i]
   if(!id&&mode==='hand'){toggle(false);return}
   const other=id&&promote(d,i)
+  if(other)d.syncSlot?.('promote',i)
   toggle(false);select(!id||id===mode&&!other?'hand':id)
  }
  function cancel(){
@@ -186,6 +187,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
    if(i===j)return
    while(d.slots.length<=j)d.slots.push('')
    ;[d.slots[i],d.slots[j]]=[d.slots[j],d.slots[i]]
+   d.syncSlot?.('swap',i,j)
    sound('shift');save();refresh()
   }else if(t?.id==='world'){
    const ok=discard(id,e,i)
