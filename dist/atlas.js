@@ -2,6 +2,7 @@ import {exchange,homeTips,awake,gardenProducts,hasProduct} from './wilds.js'
 import {climate} from './seasons.js'
 import {key,xy,cell,pass,groundNames,treeTypes,clamp,R} from './world.js'
 import {name,DAY,DUSK} from './game.js'
+import {vein,veinNames} from './materials.js'
 import {paint} from './pixels.js'
 import {landmarks,markTypes,mapSymbol,travellerPin} from './marks.js'
 
@@ -14,7 +15,7 @@ const colors=biomes.map(channels),deep=channels('#213749'),mist=channels('#38576
 const project=(x,y,iso)=>iso?[x-y,(x+y)*.5]:[x,y]
 const unproject=(u,v,iso)=>iso?[v+u*.5,v-u*.5]:[u,v]
 const priority=t=>t==='player'?5:landmarks.includes(t)?3:
- ['berry','mush','rock'].includes(t)?2:treeTypes.includes(t)?1:0
+ t==='rock'?2.5:['berry','mush'].includes(t)?2:treeTypes.includes(t)?1:0
 
 export function atlasModel(data,iso){
  const {w,p}=data,points=[],types=new Set()
@@ -98,7 +99,7 @@ export function drawAtlas(c,m,selected,pin=travellerPin(m.p.look)){
  for(const node of m.points){
   const {t}=node,[x,y]=m.pos(node.x,node.y)
   if(x<0||x>=size||y<0||y>=size)continue
-  const img=t==='player'?pin:mapSymbol(t)
+  const img=t==='player'?pin:mapSymbol(t==='rock'?'ore_'+vein(m.w,node.x,node.y):t)
   const scale=t==='player'?(s>=15?.86:.70):s>=32?1.65:s>=24?1.33:1
   const w=Math.round(img.width*scale),h=Math.round(img.height*scale)
   let cx=clamp(x,w>>1,size-(w>>1)-1),cy=clamp(y-(t==='player'?Math.floor(h*.32):0),h>>1,size-(h>>1)-1)
@@ -147,8 +148,9 @@ export function fromChart(items,u,v){
 // a deliberate action on arrival. Evaluate hints against the paused clock.
 export function destination(data,node){
  const {t}=node,now=data.time
- const title=t==='ripe'?name(node.crop||'veg')+'已成熟':name(t)
+ const title=t==='rock'?veinNames[vein(data.w,node.x,node.y)]:t==='ripe'?name(node.crop||'veg')+'已成熟':name(t)
  const place=title+' · '+label(data.w,cell(data.w,node.x,node.y))
+ if(t==='rock')return place+' · 产'+name(vein(data.w,node.x,node.y))
  if(!homeTips[t])return place
  const night=now%DAY>=DUSK
  let note=''
@@ -156,6 +158,7 @@ export function destination(data,node){
   const [id,n,reward,m]=exchange[t]
   const hours=t==='hareHouse'?'黄昏至清晨':'清晨至黄昏'
   note=hours+' · '+name(id)+'×'+n+' 换 '+name(reward)+'×'+m
+  if(t==='pigHouse')note+='，齿轮×1 换 金块×2'
   if(awake(t,night)&&node.again>now)note+='（再等 '+Math.ceil(node.again-now)+' 秒）'
  }else if(hasProduct(node,now,climate(data))){
   const n=node.honey||(t==='moleHole'||t==='web'?2:1)

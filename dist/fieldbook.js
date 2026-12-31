@@ -62,11 +62,12 @@ export function creation({sim,table,tab,dialog,choice,button,cost,on,close,setMo
   collect(id)
   const raw=Object.entries(shortageFor(id,d.inv))
   const gather=parts.length&&raw.length?'<div class="gather">还要采集'+raw.map(([k,n])=>'<span title="'+origin(k)+'">'+iconName(k)+' ×'+n+'</span>').join('')+'</div>':''
+  const prospect=gather&&raw.some(([k])=>k==='gold')?'<small>找地图上的金纹矿石，或白天去猪人房用 1 齿轮换 2 金块。</small>':''
   const actions=parts.map(k=>{
    const make=can(k),what=!sim.canLearn(k,table)?'需'+levels[tier(k)]:sim.plenty(recipes[k].cost)?'包已满':'缺料'
    return '<button data-part="'+k+'" '+(make?'class="primary"':'disabled')+'>'+pic(k)+'<div>'+(make?'制作':'')+name(k)+(make?'':' · '+what)+cost(recipes[k].cost,true)+'</div></button>'
   }).join('')
-  return html+'<section class="needs">'+(lock?'<b>首次制作要靠近'+tierNames[n]+'</b>':'')+shortage+gather+
+  return html+'<section class="needs">'+(lock?'<b>首次制作要靠近'+tierNames[n]+'</b>':'')+shortage+gather+prospect+
    (actions?'<div class="parts">'+actions+'</div>':'')+(!needs.length&&!lock?(ok?'材料齐了，点上方配方制作。':'随身格已满，先存放或放下一件物品。'):'')+'</section>'
  }
  function render(){

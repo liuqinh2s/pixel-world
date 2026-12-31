@@ -14,7 +14,7 @@ export function hint(id,data){
  }
  const info={
   poultice:'点自己包扎 · 生命 +24',flask:'点自己饮用 · 生命 +70',rack:'点空地摆放 · 用铲子收回',
-  seed:'点菜圃试种，或给捕鸟陷阱放饵',bird:'放入鸟笼',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作灭火器',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'精炼成莎草纸',gold:'制作齿轮研究台与电子元件',gear:'制作灭火器',comb:'制作蜂箱',veil:'点自己戴上',razor:'点熟睡的牦牛剪毛',
+  seed:'点菜圃试种，或给捕鸟陷阱放饵',bird:'放入鸟笼',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作灭火器',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'精炼成莎草纸',gold:'制作齿轮研究台与电子元件',gear:'白天点猪人房换 2 块金，也可留作灭火器零件',comb:'制作蜂箱',veil:'点自己戴上',razor:'点熟睡的牦牛剪毛',
   net:'点蝴蝶、蜜蜂或萤火虫',butterfly:'点草甸或林地种花',bee:'四只野蜂可入住蜂箱',lantern:'再点收起，节省灯光',firefly:'可做提灯',
   apiary:'摆在花和菜圃旁',fruit:'点自己吃，喂兔或点猪人房',silk:'织捕虫网、陷阱或蜂帽',wool:'与尾羽做披肩',feather:'与牛绒做披肩',
   shell:'做鱼饵，也可拿去鱼人房换鱼',salve:'点自己敷药',lining:'点自己披上',lure:'点自己装饵',

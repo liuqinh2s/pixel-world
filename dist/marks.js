@@ -3,7 +3,7 @@ import {figure} from './avatar.js'
 
 // Miniature field guide. A pale keyline keeps the camp visible in the woods.
 const palette={
- k:'412939',b:'794032',o:'b66b3a',a:'e69043',y:'ffd462',c:'fff2b0',w:'fffbe5',
+ x:'42cde3',n:'aaeffb',k:'412939',b:'794032',o:'b66b3a',a:'e69043',y:'ffd462',c:'fff2b0',w:'fffbe5',
  g:'396038',m:'618733',l:'9ab638',h:'dae555',p:'246154',t:'358468',j:'61aa65',
  r:'af3040',s:'eb4330',f:'ff8350',i:'99bdc9',u:'52617b',d:'30334c',v:'7585a0',z:'443139'
 }
@@ -35,6 +35,10 @@ const shapes={
  ripe:'...kk..kk/..khmkklmk/..kllmlmk/.kffskfsrk/ksysyssysk/ksrfrsrrrk/kkrrkrkkak/koaboboabk/kayyyyyoak/.kkkkkkkk',
  bench:'..kkkkkkkkk/...kyyokkak/.kkbkkkbbkkk/kayyyyyyaaaok/kobbbboooobok/.kkkkkkkkkkk/..kak...kok/..kok...kbk/.kkbk...kkk'
 }
+shapes.ore_flint=shapes.rock
+shapes.ore_gold='.....kkk/..kkkwcyk/.kwycyaakk/koycykbyyk/koccakcyook/kaaybyyobbk/kbbobkbbbbk/.kkkkkkkkk'
+shapes.ore_ice='.....kkk/..kkkwnnk/.kwnnxinxk/knnxivnnxk/kixivknxvvk/kvvvukixvvk/kuuudkuuuuk/.kkkkkkkkk'
+shapes.ore_gear='.....kkk/..kkkaook/.kyyokkakk/kyabbiibok/kaobiudibok/koobiidibok/kbbbkiibbbk/.kkkkkkkkk'
 shapes.fungus=shapes.mush
 shapes.shoot='...kk...k/.kklk.khk/.kjgkkhlk/..kgklmk/...kkgk/..kkbkk/.kobbobk/..kkkkk'
 const rgb=Object.fromEntries(Object.entries(palette).map(([k,c])=>[k,'#'+c]))

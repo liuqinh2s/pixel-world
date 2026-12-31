@@ -224,3 +224,47 @@ test('the furnace material list accounts for shared stone and finished parts',()
  assert.equal(inv.cut,1)
  assert.deepEqual(shortageFor('lab',recipes.lab.cost),{})
 })
+
+test('explored ore markers identify each deposit before walking there and disappear after mining',async()=>{
+ const {atlasModel,destination}=await import('../dist/atlas.js')
+ const {vein,veinNames}=await import('../dist/materials.js')
+ const {markTypes}=await import('../dist/marks.js')
+ const d=newGame(731),w=d.w,found=new Set()
+ for(let x=-8;x<=8;x++)for(let y=-8;y<=8;y++){
+  const kind=vein(w,x,y)
+  if(found.has(kind))continue
+  const k=key(x,y),o=put(w,x,y,'rock')
+  w.seen[k]=0
+  assert.ok(!atlasModel(d,false).points.includes(o))
+  w.seen[k]=1
+  assert.ok(atlasModel(d,true).points.includes(o))
+  assert.ok(markTypes.includes('ore_'+kind))
+  assert.ok(destination(d,o).startsWith(veinNames[kind]+' · '))
+  assert.ok(destination(d,o).endsWith('产'+name(kind)))
+  delete w.nodes[k]
+  assert.ok(!atlasModel(d,false).points.includes(o))
+  found.add(kind)
+ }
+ assert.equal(found.size,4)
+})
+
+test('a spare gear buys gold during the day, sharing the house cooldown with fruit and surviving a reload',async()=>{
+ const {s,d,advance,supply}=explore()
+ const shop=put(d.w,1,0,'pigHouse')
+ const {destination}=await import('../dist/atlas.js')
+ assert.match(destination(d,shop),/齿轮×1 换 金块×2/)
+ supply({gear:1,fruit:2})
+ s.order(1,0,'gear');advance(1.7)
+ assert.equal(d.inv.gear,0);assert.equal(d.inv.gold,2)
+ s.order(1,0,'fruit');advance(1.5)
+ assert.equal(d.inv.fruit,2)
+ const restored=resume(d)
+ assert.equal(restored.inv.gold,2)
+ assert.ok(at(restored.w,1,0).again>restored.time)
+ advance(43);s.order(1,0,'fruit');advance(1.4);assert.equal(d.inv.wood,3)
+ supply({gear:1})
+ d.time=125
+ s.order(1,0,'gear');advance(1.5)
+ assert.equal(d.inv.gear,1)
+ assert.equal(d.inv.gold,2)
+})

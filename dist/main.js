@@ -1,7 +1,7 @@
 import {creation,storage} from './fieldbook.js'
 import {stationTier,boxSize,weapons,armor} from './arsenal.js'
 import {openSlot,SlotChanged} from './archive.js'
-import {exchange,bugItem} from './wilds.js'
+import {tradeFor,bugItem} from './wilds.js'
 import {makeSound} from './sound.js'
 import {canCarry} from './carry.js'
 import {source,vein,veinNames} from './materials.js'
@@ -281,7 +281,7 @@ function manual(){
  '<p>拿钓竿点水面，鱼漂下沉时按住收线，松手回退，指针留在绿色区。冬天能走上冰面，下竿时自动凿冰。</p>'+
  '<p>在「制作」的「工具」页做捕虫网。晴天点花上的蝴蝶，选中蝴蝶点空地种花。捉四只野蜂，再拿斧头拆巢取蜂巢块。逃离护巢蜂，造蜂箱，周围留花。傍晚取蜜，铲子能搬走蜂箱。</p>'+
  '<p>黄昏去暗处的芦苇边捉萤火虫，做手提灯。提灯拿起就亮，收起后不耗耐久。夜里灯光能挡住林蛛、洞蝠和夜魇。</p>'+
- '<p>拿浆果点猪人房、拿彩贝点鱼人房可以换物。兔人只在黄昏后开门，喜欢蘑菇。采有火鸡的果丛能捡到尾羽，配上牦牛绒可做披肩。</p>'+
+ '<p>点猪人房可用两份浆果换三份木材，也可用一个齿轮换两块金。拿彩贝去鱼人房能换鱼。兔人只在黄昏后开门，喜欢蘑菇。采有火鸡的果丛能捡到尾羽，配上牦牛绒可做披肩。</p>'+
  '<p>入夜去草甸，趁牛群熟睡剪毛。捡粪肥给菜圃施肥。小雀飞走时可能留下杂种子，冬天除外。用种子引鸟入陷阱，放进鸟笼，喂生蔬菜换对应的种子。选种子点空菜圃播种。做一本野外手册，查看土壤、树荫和生物习性。</p>'+
  '<p>靠近石灶恢复精神，饱食超过 55 时还能回血。夜魇怕火，点它能消耗 3 精神击退。黄昏后可以进帐篷过夜。</p>'+
  '<p>点生物攻击，按住右下按钮或 F 连击。未选武器时可以出拳。敌人蓄力时走开，再回身追击。用武器挑动蛛巢可以引出林蛛。</p><p>随身 15 格，帆布背包另加 8 格。背包与护甲占同一个位置，卸下的背包保留扩展格物品。点装备取下，点空位制作。</p><p>键盘移动 WASD，数字键选格，空格互动，B 制作，I 背包，M 地图，C 换装，Esc 取消或暂停。</p><div class="row">'+button('返回','back')+'</div>')
@@ -612,7 +612,7 @@ function interact(a){
   if(bug||['flower','hive','apiary','reed'].includes(a.t))return sim.catchBug(bug)
  }
  if(mode==='torch'&&(kindling(a.t)||cell(data.w,a.x,a.y)===8))return sim.order(a.x,a.y,mode)
- if(exchange[a.t]?.[0]===mode)return sim.order(a.x,a.y,mode)
+ if(tradeFor(a.t,mode))return sim.order(a.x,a.y,mode)
  if(treeTypes.includes(a.t)||a.t==='rock'||a.t==='plug')return sim.order(a.x,a.y,mode)
  if(a.t==='hive'&&mode==='axe'||mode==='pick'&&data.w.eco.ice&&!cell(data.w,a.x,a.y)||a.t==='cage'&&['bird','veg','tomato','turnip','corn','pumpkin'].includes(mode))return sim.order(a.x,a.y,mode)
  if((quickFuel(mode)||food[mode])&&isHearth(a.t)||a.t==='sprinkler'&&quickFuel(mode))return sim.order(a.x,a.y,mode)

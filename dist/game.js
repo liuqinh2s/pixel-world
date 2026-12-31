@@ -5,7 +5,7 @@ import {fall,drift} from './afterlife.js'
 import {animals} from './fauna.js'
 import {materials,plans,vein,veinNames} from './materials.js'
 import {maxFuel,burnRate,isHearth,fireLevel,levels,fireRadius,quickFuel,worth,kindling,vegetationFire} from './hearth.js'
-import {wildNames,wildPlans,bugItem,interpolate,homeTips,homeInfo,hiveType,exchange,gardenProducts,hasProduct,awake,residents} from './wilds.js'
+import {wildNames,wildPlans,bugItem,interpolate,homeTips,homeInfo,hiveType,tradeFor,gardenProducts,hasProduct,awake,residents} from './wilds.js'
 import {oarSplash} from './inlet.js'
 import {exposure} from './exposure.js'
 import {nature,roots,freshNature,restoreNature} from './ecology.js'
@@ -468,8 +468,9 @@ export function session(data,event=()=>{}){
   if(mode==='seed'||sowId(mode))return obj?.t==='bed'&&!obj.crop?'':'选一块空菜圃'
   if(mode==='pour')return g===8?'栈桥不用浇水':!g||p.water>0?'':'水壶空了，点水面装满'
   if(mode==='channel')return cut?'这里已经挖过了':!g||g===8?'从岸上开始挖':obj?'先清理上面的'+name(obj.t):''
-  if(exchange[obj?.t]&&mode===exchange[obj.t][0]){
-   const [item,count]=exchange[obj.t]
+  const offer=tradeFor(obj?.t,mode)
+  if(offer){
+   const [item,count]=offer
    if(!awake(obj.t,timeOfDay()>=DUSK)||obj.again>data.time)return homeInfo(obj,data.time)
    return inv[item]>=count?'':'需要 '+count+' 份'+name(item)
   }
@@ -694,11 +695,12 @@ export function session(data,event=()=>{}){
   }
   if(job.perfect){sound('hup');fx('burst',{x,y,t:'perfect'})}
   fx('burst',{x,y,t,mode,perfect:job.perfect,last:job.count===1,dx:job.dx,dy:job.dy})
+  const offer=tradeFor(t,mode)
   if(mode!=='pour'&&!gardenProducts[t])sound(
    mode==='boat'?'launch':mode==='fill'||mode.startsWith('sod')?'soil':
    ['channel','dig','dismantle'].includes(mode)?'dig':treeTypes.includes(t)?'axe':
    t==='rock'||t==='plug'?'ore':treeSeeds[mode]||roots[mode]||mode==='butterfly'?'plant':
-   exchange[t]?'trade':mode==='hand'?({grass:'cutGrass',reed:'cutReed',stone:'takeStone',twig:'takeWood',ripe:'harvest',stump:'takeWood'}[t]||'pluck'):
+   offer?'trade':mode==='hand'?({grass:'cutGrass',reed:'cutReed',stone:'takeStone',twig:'takeWood',ripe:'harvest',stump:'takeWood'}[t]||'pluck'):
    mode==='bench'?'bench':'hammer')
   if(job.count>1){
    if(!inv[mode])stop()
@@ -710,8 +712,8 @@ export function session(data,event=()=>{}){
    if(!inv.shovel){eco.fill(x,y);stats.digs++;return fx('save')}
    damage('shovel')
   }
-  if(exchange[t]&&mode===exchange[t][0]){
-   const [item,n,reward,m]=exchange[t]
+  if(offer){
+   const [item,n,reward,m]=offer
    inv[item]-=n;give(reward,m);o.again=data.time+42
    sound('joy');msg('换到'+name(reward)+' ×'+m)
   }else if(mode==='hand'&&gardenProducts[t]){

@@ -18,6 +18,12 @@ export const bugItem={butterfly:'butterfly',bee:'bee',flies:'firefly'}
 export const hiveType=t=>t==='hive'||t==='apiary'
 export const housing=['pigHouse','hareHouse','fishHouse']
 export const exchange={pigHouse:['fruit',2,'wood',3],hareHouse:['mush',1,'carrotSeed',2],fishHouse:['shell',1,'perch',1]}
+const salvageTrade=['gear',1,'gold',2]
+export function tradeFor(house,payment){
+ if(house==='pigHouse'&&payment==='gear')return salvageTrade
+ const deal=exchange[house]
+ if(deal&&deal[0]===payment)return deal
+}
 export const homeTips={
  burrow:'白天野兔在洞边吃草，拿浆果或胡萝卜可以喂它。',
  hive:'先用网捉四只野蜂，再用斧头拆巢取蜂巢块。小心护巢蜂！',apiary:'四格内种花，附近的菜圃也能受益。用铲子可以搬回背包。',
@@ -25,7 +31,7 @@ export const homeTips={
  web:'白天趁林蛛回巢，轻轻抽出蛛丝。拿武器点巢会引出林蛛，雨天和黄昏尤其危险。',
  moleHole:'鼹鼠会把地下的碎石拱出来。过一阵再来捡。',
  mudVent:'冒泡后触手会钻出泥地。看到泥泡就退开。',plug:'用石镐敲开裂隙岩，露出洞口。',cave:'黄昏后洞蝠飞出，点亮灯火可以避开它们。白天来捡碎石。',
- pigHouse:'白天用两份浆果换三份木材。',hareHouse:'黄昏后用一份蘑菇换两份胡萝卜种子。',fishHouse:'白天用一枚彩贝换一条花鲈。',
+ pigHouse:'白天用两份浆果换三份木材，或用一个齿轮换两块金。',hareHouse:'黄昏后用一份蘑菇换两份胡萝卜种子。',fishHouse:'白天用一枚彩贝换一条花鲈。',
  shellBed:'潮水会带来新的彩贝。能制鱼饵，也能和鱼人换鱼。'
 }
 export const resident={burrow:'rabbit',hive:'bee',apiary:'bee',web:'webSpider',moleHole:'mole',pond:'frog',berry:'turkey',pigHouse:'pig',hareHouse:'hare',fishHouse:'fin',mudVent:'arm',cave:'bat',flower:'butterfly'}
