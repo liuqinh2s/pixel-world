@@ -15,10 +15,10 @@ export function hint(id,data){
  const info={
   poultice:'点自己包扎 · 生命 +24',flask:'点自己饮用 · 生命 +70',rack:'点空地摆放 · 用铲子收回',
   seed:'点菜圃试种，或给捕鸟陷阱放饵',bird:'放入鸟笼',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作灭火器',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'精炼成莎草纸',gold:'制作齿轮研究台与电子元件',gear:'白天点猪人房换 2 块金，也可留作灭火器零件',comb:'制作蜂箱',veil:'点自己戴上',razor:'点熟睡的牦牛剪毛',
-  net:'点蝴蝶、蜜蜂或萤火虫',butterfly:'点草甸或林地种花',bee:'四只野蜂可入住蜂箱',lantern:'再点收起，节省灯光',firefly:'可做提灯',
+  net:'持网遮住随身灯火 · 点击飞虫捕捉',butterfly:'点草甸或林地种花',bee:'四只野蜂可入住蜂箱',lantern:'再点收起，节省灯光',firefly:'可做提灯',
   apiary:'摆在花和菜圃旁',fruit:'点自己吃，喂兔或点猪人房',silk:'织捕虫网、陷阱或蜂帽',wool:'与尾羽做披肩',feather:'与牛绒做披肩',
   shell:'做鱼饵，也可拿去鱼人房换鱼',salve:'点自己敷药',lining:'点自己披上',lure:'点自己装饵',
-  wood:'点石灶添柴 105 秒',charcoal:'点石灶添柴 150 秒',stone:'制作工具和建筑',fiber:'可制作，点石灶添柴 22 秒',
+  wood:'点石灶添柴 105 秒',charcoal:'点石灶添柴 150 秒',stone:'点引水沟淘金 · 消耗 2 碎石',fiber:'可制作，点石灶添柴 22 秒',
   axe:'点树砍伐',pick:'点岩石开采',shovel:'铲地皮，再铲挖沟',cube:'点坑或水沟回填',
   rod:'点水面下竿',can:'水 '+data.p.water+'/3 · 点水面装水，点地浇水',umbrella:'再点收伞',
   bench:'点空地摆放',torch:data.p.torch>0?'点树或草引火':'点自己照明，点树或草引火',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',

@@ -1,3 +1,4 @@
+import {sediment,radius} from './tide.js'
 import {lampRadius} from './arsenal.js'
 import {fireRadius} from './hearth.js'
 import {residents} from './wilds.js'
@@ -45,7 +46,23 @@ export function nature(data,lights,event){
   const g=cell(w,x,y),cut=cuts[key(x,y)]
   return !g||g===8&&(!cut||cut.water>0)
  }
- function bright(x,y,portable=true){
+ // A prism shines on the path without disturbing the reed bed.
+ const moonlit=(x,y)=>lights.some(o=>o.prism&&o.t==='lamp'&&!o.burn&&sourceLight(o,x,y,radius(o)))
+ let shielding=false
+ function shield(value){shielding=!!value}
+ const flares=e.flares??=[]
+ function flare(x,y){
+  if(flares.length>=12)flares.shift()
+  flares.push({x,y,until:data.time+9})
+ }
+ function bright(x,y,portable=true,quiet=false){
+  if(flares.some(s=>s.until>data.time&&Math.hypot(x-s.x,y-s.y)<2.65))return true
+  // With a net raised, the player shades carried lights. The glow at
+  // the player's feet still counts for survival, not insect attraction.
+  if(portable&&shielding){
+   if(!quiet&&(p.torch>0||lampRadius(p)||p.lantern)&&Math.hypot(x-p.x,y-p.y)<.86)return true
+   portable=false
+  }
   if(portable&&lampRadius(p)>Math.hypot(p.x-x,p.y-y))return true
   if(portable&&p.lantern&&Math.hypot(p.x-x,p.y-y)<2.8)return true
   if(portable&&p.torch>0&&Math.hypot(p.x-x,p.y-y)<1.82)return true
@@ -53,7 +70,7 @@ export function nature(data,lights,event){
    const pot=at(w,Math.round(x)+i,Math.round(y)+j)
    if(pot?.t==='pot'&&pot.finish>data.time&&sourceLight(pot,x,y,41/28))return true
   }
-  for(const o of lights)if(sourceLight(o,x,y,o.t==='lamp'&&!o.burn?.lit?2.3:fireRadius(o)))return true
+  for(const o of lights)if(!(quiet&&o.prism&&!o.burn)&&sourceLight(o,x,y,o.t==='lamp'&&!o.burn?.lit?radius(o):fireRadius(o)))return true
   return false
  }
  function survey(x,y,sky){
@@ -117,6 +134,7 @@ export function nature(data,lights,event){
     else if(sky.wet)c.water=Math.min(42,c.water+n*(sky.weather==='storm'?6:2))
     else c.water=Math.max(0,c.water-n*(sky.hot?2:1))
    }
+   sediment(w,x,y,c,n,patch,pulse)
    if(w.tiles[k]!==8)ground(k,c.water>0?0:7)
    if(wet.has(k)!==(c.water>0)){
     if(c.water)pulse(x,y,'water')
@@ -144,7 +162,7 @@ export function nature(data,lights,event){
  function cropsAt(o,sky){
   const s=survey(o.x,o.y,sky)
   const rate=growthRate(s.moist>=60?{...o,moist:60}:o,sky)
-  return rate*(1-s.shade*.56)*(.85+s.fertile/400)*(o.pollinated?1.22:1)*(o.grazed>data.time?.57:1)*(s.temp>2&&sky.cold?1.65:1)
+  return rate*(s.moist>=60&&moonlit(o.x,o.y)?1.45:1)*(1-s.shade*.56)*(.85+s.fertile/400)*(o.pollinated?1.22:1)*(o.grazed>data.time?.57:1)*(s.temp>2&&sky.cold?1.65:1)
  }
  function soilTick(sky,n){
   for(const k in soil){
@@ -246,8 +264,8 @@ export function nature(data,lights,event){
   return inside(x,y)&&!cell(w,x,y)&&(!e.ice||e.holes[k])&&(!cuts[k]||cuts[k].linked)
  }
  function fish(x,y,sky){
-  if(!fishWater(x,y)||bright(x,y)||e.shoals[key(x,y)]>data.time)return false
-  return (data.time%DAY>=147||sky.wet)&&e.visitors.some(a=>a.kind==='flies'&&!a.leaving&&a.food&&near(a.food,{x,y},1.05)&&!bright(a.x,a.y))
+  if(!fishWater(x,y)||bright(x,y,true,true)||e.shoals[key(x,y)]>data.time)return false
+  return (data.time%DAY>=147||sky.wet)&&e.visitors.some(a=>a.kind==='flies'&&!a.leaving&&a.food&&near(a.food,{x,y},1.05)&&!bright(a.x,a.y,true,true))
  }
  function fauna(sky,now){
   const tw=now%DAY,night=tw>=121||sky.wet,visitors=e.visitors
@@ -260,13 +278,13 @@ export function nature(data,lights,event){
    if(visitors.length>=72||visitors.some(a=>a.kind===kind&&!a.leaving&&near(a.home,o,r)))return
    visitors.push({kind,home:point(o),...point(o),food:food?point(food):null,since:now,wait:now+2})
   }
-  if(night)for(const o of lights)if(o.t==='lamp'&&!o.off&&near(o,p,20))attract('moth',o,null,1)
+  if(night)for(const o of lights)if(o.t==='lamp'&&!o.prism&&!o.off&&near(o,p,20))attract('moth',o,null,1)
   if(!sky.cold){
    for(const o of hosts){
     const edge=dirs.map(([i,j])=>({x:o.x+i,y:o.y+j})).filter(a=>inside(a.x,a.y)&&!cell(w,a.x,a.y))
     if(!edge.length)continue
-    const dark=edge.find(a=>!bright(a.x,a.y))
-    if(night&&dark&&!bright(o.x,o.y)&&!(o.rest>now))attract('flies',o,dark,1.6)
+    const dark=edge.find(a=>!bright(a.x,a.y,true,true))
+    if((night||moonlit(o.x,o.y))&&dark&&!bright(o.x,o.y,true,true)&&!(o.rest>now))attract('flies',o,dark,1.6)
     if((edge.length>=2||cell(w,o.x,o.y)===4)&&!visitors.some(a=>a.kind==='frog'&&!a.leaving&&near(a.home,o,3.5)))attract('frog',edge[0],o,o.born!=null?2.5:4.5)
     if(sky.season!==1&&tw<110&&sky.weather!=='storm'&&edge.length>=2&&
        hosts.some(b=>b!==o&&b.t==='reed'&&near(o,b,3.3))){
@@ -289,7 +307,7 @@ export function nature(data,lights,event){
    if(a.kind==='moth'){
     if(!night||t?.t!=='lamp'||t.off)depart()
    }else if(a.kind==='flies'){
-    if(!night||sky.cold||t?.t!=='reed'||!water(a.food.x,a.food.y)||bright(a.food.x,a.food.y)||bright(h.x,h.y))depart()
+    if(!night&&!moonlit(h.x,h.y)||sky.cold||t?.t!=='reed'||!water(a.food.x,a.food.y)||bright(a.food.x,a.food.y,true,true)||bright(h.x,h.y,true,true))depart()
    }else if(a.kind==='frog'){
     if(sky.cold||at(w,a.food.x,a.food.y)?.t!=='reed'||!water(h.x,h.y)){depart();continue}
     const prey=visitors.find(b=>(b.kind==='snail'||b.kind==='moth')&&!b.leaving&&near(b,a.food,3.2))
@@ -328,8 +346,9 @@ export function nature(data,lights,event){
    if(w.nodes[k]||cuts[k]||w.tiles[k]!==a.g)delete e.regrow[k]
    else if(now>=a.when&&key(p.x,p.y)!==+k){put(w,a.x,a.y,a.t);delete e.regrow[k]}
   }
+  while(flares.length&&flares[0].until<=data.time)flares.shift()
   flow(sky,n);soilTick(sky,n);flora(sky,n,now)
   if(now%2===0)fauna(sky,now)
  }
- return {rescue,cut,fill,patch,survey,bright,water,update,fish,digIce,fishWater,cropsAt}
+ return {wake:sky=>fauna(sky,Math.floor(data.time)),shield,moonlit,flare,flares,rescue,cut,fill,patch,survey,bright,water,update,fish,digIce,fishWater,cropsAt}
 }

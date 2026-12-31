@@ -1,5 +1,7 @@
 import {localAnimal,interpolate,housing,homeTips} from './wilds.js'
-import {combatArt,hpBar} from './strike-art.js'
+import {ruin} from './relief.js'
+import {drawSieve,hasPan,radius,starGlow} from './tide.js'
+import {combatArt,hpBar,bogSignals} from './strike-art.js'
 import {weapons,lampRadius} from './arsenal.js'
 import {drawResident} from './resident-art.js'
 import {makeExposure,exposure,screenRim} from './exposure.js'
@@ -68,7 +70,7 @@ export function createView(canvas,sim,overlay){
  const rim=overlay&&screenRim(overlay)
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],animals=[],pointer,mode='hand',reduce=false
- let preview=[],insects=[]
+ let preview=[],insects=[],rangeCheck
  let W=0,H=0,caught=null
  const fx=feedback(g,sim),effects=makeExposure()
  let speech={},state=exposure(p)
@@ -142,6 +144,10 @@ export function createView(canvas,sim,overlay){
     }
     return node||{x,y}
    }
+   if(tool==='stone'||tool==='hand'){
+    const [x,y]=unproject(u-offset[0],v-offset[1]).map(Math.round)
+    if(w.eco.cuts[key(x,y)]&&(tool==='stone'||hasPan(w.eco.cuts[key(x,y)])))return {x,y}
+   }
    const picked=pickSprite(items,u,v)
    const bunny=items.find(it=>it.rabbit&&Math.abs(it.x-u)<11&&v<=it.y+3&&v>it.y-18)
    if(picked&&!(bunny&&['fruit','veg'].includes(tool)&&!sim.data.log.pet)&&(bunny?.rabbit.friend||smallTargets.has(picked.t)||!bunny))return picked
@@ -168,11 +174,13 @@ export function createView(canvas,sim,overlay){
    const [x,y]=screen(i,j)
    if(x<-180||y<-180||x>W+180||y>H+180)continue
    if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25){groundLife(g,w,i,j,x,y,t,sky);signs(g,w,i,j,x,y,sky,t)}
+   const cPan=w.eco.cuts[key(i,j)]
+   if(hasPan(cPan))drawSieve(g,x,y,cPan,t,reduce)
    const o=at(w,i,j);if(!o)continue
    let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
    if(isHearth(o.t)&&o.fuel>0||onFire(o))lights.push([x,y-4,Math.round(fireRadius(o)*TILE),null,true])
    if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41,null,true])
-   if(o.t==='lamp'&&!o.off&&!onFire(o))lights.push([x,y,Math.round(2.3*TILE),o.beam,true])
+   if(o.t==='lamp'&&!o.off&&!onFire(o))lights.push([x,y,Math.round(radius(o)*TILE),o.beam,true,o.prism])
    if(big&&x>=-104&&x<=W+50&&y>=-54&&y<=H+12)
     castTree(c,x,y,sprite(o.t,v,season),shadeAlpha,0,recoil(k,true))
    if(x<-52||y<-17||x>W+52||y>H+(o.burn?145:108))continue
@@ -180,11 +188,13 @@ export function createView(canvas,sim,overlay){
    const underfoot=['bed','ripe','burrow','moleHole','mudVent','pond','cave','shellBed'].includes(o.t)&&key(p.x,p.y)===k
    shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k,underfoot})
   }
-  const tower=mode==='sprinkler'&&pointer?pick(...pointer,'tile'):focus?.t==='sprinkler'&&!focus.drop?focus:sim.target?.mode==='sprinkler'?sim.target:null
+  if(rangeCheck&&(rangeCheck.until<=t||at(w,rangeCheck.o.x,rangeCheck.o.y)!==rangeCheck.o))rangeCheck=null
+  const tower=rangeCheck?.o||(mode==='sprinkler'&&pointer?pick(...pointer,'tile'):focus?.t==='sprinkler'&&!focus.drop?focus:sim.target?.mode==='sprinkler'?sim.target:null)
   if(tower)for(let i=-reach;i<=reach;i++)for(let j=-reach;j<=reach;j++){
    if(Math.hypot(i,j)>reach)continue
    const [u,v]=screen(tower.x+i,tower.y+j)
-   diamond(c,u,v,'#78edff4d',true)
+   diamond(c,u,v,rangeCheck?'#12addf58':'#78edff4d',true)
+   if(rangeCheck)diamond(c,u,v,Math.hypot(i,j)>reach-1?'#ccffffde':'#75dffe76')
   }
   if(treeSeeds[mode]){
    let left=sim.data.inv[mode]||0
@@ -258,9 +268,9 @@ export function createView(canvas,sim,overlay){
   const toolPath=[]
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
   if(!p.spirit){shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})}
-  if(lampRadius(p))lights.push([px,py-4,Math.round(lampRadius(p)*TILE),null,true])
-  if(p.lantern)lights.push([px,py-4,Math.round(2.8*TILE),null,true])
-  if(p.torch>0)lights.push([px,py-4,Math.round(1.82*TILE),null,true])
+  // Co-located sources share one light pool so the player remains legible.
+  const carried=Math.max(lampRadius(p),p.lantern?2.8:0,p.torch>0?1.82:0)
+  if(carried)lights.push([px,py-4,Math.round((mode==='net'?.86:carried)*TILE),null,true,p.worn?.head?.id==='hood',true])
   const pet=sim.data.log.pet
   if(pet){
    const [x,y]=screen(pet.x,pet.y)
@@ -370,6 +380,15 @@ export function createView(canvas,sim,overlay){
     g.box(x-4,y-7,4+o.hits,2,'#482537');g.line(x-4,y-7,x-1+o.hits,y-8,'#ffcc74')
    }
    if(o.t==='rock')mineral(g,w,o,x+dx,y)
+   if(o.charred&&ruin(o)){
+    // Two broken uprights, copper plate and a little repair hammer.
+    g.box(x-8,y-11,4,10,'#302334');g.box(x+3,y-8,4,7,'#302334')
+    g.box(x-7,y-10,2,7,'#825244');g.box(x+4,y-7,1,5,'#a26345')
+    g.box(x-7,y-5,13,4,'#3e2730');g.box(x-6,y-4,11,1,'#be804b')
+    g.ellipse(x,y-15,6,6,'#362439');g.ellipse(x,y-15,5,5,'#714044')
+    g.line(x-2,y-12,x+2,y-16,'#f0a253');g.line(x-3,y-12,x+1,y-16,'#ffdf7c')
+    g.line(x-1,y-18,x+3,y-14,'#e9ffff');g.line(x,y-18,x+3,y-15,'#a5ceea')
+   }
    if(o.t==='sprinkler')machine(g,x,y,o,sim.data.time,screen)
    if(o.bird)perched(g,x,y-(o.t==='trap'?1:7),Math.floor(t*.54)%2)
    if(o.bait)g.ellipse(x,y-2,2,1,'#ffdf82')
@@ -379,7 +398,8 @@ export function createView(canvas,sim,overlay){
    }
    if(isHearth(o.t)&&o.fuel>0)smoke(g,x,y,t,fireLevel(o.fuel),reduce)
    if(o.burn)burningPlant(g,x,y,o,big||structures.includes(o.t),art,t,sim.data.time,reduce,it.fade||toolCovered)
-   if(o.t==='lamp'&&!o.off)g.box(x+4,y-17,3,4,'#fff9af')
+   if(o.t==='lamp'&&o.prism&&!o.off)starGlow(g,x+5,y-16,t,reduce)
+   else if(o.t==='lamp'&&!o.off)g.box(x+4,y-17,3,4,'#fff9af')
   }
   if(!reduce&&!sim.dark()&&season!==3&&!sky.wet)for(let i=0;i<27;i++){
    let a=(i*143+offset[0]+Math.sin(i+t*.52)*11)%W,b=(i*127+offset[1]+Math.cos(i+t*.73)*8)%H
@@ -406,6 +426,12 @@ export function createView(canvas,sim,overlay){
    else fishIcon(g,Math.round(x+(px-x)*u),Math.round(y+(py-y)*u-42*Math.sin(Math.PI*u)-8*u),caught.fish)
   }
   if(sim.combat)combatArt(g,sim,screen,reduce)
+  for(const s of sim.eco.flares){
+   if(s.until<=sim.data.time)continue
+   const [x,y]=screen(s.x,s.y)
+   lights.push([x,y,Math.round(2.65*TILE),null,true,true])
+   starGlow(g,x,y-5,t,reduce)
+  }
   flockArt(g,w.eco,sim.data.time,t,screen)
   insects=[];wildlife(g,sim,screen,t,false,reduce,insects)
   if(!sim.dark())daylight(c,W,H,offset,sky)
@@ -444,17 +470,21 @@ export function createView(canvas,sim,overlay){
    c.drawImage(veil.canvas,0,0)
   }
   c.globalCompositeOperation='screen'
-  for(let [x,y,r,beam,hearth] of lights){
+  for(let [x,y,r,beam,hearth,cool,worn] of lights){
    if(iso&&hearth)projectLight(c,x,y)
    iris(c,x,y,beam)
-   const rad=r*(.55+night*.45+.027*Math.sin(t*11))
+   const rad=r*(.55+night*.45+(reduce?0:cool?.013*Math.sin(t*3):.027*Math.sin(t*11)))
    let grd=c.createRadialGradient(x,y,0,x,y,rad)
-   grd.addColorStop(0,'#ffb437ad');grd.addColorStop(.32,'#f5862b61');grd.addColorStop(1,'#f1710300')
+   if(cool){grd.addColorStop(0,'#75e5ff91');grd.addColorStop(.34,'#318fd752');grd.addColorStop(1,'#2834ae00')}
+   else{grd.addColorStop(0,'#ffb437ad');grd.addColorStop(.32,'#f5862b61');grd.addColorStop(1,'#f1710300')}
+   if(worn)c.globalAlpha=night>.1?.62:.29
    c.fillStyle=grd;c.fillRect(x-r*2,y-r*2,r*4,r*4)
+   if(worn)c.globalAlpha=1
    if(beam||iso&&hearth)c.restore()
   }
   c.globalCompositeOperation='source-over'
   wildlife(g,sim,screen,t,true,reduce,insects)
+  if(sim.combat)bogSignals(g,sim,screen,reduce)
   // The warning must remain visible above overhanging branches and rain.
   for(const {x,y} of warnings){
    const h=y-19-(reduce?0:Math.round(1.5*Math.sin(t*6)))
@@ -516,6 +546,6 @@ export function createView(canvas,sim,overlay){
   }
   return nearest
  }
- return {frame,preview:a=>preview=a,nearbyRabbit,befriend:o=>{animals=animals.filter(b=>b!==o.b)},catchFish:o=>{caught={...o,start:t}},resize,screen,pick,burst,recenter,reset:land.reset,hover:a=>pointer=a,
+ return {frame,showRange:o=>{rangeCheck={o,until:t+6}},preview:a=>preview=a,nearbyRabbit,befriend:o=>{animals=animals.filter(b=>b!==o.b)},catchFish:o=>{caught={...o,start:t}},resize,screen,pick,burst,recenter,reset:land.reset,hover:a=>pointer=a,
   get focus(){return pointer?pick(...pointer):null}}
 }

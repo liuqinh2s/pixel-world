@@ -27,7 +27,7 @@ const hostileTo=(a,b)=>a.kind==='arm'?b.kind!=='arm'&&b.kind!=='bat':
 export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
  const {w,p,stats}=d,e=w.eco
  let chosen=null,swing=null,ready=0,stepAt=0,route=[],lock=null,until=0
- const shots=[],marks=[],brains=new WeakMap()
+ const shots=[],marks=[],tells=new Map(),brains=new WeakMap()
  const brain=a=>{if(!brains.has(a))brains.set(a,{});return brains.get(a)}
  for(const a of [...e.visitors,...e.herds])delete a.warn
  const now=()=>d.time
@@ -60,6 +60,7 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
  }
  function kill(a,atHit,by){
   const kind=a.kind
+  tells.delete(a)
   a.hp=0;a.leaving=now();a.until=now()+.56;delete a.warn
   Object.assign(a,atHit);delete a.from
   if(a.home){
@@ -74,14 +75,17 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
   if(chosen?.a===a)chosen=null
   if(by===p){
    stats.kills=(stats.kills||0)+1
+   if(kind==='arm')stats.arms=(stats.arms||0)+1
    msg(title(a)+'倒下了 · 点掉落物拾取')
   }
   fx('save')
  }
- function hit(a,force,by){
+ function hit(a,force,by,melee=false){
   if(!alive(a))return
   const atHit=here(a)
-  mark(atHit,force)
+  const exposed=a.kind==='arm'&&by===p&&brain(a).open>now()&&melee
+  if(exposed){force=Math.round(force*1.5);sound('snap');stats.ripostes=(stats.ripostes||0)+1}
+  mark(atHit,force,exposed?'counter':'hit')
   if(a.t==='rack'){
    sound('hammer');msg('木靶 · 伤害 '+force);return
   }
@@ -139,7 +143,7 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
       const pos=here(a)
       if(gap(pos,p)<=reach+.15&&gap(pos,pt)<1.1&&clear(p,pos)){
        if(id!=='hand'&&a.t!=='rack')damage(id)
-       hit(a,power,p)
+       hit(a,power,p,true)
        const j=brain(a)
        if(id==='club'&&a.hp>0&&['webSpider','bat'].includes(a.kind)&&j.attack&&!j.attack.hit&&!(j.stun>now())){
         delete j.attack;delete a.warn;j.next=now()+.49;j.stun=now()+2
@@ -188,17 +192,25 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
    if(s.hit)s.second=true
    s.hit=true;delete a.warn
    const v=s.victim,b=here(v),from=here(a)
-   const inside=(v===p?!d.dead&&!p.aboard:alive(v))&&gap(b,from)<=reach+.12&&gap(s,b)<(k==='arm'?.92:1.04)&&
-    (k!=='arm'||v!==p||cell(w,p.x,p.y)===4)
+   const inside=(v===p?!d.dead&&!p.aboard:alive(v))&&gap(s,b)<(k==='arm'?.92:1.04)&&
+    (s.breach||gap(b,from)<=reach+.12&&(k!=='arm'||v!==p||cell(w,p.x,p.y)===4))
+   if(k==='arm'){
+    if(inside)s.connected=true
+    if(s.second&&v===p&&!d.dead&&!s.connected){
+     j.open=s.start+wind+cool
+     stats.dodges=(stats.dodges||0)+1
+    }
+   }
    if(gap(a,p)<7)sound(k==='arm'?'lash':'pounce')
    if(inside){
     if(v===p){
-     const amount=injure(power,title(a))
+     const amount=injure(s.breach?8:power,title(a))
+     if(k==='arm'&&amount)stats.lashes=(stats.lashes||0)+1
      if(amount)mark(b,amount,'hurt')
     }else hit(v,power,a)
    }else mark(s,0,'miss')
   }
-  if(time>wind+cool)delete j.attack
+  if(time>wind+cool){delete j.attack;tells.delete(a)}
  }
  function think(a,all){
   const j=brain(a),k=a.kind,[,power,reach,,,speed]=beasts[k]
@@ -216,11 +228,15 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
   if(!provoked)for(const b of all){
    if(b!==a&&!b.leaving&&hostileTo(a,b)&&gap(pos,b)<closest){victim=b;closest=gap(pos,b)}
   }
-  if(!victim||arm&&victim===p&&cell(w,p.x,p.y)!==4||a.home&&gap(a.home,victim)>7)return
+  // Quiet at the wetland boundary until provoked. A distant projectile
+  // wakes a submerged root at the shooter's original position.
+  const breach=arm&&victim===p&&provoked&&(dist>reach||cell(w,p.x,p.y)!==4)&&dist<=6.8
+  if(!victim||arm&&victim===p&&!breach&&cell(w,p.x,p.y)!==4||a.home&&gap(a.home,victim)>7)return
   const b=here(victim),distance=gap(b,pos)
-  if(distance<=reach&&clear(pos,b,k==='bat')){
+  if(breach||distance<=reach&&clear(pos,b,k==='bat')){
    if(a.from){Object.assign(a,pos);delete a.from}
-   a.warn=now();j.attack={start:now(),victim,...b}
+   a.warn=now();j.attack={start:now(),victim,breach,...b}
+   if(arm)tells.set(a,j.attack)
    a.wait=now()+beasts[k][3]+beasts[k][4]
    return
   }
@@ -255,13 +271,20 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
    const s=shots[i]
    if(now()-s.start<s.duration)continue
    shots.splice(i,1)
-   if(alive(s.a)&&gap(here(s.a),s)<1.16&&clear(s.from,s,true))hit(s.a,s.power,p)
+   if(alive(s.a)&&gap(here(s.a),s)<1.16&&clear(s.from,s,true)){
+    hit(s.a,s.power,p)
+    if(s.id==='ember'){
+     eco.flare(s.x,s.y)
+     stats.flares=(stats.flares||0)+1
+    }
+   }
    else mark(s,0,'miss')
   }
   while(marks.length&&now()-marks[0].start>.57)marks.shift()
   const all=nearActors()
+  for(const a of tells.keys())if(!all.includes(a)||!alive(a)){tells.delete(a);delete brain(a).attack;delete a.warn}
   for(const a of all)think(a,all)
  }
- function reset(){cancel();swing=lock=null;shots.length=marks.length=0;ready=0}
- return {attack,player,tick,cancel,pose,reset,shots,marks,get swing(){return swing},get target(){return chosen?.a},get chasing(){return !!chosen},alive}
+ function reset(){for(const a of tells.keys()){delete brain(a).attack;delete a.warn}tells.clear();cancel();swing=lock=null;shots.length=marks.length=0;ready=0}
+ return {tells,attack,player,tick,cancel,pose,reset,shots,marks,get swing(){return swing},get target(){return chosen?.a},get chasing(){return !!chosen},alive}
 }

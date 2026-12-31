@@ -105,7 +105,7 @@ export function combatArt(g,sim,screen,reduce){
    if(!reduce&&u<.6)for(let i=-2;i<=2;i++)g.box(x+Math.round(6*i*u),y-7*Math.sin(u*5),2,1,'#dfbb7d')
    continue
   }
-  const col=m.how==='hurt'?'#ff8572':'#ffe584'
+  const col=m.how==='hurt'?'#ff8572':m.how==='counter'?'#9cfff5':'#ffe584'
   if(!reduce&&u<.46)for(let i=0;i<7;i++){
    const theta=i*6.28/7,r=4+u*25,dx=Math.cos(theta),dy=Math.sin(theta)
    g.line(x+dx*r,y-9+dy*r,x+dx*(r+4-u*7),y-9+dy*(r+4-u*7),i%2?col:'#fffceb',i%3?1:2)
@@ -114,3 +114,61 @@ export function combatArt(g,sim,screen,reduce){
  }
 }
 const goldHex='#ffd784'
+
+// Project a real world-space radius, including when the map is tilted.
+function ring(g,screen,x,y,r,u,outer,inner){
+ let prev
+ for(let j=0;j<=72;j++){
+  const a=(j/72-.25)*Math.PI*2
+  const p=screen(x+Math.cos(a)*r,y+Math.sin(a)*r)
+  if(prev&&j%6!==1){
+   g.line(...prev,...p,'#402037',2)
+   g.line(...prev,...p,j<=72*u?inner:outer)
+  }
+  prev=p
+ }
+}
+export function bogSignals(g,sim,screen,reduce){
+ const t=sim.data.time
+ for(const [a,s] of sim.combat.tells){
+  const wind=beasts.arm[3],elapsed=t-s.start,second=elapsed>wind+.125
+  const f=elapsed-wind-(second?.25:0),progress=clamp(1+f/(second?.125:wind),0,1)
+  const [x,y]=screen(s.x,s.y)
+  if(elapsed<wind+.38){
+   ring(g,screen,s.x,s.y,.92,progress,'#db593f',second?'#ffeeb8':'#ffa744')
+   if(!reduce&&f<0)for(let n=0;n<6;n++){
+    const angle=n*1.047+t*.68,r=.87-.59*progress
+    const [u,v]=screen(s.x+r*Math.cos(angle),s.y+r*Math.sin(angle))
+    g.box(u-1,v-1,3,3,'#622744');g.dot(u,v,'#ffcf79')
+   }
+   if(s.breach){
+    const [bx,by]=screen(a.x,a.y)
+    const r=clamp(elapsed/wind*1.3,0,1)
+    for(let i=0;i<6;i++){
+     const u=Math.max(0,r-i*.065)
+     const X=bx+(x-bx)*u,Y=by+(y-by)*u+(i%2?1:-1)
+     g.ellipse(X,Y,4-i*.42,2,'#493047');g.box(X-1,Y-2,2,2,'#e88771')
+    }
+    const height=Math.round(23*clamp(1-Math.abs(f-.02)*8,0,1))
+    for(let j=0;j<height;j++){
+     const w=Math.floor(5*(1-j/height)),X=Math.round(x+Math.sin(j*.16)*3)
+     g.box(X-w-1,y-j,w*2+3,1,'#361e34')
+     g.box(X-w,y-j,w*2+1,1,j>height-5?'#ffce88':'#ae4461')
+     if(w>1)g.box(X-w+1,y-j,2,1,'#ff9271')
+    }
+   }
+   if(!reduce&&f>=0)for(let i=0;i<10;i++){
+    const r=6+f*123,dx=Math.cos(i*2.513),dy=Math.sin(i*2.513)
+    g.line(x+r*dx,y+r*.65*dy-4,x+(r+6)*dx,y+(r+6)*.65*dy-4,i%2?'#ffd596':'#ec775a',2)
+   }
+  }
+  if(s.second&&!s.connected&&s.victim===sim.data.p){
+   const [bx,by]=screen(a.x,a.y)
+   for(const d of [-1,1]){
+    const X=bx+d*(reduce?12:Math.round(13+Math.sin(t*12)*2))
+    for(let i=-1;i<=1;i++)g.line(X+d*4,by-12+i,X,by-8+i,i?'#17546b':'#94fff4',2)
+    g.line(X,by-8,X+d*4,by-4,'#94fff4',2)
+   }
+  }
+ }
+}

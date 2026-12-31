@@ -1,8 +1,18 @@
 # 荒野拾光
 
-[猎径存档 · 新档狩猎与建家](https://pixel-world.liuqinh2s.chatgpt.site/?slot=trail&seed=731)　[林火存档 · 独立开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=embers&seed=731)　[盛夏存档 · 夏天开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=summer)　[花野存档 · 捕虫与养蜂](https://pixel-world.liuqinh2s.chatgpt.site/?slot=bloom&seed=731)　[初雪存档 · 冬天开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=winter)　[荒野存档 · 从空背包出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=pack)　[萤湾存档](https://pixel-world.liuqinh2s.chatgpt.site/?slot=marsh)　[金枫存档 · 从秋天开始](https://pixel-world.liuqinh2s.chatgpt.site/?slot=maple&seed=731)　[湖畔存档 · 从种子 731 出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=shore&seed=731)　[主存档 · 继续原来的世界](https://pixel-world.liuqinh2s.chatgpt.site/)
+[苇湾存档 · 在湖岸安家](https://pixel-world.liuqinh2s.chatgpt.site/?slot=delta&seed=38)　[猎径存档 · 新档狩猎与建家](https://pixel-world.liuqinh2s.chatgpt.site/?slot=trail&seed=731)　[林火存档 · 独立开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=embers&seed=731)　[盛夏存档 · 夏天开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=summer)　[花野存档 · 捕虫与养蜂](https://pixel-world.liuqinh2s.chatgpt.site/?slot=bloom&seed=731)　[初雪存档 · 冬天开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=winter)　[荒野存档 · 从空背包出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=pack)　[萤湾存档](https://pixel-world.liuqinh2s.chatgpt.site/?slot=marsh)　[金枫存档 · 从秋天开始](https://pixel-world.liuqinh2s.chatgpt.site/?slot=maple&seed=731)　[湖畔存档 · 从种子 731 出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=shore&seed=731)　[主存档 · 继续原来的世界](https://pixel-world.liuqinh2s.chatgpt.site/)
 
 这款单人生存沙盒默认使用正交俯视。打开暂停菜单可在同一位置切换 2:1 菱形视角。岛屿由种子生成。草甸、冷杉林、金枫坡、芦苇湿地、碎石岭和沙滩分布在水域之间。角色、树木、地形、水面、光照及图标都由 JavaScript 在 Canvas 上逐像素绘制。音效来源见 [AUDIO.md](AUDIO.md)。
+
+## 在苇湾安家
+
+苇湾有独立的存档位。初次进入是种子 38 的春天，背包为空。更新也适用于之前的世界。存档保存在当前浏览器，切换世界不会清空其他进度。
+
+- 右上角的行迹册（V）可以回访探明的矿点、营地和气孔。选定目标后会走过去，途中可用方向键接管。未探明的线索只指方向。采集页可关掉木石就近拾取。
+- 制作（B）里点开缺中间材料的配方。若科技、库存与收纳空间都满足，可一次制作缺少的部件和成品。换甲后，行迹的营地页会标出背包及其中的物品格数。
+- 湖岸同一格连铲两次。沟里有活水时放 2 份碎石，淘洗 24 秒后空手收 1 块金，周围泥土也会变肥。冬季水沟封冻，石镐可在湖上凿冰。给水边的萤灯嵌入蓝萤晶，附近的芦苇白天也能聚萤。
+- 每次触手连击锁定同一处地面。看见橙圈就移开，或按空格、点侧闪。闪避中按攻击可在第二击后还手。青光期间近战增伤一半。站在岸上远射仍会引来钻地刺。星火杖消耗精神，落点留光九秒。
+- 燃烧威胁营地时，点火警可跑去开闸。活水沟会润湿附近土地，开闸后要等一分钟重新蓄水。建筑烧毁后，点有锤子标记的残骸可原地修缮。修箱时尚在原地的存货会收回。雪球灭火器需要燃料，面板里可查看四格保护范围。
 
 ## 在猎径安营
 

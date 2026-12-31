@@ -30,7 +30,7 @@ export const homeTips={
  pond:'青蛙在水边捕蜗牛和飞蛾。冬天池面结冰。',
  web:'白天趁林蛛回巢，轻轻抽出蛛丝。拿武器点巢会引出林蛛，雨天和黄昏尤其危险。',
  moleHole:'鼹鼠会把地下的碎石拱出来。过一阵再来捡。',
- mudVent:'冒泡后触手会钻出泥地。看到泥泡就退开。',plug:'用石镐敲开裂隙岩，露出洞口。',cave:'黄昏后洞蝠飞出，点亮灯火可以避开它们。白天来捡碎石。',
+ mudVent:'橙圈出现时按空格侧闪，等两击落空趁青光反击。远射会引来钻地刺。',plug:'用石镐敲开裂隙岩，露出洞口。',cave:'黄昏后洞蝠飞出，点亮灯火可以避开它们。白天来捡碎石。',
  pigHouse:'白天用两份浆果换三份木材，或用一个齿轮换两块金。',hareHouse:'黄昏后用一份蘑菇换两份胡萝卜种子。',fishHouse:'白天用一枚彩贝换一条花鲈。',
  shellBed:'潮水会带来新的彩贝。能制鱼饵，也能和鱼人换鱼。'
 }
@@ -47,6 +47,7 @@ export const awake=(t,night)=>t==='hareHouse'?night:!night
 export function homeInfo(o,now){
  if(!o||!homeTips[o.t])return ''
  const tip=homeTips[o.t]
+ if(o.t==='mudVent'&&o.rest>now)return '气孔安静了，再过 '+Math.ceil(o.rest-now)+' 秒触手才会回来。'
  if(o.again>now)return '还需 '+Math.ceil(o.again-now)+' 秒。'+tip
  if(o.t==='apiary')return (o.honey?'可取蜂蜜 ×'+o.honey+'。':'')+tip
  return tip

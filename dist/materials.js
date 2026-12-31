@@ -19,7 +19,7 @@ export const plans={
  veil:{cost:{silk:8,rope:1},table:true,desc:'点自己戴上，抵挡八次蜂蜇。'}
 }
 export const source={
- stick:'捡枯枝',flint:'捡碎石或采矿',rush:'割芦苇',gold:'敲金纹矿石，或白天拿齿轮去猪人房换',wood:'用斧头砍树',stone:'捡碎石或开采岩石',fiber:'割草丛',
+ stick:'捡枯枝',flint:'捡碎石或采矿',rush:'割芦苇',gold:'敲金纹矿、拿齿轮去猪人房换，或拿 2 碎石点引水沟淘金',wood:'用斧头砍树',stone:'捡碎石或开采岩石',fiber:'割草丛',
  gear:'敲嵌有齿轮的遗迹石',ice:'敲冰蓝矿石，或冬天凿冰面',charcoal:'收取烧焦的残桩',
  comb:'用斧拆野蜂巢',bee:'晴天网捕野蜂',honey:'采蜂箱或拆野巢',silk:'晴天从蜘蛛巢抽丝',wool:'入夜给熟睡的牦牛剪毛',
  feather:'采有火鸡的果丛',seed:'小雀起飞后捡取',firefly:'黄昏在暗处芦苇边挥网',shell:'拾潮贝滩',herb:'采雏菊',fruit:'摘浆果',

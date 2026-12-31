@@ -1,3 +1,6 @@
+import {ruin,repairs} from './relief.js'
+import {trails} from './paths.js'
+import {panStatus} from './tide.js'
 import {creation,storage} from './fieldbook.js'
 import {stationTier,boxSize,weapons,armor} from './arsenal.js'
 import {openSlot,SlotChanged} from './archive.js'
@@ -24,7 +27,7 @@ import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('world'),overlay=$('overlay')
 const params=new URL(location.href).searchParams
 const worlds=[
- ['main','主存档',''],['trail','猎径存档','?slot=trail&seed=731'],['bloom','花野存档','?slot=bloom&seed=731'],
+ ['main','主存档',''],['delta','苇湾存档','?slot=delta&seed=38'],['trail','猎径存档','?slot=trail&seed=731'],['bloom','花野存档','?slot=bloom&seed=731'],
  ['pack','荒野存档','?slot=pack'],['marsh','萤湾存档','?slot=marsh'],
  ['shore','湖畔存档','?slot=shore&seed=731'],['maple','金枫存档','?slot=maple&seed=731',2],
  ['embers','林火存档','?slot=embers&seed=731',1],['winter','初雪存档','?slot=winter',3],['summer','盛夏存档','?slot=summer',1]
@@ -37,7 +40,7 @@ const styleKey=STORE+'.wardrobe'
 const newSeed=()=>Math.floor(Math.random()*99999999)+1
 let gains=new Map(),camp,field,sketch=[], landscape=false,orientationChoice=null
 let pref={iso:false,sound:true,voice:true,reduced:false,zoom:1},warn='',badSave=false
-let seed=params.get('seed')||(['main','shore'].includes(slotId)?'':'731')
+let seed=params.get('seed')||(slotId==='delta'?'38':['main','shore'].includes(slotId)?'':'731')
 let data,sim,view,mode='hand',last=performance.now(),lastSave=0,dirty=true,stamp='',gainTime=0,notes=0,menu='',orient=false
 const pressed=new Set()
 let joy,guideId,guidePos,guideTile,engaged=false,phase='',talkTime=0,talkText='',recentTarget=false
@@ -314,6 +317,22 @@ function build(table=sim.benchNear(),tab=table?'tech':'hand'){
  creation({sim,table,tab,dialog,choice,button,cost,on,close,setMode,refresh:()=>{dirty=true;pack.render()}})
 }
 function openBuilding(o){
+ if(ruin(o)){
+  const id=ruin(o),need=repairs[id],ok=sim.plenty(need)
+  dialog(name(id)+' · 火后修缮','<p>原地修好可以继续使用。'+(id==='chest'?'落在原处的物品会收回箱内。':'')+'拆除修好的建筑只返还修缮材料。</p>'+cost(need,true)+'<div class="row">'+button('清掉残骸取炭','clearRuin')+button(ok?'原地修好':'缺少材料','repair',ok)+'</div>','building')
+  $('repair').disabled=!ok
+  on('repair',()=>{close();sim.repair(o)})
+  on('clearRuin',()=>{
+   dialog('清掉残骸？','<p>取炭后无法修缮这座'+name(id)+'。</p><div class="row">'+button('取消','leaveRuin')+button('取炭','confirmCoal')+'</div>','building')
+   on('leaveRuin',close);on('confirmCoal',()=>{close();sim.clearRuin(o)})
+  })
+  return
+ }
+ if(o.t==='pan'){
+  const c=data.w.eco.cuts[key(o.x,o.y)]
+  dialog('淘金筛','<p>'+panStatus(data.w,c)+'</p><div class="row">'+button('取回两块碎石','cancelPan')+button('继续淘洗','resumePan',true)+'</div>','building')
+  on('resumePan',close);on('cancelPan',()=>{sim.withdraw(o.x,o.y);close()});return
+ }
  if(stationTier[o.t])return build(o)
  if(boxSize[o.t])return showBox(o)
  if(o.t==='rack'){sim.recover(o);return}
@@ -335,7 +354,7 @@ function openBuilding(o){
  let html='<p>'+desc+'</p><div class="choices">'+(o.t==='lamp'?field.lamps(o):'')+(tent?button(sim.timeOfDay()<DUSK?'睡到黄昏 · 饱食 −15':'睡到天亮 · 饱食 −20','sleep',true):'')+button('收回材料','recover')+'</div>'
  dialog(name(o.t),html,'building');on('recover',()=>{sim.recover(o);close()})
  if(o.t==='lamp')field.wire(o)
- if(tent)on('sleep',()=>{if(sim.timeOfDay()<DUSK)sim.nap();else sim.sleep();close()})
+ if(tent)on('sleep',()=>{if(sim.timeOfDay()<DUSK)sim.nap();else sim.sleep();close();hud()})
 }
 // Keep each cell anchored while the fire menu is open. Repeated taps on the
 // last piece of grass must not spend the next item or recover the stove.
@@ -344,7 +363,7 @@ function hearthMenu(o,confirm='',items=Object.keys(fuelValues).filter(id=>data.i
  const level=fireLevel(o.fuel),band=levels[level],left=capacity-o.fuel,full=left<1
  const seconds=id=>Math.max(0,Math.min(Math.floor(left),worth(data,id)))
  const status=machine?
-  '<p>保护半径 4 格，向烟点和明火投雪球。开机持续耗柴，石灶和营火不受影响。</p><div class="row">'+button(o.off||!o.fuel?'开机':'关机','power',true)+button('收起并清空燃料','recover')+'</div>':
+  '<p>保护半径 4 格，向烟点和明火投雪球。开机持续耗柴，石灶和营火不受影响。</p><div class="row">'+button(o.off||!o.fuel?'开机':'关机','power',true)+button('查看覆盖范围','coverage')+button('收起并清空燃料','recover')+'</div>':
   '<div class="hearthState">'+pic(level?'fire':'ashes')+'<div><b>'+band.title+'　'+Math.ceil(o.fuel)+' / '+capacity+' 秒</b>'+
   '<div class="heatGauge" aria-hidden="true">'+levels.slice(1).map((_,i)=>'<i class="'+(level>i?'hot':'')+'"></i>').join('')+'</div></div>'+
   '<span>'+(level?'照亮 '+band.radius+' 格':'可重新点火')+'</span></div>'+
@@ -377,6 +396,9 @@ function hearthMenu(o,confirm='',items=Object.keys(fuelValues).filter(id=>data.i
   on('goBack',()=>render(scroll,true));on('consume',()=>add(confirm,scroll))
   return
  }
+ if(machine)on('coverage',()=>{
+  close();view.showRange(o);note('蓝格内可投雪球 · '+(o.off||!o.fuel?'当前停机':'剩余 '+Math.ceil(o.fuel)+' 秒'))
+ })
  if(machine)on('power',()=>{if(!o.fuel){note('先加燃料');return}sim.toggleMachine(o);close();note(o.off?'灭火器已关闭':'灭火器已启动')})
  if(!temporary)on('recover',()=>{sim.recover(o);close()})
  on('leaveHearth',close)
@@ -384,6 +406,10 @@ function hearthMenu(o,confirm='',items=Object.keys(fuelValues).filter(id=>data.i
   const id=b.dataset.fuel
   b.onclick=()=>quickFuel(id)?add(id,$('content').scrollTop):hearthMenu(o,id,items,$('content').scrollTop)
  }
+}
+function trailBook(){
+ if(data.p.aboard||data.dead||sim.fishing)return note('先上岸再看行迹')
+ trails({sim,mode,pref,toggle:()=>{pref.gather=pref.gather===false;savePref();trailBook()},dialog,button,on,close,setMode,note})
 }
 function map(){
  showAtlas(data,iso,coords,dialog,sim.day(),node=>{
@@ -416,12 +442,15 @@ function strike(manual){
  if(manual)silence()
  sim.attack(null,mode,manual)
 }
+$('evade').onpointerdown=e=>{e.preventDefault();sim.dodge()}
+$('evade').onclick=e=>{if(!e.detail)sim.dodge()}
 $('strike').onpointerdown=e=>{
  e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)
  pressed.add('hit');strike(true)
 }
 $('strike').onpointerup=$('strike').onpointercancel=$('strike').onlostpointercapture=()=>pressed.delete('hit')
 $('strike').onclick=e=>{if(!e.detail)strike(true)}
+on('alarm',()=>{if(!menu){if(data.p.aboard)return note('先点岸边下船，再赶去救火');pack.toggle(false);sim.rush()}})
 on('quitFish',()=>setMode('hand'))
 $('pull').onpointerdown=e=>{
  e.preventDefault();reelInput.down(e.pointerId);$('pull').setPointerCapture(e.pointerId);sim.reel(true)
@@ -429,6 +458,7 @@ $('pull').onpointerdown=e=>{
 $('pull').onpointercancel=$('pull').onpointerup=$('pull').onlostpointercapture=e=>{
  reelInput.up(e.pointerId,performance.now());sim.reel(false)
 }
+$('pathsBtn').innerHTML=pic('study');on('pathsBtn',trailBook)
 $('mapBtn').innerHTML=pic('map');$('pauseBtn').innerHTML=pic('pause')
 on('mapBtn',map);on('pauseBtn',pause);on('fullBtn',fullScreen);on('clock',()=>camp.forecast())
 $('finger').src=icon('finger')
@@ -439,7 +469,7 @@ function setMode(m,crafted=false){
  silence()
  if(armor[m]){
   if(!sim.equip(m))return note('上岸后才能换装')
-  dirty=true;hud();note('穿戴了'+name(m));return
+  dirty=true;hud();note('穿戴了'+name(m)+(armor[m].slot==='body'&&!armor[m].space&&data.loot.some(a=>a.cargo)?' · 行迹的营地页可找回背包':''));return
  }
  if(m!==mode&&!crafted){
   if(m==='umbrella')mix.play('open')
@@ -464,9 +494,13 @@ function helpStep(){
   }
   return guidePos?text:''
  }
- if(stats.picked||stats.fires){data.guide=9;save();return ''}
+ if(stats.picked||stats.fires){
+  data.guide=9;save()
+  if(!notes&&stats.picked&&!stats.fires)note('右上角行迹册能找材料、回营地 · V')
+  return ''
+ }
  if(sim.target)return ''
- if(data.falls.length)return '等树倒下，再点地上的木材'
+ if(data.falls.length)return pref.gather===false?'等树倒下，再点地上的木材':'树倒后靠近木材拾取'
  const drop=data.loot.find(a=>Math.hypot(a.x-p.x,a.y-p.y)<4&&!a.manual)
  if(drop){guidePos={x:drop.x,y:drop.y,drop};return '点地上的木材和树种拾取'}
  if(!inv.axe){
@@ -530,6 +564,19 @@ function handleActivity(){
 }
 function hud(){
  graveUI();handleActivity()
+ const alarm=sim.rescue.alarm()
+ const shouldHide=!alarm||data.dead||pack.open
+ if($('alarm').hidden!==shouldHide){
+  $('alarm').hidden=shouldHide
+  if(!shouldHide)mix.play('smoke')
+ }
+ if(!shouldHide){
+  const label='营地'+(alarm.burn.lit?'起火':'冒烟')+(data.p.aboard?' · 请先靠岸':' · 赶去灭火')
+  if($('alarm').textContent!==label)$('alarm').textContent=label
+ }
+ const hideDodge=!sim.warning()||pack.open
+ if($('evade').hidden!==hideDodge)$('evade').hidden=hideDodge
+ if($('strike').classList.contains('queued')!==sim.counter)$('strike').classList.toggle('queued',sim.counter)
  const {p,w,inv}=data,tm=sim.timeOfDay(),here=cell(w,p.x,p.y)
  for(let [id,label] of bars){
   const v=Math.ceil(p[id]),el=$(id)
@@ -546,7 +593,7 @@ function hud(){
  const temp=(p.veil>0?'蜂帽 '+p.veil+' ':'')+(p.wet>1?'湿 '+Math.ceil(p.wet)+'% ':'')+(p.warm>0?'御寒 '+Math.ceil(p.warm)+'s':p.cool>0?'消暑 '+Math.ceil(p.cool)+'s':p.heat<12?'失温':p.heat>88?'中暑':p.heat<33?'寒冷':p.heat>67?'炎热':'')
  if($('temperature').textContent!==temp)$('temperature').textContent=temp
  if($('sky').dataset.sky!==sky){$('sky').src=icon(sky);$('sky').dataset.sky=sky}
- let r=(p.aboard?'划船中':!here&&w.eco.ice?'冰面':!here&&w.eco.cuts[key(p.x,p.y)]?'浅水沟':groundNames[here])+(p.torch>0?' · 火把 '+Math.ceil(p.torch/burnRate(env))+'s':sim.dark()?sim.lit?' · 安全':' · 黑暗':'')
+ let r=(p.aboard?'划船中':!here&&w.eco.ice?'冰面':!here&&w.eco.cuts[key(p.x,p.y)]?'浅水沟':groundNames[here])+(p.torch>0?(mode==='net'?' · 遮光 ':' · 火把 ')+Math.ceil(p.torch/burnRate(env))+'s':sim.dark()?sim.lit?' · 安全':' · 黑暗':'')
  if($('region').textContent!==r)$('region').textContent=r
  if(data.guide!==9&&guideTile!==key(p.x,p.y)&&!sim.target){
   guideTile=key(p.x,p.y);dirty=true
@@ -556,6 +603,7 @@ function hud(){
  dirty=false
  if(!available(data,mode)&&!['hand','aimLight'].includes(mode))mode='hand'
  p.umbrella=mode==='umbrella';p.lantern=mode==='lantern'
+ sim.eco.shield(mode==='net')
  pack.render()
  const tool=weapons[mode]&&mode!=='hand'?mode:'fist'
  if($('strike').dataset.tool!==tool){
@@ -616,12 +664,14 @@ function interact(a){
  if(treeTypes.includes(a.t)||a.t==='rock'||a.t==='plug')return sim.order(a.x,a.y,mode)
  if(a.t==='hive'&&mode==='axe'||mode==='pick'&&data.w.eco.ice&&!cell(data.w,a.x,a.y)||a.t==='cage'&&['bird','veg','tomato','turnip','corn','pumpkin'].includes(mode))return sim.order(a.x,a.y,mode)
  if((quickFuel(mode)||food[mode])&&isHearth(a.t)||a.t==='sprinkler'&&quickFuel(mode))return sim.order(a.x,a.y,mode)
+ if(!a.t&&mode==='stone'&&data.w.eco.cuts[key(a.x,a.y)])return sim.order(a.x,a.y,mode)
  if(!a.t&&mode==='rod'&&!cell(data.w,a.x,a.y))return sim.cast(a)
  const held=!!inv[mode]&&(placeable.includes(mode)||mode.startsWith('sod')||treeSeeds[mode]||mode.endsWith('Seed')||
   ['seed','manure','shovel','cube','can','boat','logBed','spore','daisy','reedRoot','butterfly'].includes(mode))
  sim.order(a.x,a.y,held?mode:'hand')
 }
 function action(){
+ if(sim.warning())return sim.dodge()
  if(sim.shades.length){if(!sim.repelNight())note(sim.repel?'稍作喘息':'等夜魇靠近再驱赶');return}
  if(sim.accent())return
  if(mode==='net'){
@@ -637,7 +687,7 @@ function action(){
  const o=sim.nearby()
  if(o)interact(o);else note('点选背包里的物品，再点目标')
 }
-game.addEventListener('pointerdown',e=>{mix.unlock();if(!menu&&!e.target.closest('#pauseBtn,#fullBtn,#clock,#mapBtn,#portrait'))engaged=data.started=true},true)
+game.addEventListener('pointerdown',e=>{mix.unlock();if(!menu&&!e.target.closest('#pauseBtn,#fullBtn,#clock,#pathsBtn,#mapBtn,#portrait'))engaged=data.started=true},true)
 // These buttons navigate an overlay. In-game actions supply their own
 // confirmation at the point of success.
 game.addEventListener('click',e=>{
@@ -654,7 +704,7 @@ window.addEventListener('keydown',e=>{
  if(data.dead&&!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k))return
  if(menu==='wardrobe')return
  if(k==='c')return dress()
- if(menu){if(k==='escape'||k==='m'&&menu==='map'||k==='b'&&menu==='build'||k==='i'&&menu==='bag')close();return}
+ if(menu){if(k==='v'&&menu==='trails'||k==='escape'||k==='m'&&menu==='map'||k==='b'&&menu==='build'||k==='i'&&menu==='bag')close();return}
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
  if(k==='escape'&&pack.open)return pack.toggle(false)
  if(k==='escape')return mode!=='hand'||sim.target||sim.fishing?setMode('hand'):pause()
@@ -668,7 +718,7 @@ window.addEventListener('keydown',e=>{
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){pressed.add(k);return}
  if(k==='f'&&!pack.open){pressed.add(k);strike(true);return}
  if(/^[0-9]$/.test(k)&&(+k||10)<=pack.count)return pack.use((+k||10)-1)
- const f=({' ':action,e:action,r:()=>setMode('rod'),q:()=>setMode('shovel'),g:()=>setMode('study'),b:()=>build(),i:()=>pack.toggle(),m:map})[k]
+ const f=({' ':action,e:action,r:()=>setMode('rod'),q:()=>setMode('shovel'),g:()=>setMode('study'),b:()=>build(),i:()=>pack.toggle(),v:trailBook,m:map})[k]
  if(f)f()
 })
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();pressed.delete(k);if(k===' '||k==='e')sim.reel(false)})
@@ -757,9 +807,10 @@ canvas.addEventListener('contextrestored',()=>{view.reset();resize()})
 function frame(now){
  const seconds=(now-last)/1000;last=now
  if(!document.hidden&&!menu){
-  if(sim.target||sim.job||sim.fishing)engaged=true
+  if(sim.target||sim.job||sim.fishing||sim.combat.chasing)engaged=true
   if((pressed.has('hit')||pressed.has('f'))&&!direction())strike(false)
   const dt=engaged&&!pack.open?advance(sim,seconds,direction(),()=>!!menu):clamp(seconds,0,.05)
+  if(!menu&&engaged&&!pack.open&&pref.gather!==false&&data.loot.length)sim.gatherNearby()
   if(data.p.walking||sim.job||sim.combat.swing||sim.fishing)silence()
   if(!menu&&engaged&&!pack.open)mix.update(sim)
   const point=mode==='hand'&&talkTime>2?(3.6-talkTime)/1.6:undefined

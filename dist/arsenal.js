@@ -24,7 +24,7 @@ export const arms={
  bow:item('猎弓',{stick:4,rope:2,silk:2},1,'每次消耗一支箭，射程六格半。',64),
  sabre:item('嵌骨刀',{gold:2,splint:2,hide:1},2,'快斩，适合穿甲近身。',110),
  thorn:item('棘鞭',{barb:1,rope:2,stick:2},2,'横扫，连带击中前方的敌人。',82),
- ember:item('星火杖',{star:2,barb:1,gold:2},3,'远射星火，每次消耗 3 点精神。',80),
+ ember:item('星火杖',{star:2,barb:1,gold:2},3,'耗 3 精神，命中后照亮落点 9 秒。',80),
  pack:item('帆布背包',{fiber:5,stick:3},1,'身体 · 增加 8 格。换甲时背包连同扩展格落地。',1),
  hauler:item('猎户行囊',{hide:3,silk:2,rope:2},2,'身体 · 增加 12 格，行走稍慢。',1),
  bark:item('树皮甲',{wood:6,rope:2},1,'身体 · 减伤 62%。与背包共用位置。',240),
@@ -32,7 +32,7 @@ export const arms={
  helm:item('硬皮盔',{hide:1,rope:1,cut:1},2,'头部 · 减伤 54%，可配合背包。',210),
  miner:item('矿灯帽',{firefly:1,gold:1,fiber:4},2,'头部 · 照亮身边，双手可用工具。夜间消耗灯油。',420),
  cowl:item('绒耳帽',{wool:3,silk:2},1,'头部 · 抵御冬寒，寒天消耗耐久。',550),
- hood:item('夜巡兜帽',{star:2,wool:2,silk:1},3,'头部 · 大范围照明，减伤 30%。',640),
+ hood:item('夜巡兜帽',{star:2,wool:2,silk:1},3,'头部 · 大范围照明，减伤 30%。黄昏和夜间消耗耐久。',640),
  ward:item('护心衣',{star:2,hide:2,chitin:3},3,'身体 · 减伤 72%，受致命一击时碎裂，恢复 35 点生命。',420)
 }
 export const extra={
@@ -42,7 +42,7 @@ export const extra={
  rack:item('练习草靶',{wood:2,fiber:3},0,'放在空地，点它练习攻击。近战练习不损耗武器。'),
  poultice:item('止血敷药',{gland:1,herb:1},0,'手持点自己，恢复 24 点生命。'),
  altar:item('星纹台',{cut:3,fang:1,chitin:2,circuit:1},2,'在附近用萤火与异兽材料研习星纹。'),
- star:item('蓝萤晶',{firefly:1,darkMeat:1,gold:1},3,'将湿地萤光封进晶石，用于星纹装备。'),
+ star:item('蓝萤晶',{firefly:1,darkMeat:1,gold:1},3,'制作星纹装备，或在营地萤灯中嵌入一颗，照亮水沟也能养萤。'),
  flask:item('凝血药',{gland:2,honey:1,star:1},3,'恢复 70 点生命和 20 点精神。')
 }
 export const tierNames=['随手做','齿轮研究台','蒸汽炼金炉','星纹台']

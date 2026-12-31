@@ -1,3 +1,5 @@
+import {repairs} from './relief.js'
+import {running} from './tide.js'
 import {at,key,cell,put,treeTypes,hash,dirs} from './world.js'
 import {DAY} from './seasons.js'
 import {life,condition} from './gear.js'
@@ -74,6 +76,9 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
  const dry=o=>o&&!o.burn&&!o.charred&&kindling(o.t)&&(e.soil[key(o.x,o.y)]?.wet||0)<=40
  function smoke(o,cause,silent){
   if(!dry(o))return
+  // Moving water wets both banks. Rain pools and winter ice cannot
+  // protect a whole base and a deliberate torch remains dangerous.
+  if(dirs.some(([dx,dy])=>running(w,e.cuts[key(o.x+dx,o.y+dy)])))return
   const wait=cause==='sun'?7:3+hash(o.x,o.y,w.seed)*1.5
   o.burn={lit:false,cause,start:data.time,until:data.time+wait}
   active.add(o)
@@ -112,12 +117,13 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
    edit(x,y,e.cuts[k]&&!e.cuts[k].water?7:0)
    if(!cell(w,x,y)&&key(p.x,p.y)===k&&!p.aboard)eco.rescue()
   }
-  else if(treeTypes.includes(t)||structures.includes(t))put(w,x,y,'stump',{tree:t,charred:true})
+  else if(treeTypes.includes(t)||structures.includes(t))put(w,x,y,'stump',{tree:t,charred:true,...(structures.includes(t)?{frame:{when:data.time,left:o.unit?.left,prism:o.prism}}:{})})
   else if(t==='reed'&&g===4)put(w,x,y,'shoot',{kind:'reed',age:-60})
   else if(['grass','twig'].includes(t))e.regrow[k]={x,y,g,t,when:data.time+DAY}
   if(!silent&&distance(o)<8){
    fx('burst',{x,y,t:'cinder'});sound('fireOut')
-   if(treeTypes.includes(t)||structures.includes(t))msg('地上留下了木炭')
+   if(repairs[t])msg('留下了残骸 · 点选修缮或取炭')
+   else if(treeTypes.includes(t)||structures.includes(t))msg('地上留下了木炭')
   }
  }
  function defend(o,silent){
@@ -125,7 +131,12 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
   if(o.shot){
    if(o.shot.until>data.time)return
    const {x,y}=o.shot
-   delete o.shot;douse(at(w,x,y),silent)
+   delete o.shot
+   const target=at(w,x,y)
+   if(target?.burn){
+    data.stats.snowStops=(data.stats.snowStops||0)+1
+    douse(target,silent)
+   }
    eco.patch(x,y).wet=100
   }
   if(o.off||o.fuel<=0||o.reload>data.time)return
@@ -193,5 +204,5 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
   for(const o of active)if(onFire(o)&&distance(o)<.84)return true
   return false
  }
- return {ignite,douse,step,sun,danger,machines}
+ return {ignite,douse,step,sun,danger,machines,active}
 }

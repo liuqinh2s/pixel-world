@@ -155,12 +155,12 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 }
 
 /* A single safe rectangle in game coordinates, including software rotation. */
-#top,#foot{
+#top,#foot,#alarm{
  --north:env(safe-area-inset-top,0px);--south:env(safe-area-inset-bottom,0px);
  --west:env(safe-area-inset-left,0px);--east:env(safe-area-inset-right,0px);
  color:#fff9e1;text-shadow:var(--outline);font-variant-numeric:tabular-nums
 }
-.rotated :is(#top,#foot){
+.rotated :is(#top,#foot,#alarm){
  --north:env(safe-area-inset-right,0px);--south:env(safe-area-inset-left,0px);
  --west:env(safe-area-inset-top,0px);--east:env(safe-area-inset-bottom,0px)
 }
@@ -353,3 +353,27 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 #dock #worn button[data-gear=body]:has(img){--glass:#23645699;--edge-color:#7ce0acb5}
 @media(pointer:coarse){#strike small{display:none}}
 .gather,.gather span{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.gather{margin:7px 0;border-top:1px solid #416070;padding-top:5px;color:#ffdc97}.gather span{white-space:nowrap;color:#fff1d8}.gather img{width:21px}
+
+/* Field routes share the workshop's frame and touch targets. */
+.pathTabs{margin-bottom:12px}
+.tally:not(:empty){display:flex;gap:2px 14px;flex-wrap:wrap;margin-top:5px;color:#f7d393;font-size:13px}
+.tally span{white-space:nowrap}
+.tally+.tally:not(:empty){color:#ace5dc}
+.pathTabs button{flex:1}
+.pathGrid,.spoor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.pathGrid .pathCard{padding:7px;text-align:left;display:flex;gap:8px;align-items:center;line-height:1.4;font-size:15px}
+.pathCard img{width:31px;flex-shrink:0}
+.pathCard small{display:block;color:#e5e6c5;font-size:12px;font-weight:500}
+.pathGrid .far{background:#213948;box-shadow:inset 0 2px #4d6970}
+.tracks{font-size:14px;line-height:1.65;margin:12px 0;color:#d5e4d9}
+#autoGather{font-size:13px;margin:7px auto;display:block}
+.spoor{color:#ffcf83;font-size:13px;margin-top:9px}
+@media(max-width:385px){.pathGrid .pathCard{font-size:14px;gap:4px;padding:6px 4px}.pathCard img{width:23px}.pathCard small{font-size:11px}}
+#evade{position:absolute;pointer-events:auto;touch-action:none;bottom:calc(var(--south) + 87px);right:calc(var(--east) + 79px);height:49px;width:64px;z-index:4;font-size:16px;font-weight:bold;color:#fff3db;background:#953e30eb;border:2px solid #ffbd6b;box-shadow:0 2px 0 #2c172b;padding:0}
+#evade small{display:block;font-size:11px;font-weight:500;color:#ffdc93}
+.landscape #evade{bottom:calc(var(--south) + 30px);right:calc(var(--east) + 91px)}
+@media(pointer:coarse){#evade small{display:none}}
+#strike.queued{border-color:#79f6eb;box-shadow:0 0 0 2px #18374b,0 0 12px #2cdee38c}
+#strike.queued::after{content:'反击';position:absolute;left:5px;right:5px;bottom:-4px;background:#153140;color:#91ffec;font-size:13px}
+#game:has(#alarm:not([hidden])) #message{top:max(22%,107px)}
+#alarm{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--north) + 59px);z-index:5;background:#a13f2a;color:#ffe7b3;border:2px solid #ffa95c;font-size:15px;box-shadow:0 2px 0 #411c28;pointer-events:auto}

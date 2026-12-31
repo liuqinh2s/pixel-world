@@ -106,10 +106,10 @@ export function inventory(d,{msg,fx,sound,stop,name}){
  function stow(id,n=1,unit){
   const got=Math.min(n,free(d,id))
   if(got){storeItem(d,id,got,unit);fx('gain',{id,n:got})}
-  if(got<n){ground(d,{id,n:n-got,unit});msg('背包满了，余下的'+name(id)+'留在脚边')}
+  if(got<n){ground(d,{id,n:n-got,unit,spill:true});msg('背包满了，余下的'+name(id)+'留在脚边')}
   return got
  }
- function removeWear(slot){
+ function removeWear(slot,defer=false){
   const worn=p.worn[slot]
   if(!worn)return
   const {id,...unit}=worn
@@ -125,14 +125,14 @@ export function inventory(d,{msg,fx,sound,stop,name}){
    overflow(d,baseSize,cargo)
    ground(d,{id,n:1,unit,cargo})
    msg(name(id)+'放在脚边'+(cargo.length?' · 含 '+cargo.length+' 格物品':''))
-  }else{delete p.worn[slot];stow(id,1,unit)}
+  }else{delete p.worn[slot];if(defer)return {id,unit};stow(id,1,unit)}
  }
  function equip(id,drop){
   if(d.dead||p.aboard||!armor[id]||(drop?(!d.loot.includes(drop)||drop.id!==id||Math.hypot(drop.x-p.x,drop.y-p.y)>1.85):!d.inv[id]))return false
   stop()
   const slot=armor[id].slot,unit=drop?drop.unit:take(d,id)
   if(drop)d.loot.splice(d.loot.indexOf(drop),1)
-  removeWear(slot)
+  const removed=removeWear(slot,!!armor[id].space)
   if(slot==='head'&&p.veil>0){stow('veil');p.veil=0}
   p.worn[slot]={id,...unit}
   if(drop){
@@ -146,6 +146,9 @@ export function inventory(d,{msg,fx,sound,stop,name}){
     }
    }
   }
+  // Restoring the previous armor before the new bag is attached can
+  // spill it onto the ground despite free extension slots.
+  if(removed)stow(removed.id,1,removed.unit)
   sound('equip');commit();return true
  }
  function unequip(slot){

@@ -1,3 +1,5 @@
+import {relief,ruin} from './relief.js'
+import {rinseTime,panStatus,hasPan,running} from './tide.js'
 import {warfare} from './combat.js'
 import {weapons,extra,provisions,newNames,labelMap,stationTier,armor} from './arsenal.js'
 import {inventory,migratePack,fits,ground,organize} from './packs.js'
@@ -160,7 +162,7 @@ export function session(data,event=()=>{}){
  syncKit(data);migratePack(data)
  let sky=climate(data),lastPeriod=Math.floor(data.time/PERIOD),weatherAlert=false
  let fishing=null,repel=0,route=[],target=null,job=null,hurt=0,grace=0,dim=0,lastSecond=Math.floor(data.time),shades=[],reason=''
- let furrow=[]
+ let furrow=[],sidestep=null,guard=null,counter=null
  const lights=Object.values(w.nodes).filter(o=>isHearth(o.t)||o.t==='lamp')
  const fx=(type,detail={})=>event(type,detail),msg=text=>fx('note',{text}),sound=id=>fx('sound',{id})
  const bags=inventory(data,{msg,fx,sound,stop,name})
@@ -170,6 +172,24 @@ export function session(data,event=()=>{}){
  })
  for(const o of lights)if(isHearth(o.t))o.fuel=clamp(o.fuel||0,0,maxFuel(o))
  const burning=vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit})
+ const rescue=relief(data,eco,burning,{msg,sound,fx})
+ function rush(){
+  if(data.dead||p.aboard||job?.mode==='eat'||!rescue.alarm())return
+  const src=rescue.source()
+  stop();data.started=true
+  if(src){
+   const {x,y}=src
+   route=src.route;target={x,y,flood:true}
+   msg('赶往引水沟 · 到达后开闸灭火')
+  }else{
+   const o=rescue.alarm()
+   if(!o)return
+   if(!o.burn.lit)return order(o.x,o.y,'hand')
+   const tool=inv.can&&p.water?'can':inv.ice?'ice':inv.manure?'manure':null
+   if(tool)return order(o.x,o.y,tool)
+   approach(o.x,o.y);msg('附近没有活水沟 · 用浇水壶、冰块或粪肥')
+  }
+ }
  const fauna=animals(data,{sound,msg})
  const combat=warfare(data,{fx,msg,sound,eco,scatter,damage,stop,walk,injure(power,source){
   if(grace>0)return 0
@@ -178,7 +198,41 @@ export function session(data,event=()=>{}){
   sound('ouch');fx('burst',{...p,t:'repel'})
   return n
  }})
+ function warning(){
+  if(data.dead||p.aboard||sidestep||job?.mode==='eat'||fishing)return
+  for(const [a,s] of combat.tells)if(s.victim===p&&!s.second&&!s.evaded&&near(p,s)<.92)return {a,s}
+ }
+ // Pick an open side at the instant of the input. Check the same foot
+ // collision as walking all along the short arc, including at diagonals.
+ function dodge(){
+  const danger=warning()
+  if(!danger)return false
+  const {a,s}=danger,axis=Math.atan2(a.y-p.y,a.x-p.x)
+  const choices=[]
+  for(const angle of [1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3,3.5,-3.5,4]){
+   const k=axis+angle*Math.PI/4,dx=Math.cos(k)*1.24,dy=Math.sin(k)*1.24
+   const end={x:p.x+dx,y:p.y+dy}
+   if(near(end,s)<1.03||near(end,a)<.8)continue
+   let clear=true
+   for(let i=1;i<=14;i++)if(!playable(w,p.x+dx*i/14,p.y+dy*i/14)){clear=false;break}
+   if(clear)choices.push({...end,score:Math.abs(near(a,end)-Math.min(near(a,p),1.44))})
+  }
+  const dst=choices.sort((a,b)=>a.score-b.score)[0]
+  if(!dst){msg('没有闪避空间，避开障碍物');return false}
+  stop();s.evaded=true;sidestep={...dst,until:data.time+.26}
+  guard={a,s}
+  sound('swoosh');fx('burst',{x:p.x,y:p.y,t:'wade'});return true
+ }
  function attack(a,id,manual=true){
+  if(guard&&!guard.s.second&&combat.tells.get(guard.a)===guard.s){
+   if(a&&a!==guard.a)return false
+   const profile=weapons[id]||weapons.hand
+   // A queued riposte must not chase a distant target across the map.
+   if(near(p,guard.a)>Math.max(profile[1]+.55,3.4))return false
+   counter={a:guard.a,id}
+   return true
+  }
+  if(sidestep)return false
   if(fishing||job?.mode==='eat')return false
   return combat.attack(a,id,manual)
  }
@@ -195,6 +249,13 @@ export function session(data,event=()=>{}){
  // Loading and turning a light can happen while the simulation clock is paused.
  if(data.time===0&&!w.eco.visitors.length)residents(data,Object.values(w.nodes),sky,0,eco.bright)
  const litHere=()=>eco.bright(p.x,p.y)
+ function inlay(o){
+  if(!o||o.t!=='lamp'||o.prism||!inv.star||o.burn||data.dead||p.aboard||near(o,p)>2||at(w,o.x,o.y)!==o)return false
+  take(data,'star');o.prism=true;o.off=false;delete o.beam
+  stats.prisms=(stats.prisms||0)+1
+  sound('bell');fx('burst',{...o,t:'perfect'});msg('星露灯亮起 · 水边芦苇白天也能聚萤');fx('save')
+  return true
+ }
  function turnLamp(o,dir){
   if(!o||o.t!=='lamp')return
   o.off=dir==='off'
@@ -209,7 +270,7 @@ export function session(data,event=()=>{}){
  function edit(x,y,v){
   const k=key(x,y);w.tiles[k]=v;w.edits[k]=v;fx('terrain',{x,y})
  }
- function stop(){combat.cancel();furrow=[];route=[];target=null;job=null;fishing=null;p.walking=false}
+ function stop(){sidestep=null;counter=null;combat.cancel();furrow=[];route=[];target=null;job=null;fishing=null;p.walking=false}
  function damage(id,n=1){
   if(weapons[id])fx('condition',{id})
   if(wear(data,id,n)){sound('break');sound('uhOh');msg(name(id)+'用坏了');fx('broken',{id})}
@@ -231,6 +292,44 @@ export function session(data,event=()=>{}){
   if(!plan.table||p.learned?.includes(id))return true
   return !!table&&!table.burn&&at(w,table.x,table.y)===table&&near(p,table)<=3&&
    (stationTier[table.t]>=Number(plan.table)&&(table.t!=='bench'||table.unit.left>0))
+ }
+ // Simulate the entire order before paying. Intermediate parts move
+ // straight from the workshop into the project, never into a full bag.
+ function assembly(id,table=benchNear(),commit=false){
+  if(!recipes[id]||data.dead||p.aboard)return
+  const stock={...inv},learn=[],parts={}
+  function part(item,count){
+   const r=recipes[item]
+   if(!canLearn(item,table))return false
+   for(const [k,q] of Object.entries(r.cost)){
+    const n=q*count,missing=n-(stock[k]||0)
+    if(missing>0){
+     if(!['star','board','cut','circuit','rope','paper'].includes(k)||!part(k,missing))return false
+     parts[k]=(parts[k]||0)+missing
+    }
+    stock[k]-=n
+   }
+   stock[item]=(stock[item]||0)+count*(r.qty||1)
+   if(r.table&&!p.learned?.includes(item)&&!learn.includes(item))learn.push(item)
+   return true
+  }
+  if(!part(id,1)||table?.t==='bench'&&learn.length>table.unit.left)return
+  const cost={}
+  for(const k in inv)if(stock[k]<inv[k])cost[k]=inv[k]-stock[k]
+  if(!fits(data,id,{cost,qty:recipes[id].qty}))return
+  if(!commit)return {cost,parts,learn}
+  stop();data.started=true;pay(cost);give(id,recipes[id].qty||1)
+  if(learn.length){
+   ;(p.learned??=[]).push(...learn)
+   p.mind=full(p.mind+12*learn.length)
+   if(table.t==='bench'){
+    table.unit.left-=learn.length
+    if(!table.unit.left)delete w.nodes[key(table.x,table.y)]
+   }
+  }
+  stats.made=(stats.made||0)+1+Object.values(parts).reduce((a,b)=>a+b,0)
+  msg('完成'+name(id)+(learn.length?' · 学会 '+learn.length+' 张配方':''))
+  sound('craftBench');fx('burst',{...(learn.length?table:p),t:'perfect'});fx('save');return true
  }
  function craft(id,table=benchNear()){
   const plan=recipes[id]
@@ -380,15 +479,18 @@ export function session(data,event=()=>{}){
   lastPeriod=Math.floor(data.time/PERIOD);lastSecond=Math.floor(data.time)
   p.wet=0;p.heat=50;p.warm=0;p.cool=0
   if(Math.floor(sleepStart/DAY)!==Math.floor(until/DAY))delete data.log.pet
+  eco.wake(sky)
   shades=[];dim=0
  }
  function nap(){
+  if(rescue.alarm())return msg('营地有火情，先灭火')
   if(timeOfDay()>=DUSK)return msg('已经是黄昏了')
   if(p.hunger<=15)return msg('先吃点东西，饱食要超过 15')
   skipNight((day()-1)*DAY+DUSK+.01);p.hunger-=15
   sound('rest');sound('relief');msg('睡到黄昏了，去水边看看吧');fx('save')
  }
  function sleep(){
+  if(rescue.alarm())return msg('营地有火情，先灭火')
   if(timeOfDay()<DUSK)return msg('黄昏后可以睡觉')
   if(p.hunger<=20)return msg('先吃点东西，饱食要超过 20')
   skipNight();p.hunger-=20;p.hp=full(p.hp+35);p.mind=full(p.mind+55)
@@ -406,9 +508,19 @@ export function session(data,event=()=>{}){
   if(t==='bench')give('bench',1,o.unit)
   else if(t==='sprinkler'){burning.machines.delete(o);give('sprinkler')}
   else for(let [k,n] of Object.entries(o.paid||legacyCost[t]||recipes[t].cost))give(k,n)
+  if(t==='lamp'&&o.prism)give('star')
   delete w.nodes[key(o.x,o.y)];if(data.home===key(o.x,o.y))data.home=null
   if(lights.includes(o))lights.splice(lights.indexOf(o),1)
   sound('recover');msg('已收回'+name(t)+(t==='bench'?'':'材料'));fx('save')
+ }
+ function repair(o){
+  if(!ruin(o)||!rescue.restore(o))return msg('先备齐修缮材料，站到残骸旁')
+  if(o.t==='lamp')lights.push(o)
+  msg('已修好'+name(o.t)+(o.contents?.length?' · 找回 '+o.contents.length+' 格物品':''))
+ }
+ function clearRuin(o){
+  if(!ruin(o)||o.burn||near(o,p)>1.57||at(w,o.x,o.y)!==o)return
+  delete w.nodes[key(o.x,o.y)];give('charcoal');sound('dig');fx('save')
  }
  function describe(o){
   if(!o)return
@@ -453,6 +565,7 @@ export function session(data,event=()=>{}){
   if(obj?.t==='trap'&&mode==='seed')return obj.bird||obj.bait?'陷阱里已有东西':''
   if(obj?.t==='cage'&&(mode==='bird'||crops[mode]))return mode==='bird'?(obj.bird?'鸟笼已有小雀':''):obj.bird?'':'先放入一只小雀'
   if(obj?.t==='bed'&&mode==='manure')return ''
+  if(mode==='pick'&&!g&&w.eco.ice&&hasPan(w.eco.cuts[key(x,y)]))return '沟里有筛盘，换一处凿冰'
   if(mode==='pick'&&!g&&w.eco.ice)return w.eco.holes[key(x,y)]>data.time?'这里的冰刚被凿开':''
 
   if(mode==='torch'){
@@ -462,6 +575,12 @@ export function session(data,event=()=>{}){
    return ''
   }
   if(mode==='axe'||mode==='pick')return (mode==='axe'?treeTypes.includes(obj?.t)||obj?.t==='hive':['rock','plug'].includes(obj?.t))?'':'没有合适的目标'
+  if(mode==='stone'&&cut){
+   if(g===8)return '栈桥遮住了水沟，先拆掉栈桥'
+   if(hasPan(cut)||!running(w,cut))return panStatus(w,cut)
+   return inv.stone>=2?'':'每次淘洗需要 2 碎石'
+  }
+  if(hasPan(cut)&&['bridge','fill','dig'].includes(mode))return '先空手点沟取回筛盘里的材料'
   if(mode==='boat')return !afloat(w,x,y)?'选一处未结冰的开阔水面':![[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>cell(w,x+i,y+j)&&pass(w,x+i,y+j))?'先在岸边下水':''
   if(mode==='dismantle')return g!==8?'这里没有栈桥':Math.round(p.x)===x&&Math.round(p.y)===y?'先离开这段栈桥':''
   if(mode==='fill')return g===8?'先用铲子拆掉栈桥':cut?'':'土块只能填坑或水沟'
@@ -519,6 +638,17 @@ export function session(data,event=()=>{}){
   const a=plan.shift()
   order(a.x,a.y,'channel')
   if(target)furrow=plan
+ }
+ function stalk(o){
+  if(p.aboard||data.dead||at(w,o.x,o.y)?.t!=='web')return
+  const steps=pathTo(w,p,o.x,o.y,true)
+  if(!steps)return msg('这条路走不通')
+  while(steps.length&&Math.hypot(steps.at(-1)[0]-o.x,steps.at(-1)[1]-o.y)<3.6)steps.pop()
+  if(!steps.length||near(p,o)<3.6)return msg(homeInfo(o,data.time))
+  stop();data.started=true;route=steps
+  const [x,y]=steps.at(-1)
+  target={x,y,action:false}
+  msg('保留手中武器 · 靠近后点蛛巢引蛛')
  }
  function approach(x,y){
   if(p.aboard)return navigate(x,y)
@@ -607,7 +737,7 @@ export function session(data,event=()=>{}){
   if(mode==='hand'&&!g&&!w.eco.ice&&!w.eco.cuts[key(x,y)])return describe({t:'water',x,y})
   if(mode==='hand'&&t==='stump'&&!o.charred&&!o.spore&&!o.logBed)return describe(o)
   const fail=check(x,y,mode);if(fail)return msg(fail)
-  const action=mode!=='hand'||!!o,steps=pathTo(w,p,x,y,action)
+  const action=mode!=='hand'||!!o||!!w.eco.cuts[key(x,y)],steps=pathTo(w,p,x,y,action)
   if(!steps)return msg('这条路走不通')
   if(action&&solid(mode)&&Math.round(p.x)===x&&Math.round(p.y)===y){
    const free=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].find(([a,b])=>pass(w,a,b))
@@ -632,12 +762,23 @@ export function session(data,event=()=>{}){
    fx('save');return
   }
   if(mode==='hand'){
+   const c=w.eco.cuts[key(x,y)]
+   if(c){
+    stop()
+    if(c.rinse===0){
+     delete c.rinse;give('gold');stats.washed=(stats.washed||0)+1
+     sound('bell');msg('淘得 1 金块 · 沉泥给两岸添了肥力');fx('save')
+    }else if(hasPan(c))fx('use',{x,y,t:'pan'})
+    else msg(panStatus(w,c))
+    return
+   }
    if(homeTips[t]&&!hasProduct(o,data.time,sky)){
     stop();return msg(homeInfo(o,data.time))
    }
    if(treeTypes.includes(t)||t==='rock'||t==='plug'){stop();return describe(o)}
    if(!cell(w,x,y)){stop();return}
    if(t==='shoot'){stop();return msg(name(o.kind)+'正在生长，用野外手册查看条件')}
+   if(ruin(o)){stop();return fx('use',o)}
    if(t==='stump'&&(o.spore||o.logBed)){stop();return msg(o.spore?'菌丝需要潮湿和树荫':'用菌种在这里接种')}
    if(t==='sapling'){stop();return msg(name(o.tree)+(o.ready>data.time?' · 还要 '+Math.ceil(o.ready-data.time)+' 秒长大':' · 退开一步让它长大'))}
    if(placeable.includes(t)&&t!=='apiary'){stop();return fx('use',o)}
@@ -674,6 +815,10 @@ export function session(data,event=()=>{}){
   const {x,y,t,mode}=job,k=key(x,y),g=cell(w,x,y),o=at(w,x,y)
   const fail=check(x,y,mode)
   if(fail||near(p,job)>1.57||o?.t!==t){stop();msg(fail||'目标变了');return}
+  if(mode==='stone'&&w.eco.cuts[k]){
+   inv.stone-=2;w.eco.cuts[k].rinse=rinseTime
+   sound('dig');fx('burst',{x,y,t:'water'});msg('开始淘洗 · 金星亮起后空手收金');fx('save');return
+  }
   if(mode==='pick'&&!g&&w.eco.ice){
    eco.digIce(x,y);damage('pick');give('ice',3);sound('shatter');fx('burst',{x,y,t:'water'});fx('save');stop();return
   }
@@ -932,19 +1077,35 @@ export function session(data,event=()=>{}){
   if(unit)drop.unit=unit
   loot.push(drop);sound('drop');fx('save');return true
  }
- function collect(a){
+ function withdraw(x,y){
+  const c=w.eco.cuts[key(x,y)]
+  if(!hasPan(c)||!c.rinse||near(p,{x,y})>1.6||data.dead||p.aboard)return
+  delete c.rinse;give('stone',2);sound('takeStone');msg('已取回碎石');fx('save')
+ }
+ // A scattered pile has one origin. Never vacuum a manually dropped
+ // tool, a death cache or spoil from a kill across the water.
+ function gatherNearby(){
+  if(target||job||p.aboard||data.dead||fishing||combat.swing||combat.chasing)return
+  const a=loot.find(b=>!b.manual&&!b.gathered&&!b.cargo&&!b.grave&&b.slot===0&&
+   ['stone','wood'].includes(b.id)&&data.time-b.start>.57&&data.time-b.start<2.7&&near(p,b)<=1.8&&
+   near(p,{x:b.ox,y:b.oy})<1.6)
+  if(a){a.gathered=true;pickup(a)}
+ }
+ function collect(a,more=[]){
   if(!loot.includes(a)||p.aboard||data.dead||job?.mode==='eat')return
   data.started=true
   const x=Math.round(a.x),y=Math.round(a.y),steps=pathTo(w,p,x,y,true)
   if(!steps)return msg('需要绕到掉落物附近')
-  stop();route=steps;target={x,y,action:false,drop:a}
+  stop();route=steps;target={x,y,action:false,drop:a,more}
  }
- function pickup(a){
+ function pickup(a,more=[]){
   stop()
   if(!loot.includes(a)||near(p,a)>1.82)return
   let full=false,any=false
   for(const b of [...loot].sort((u,v)=>Number(!!v.cargo)-Number(!!u.cargo))){
-   if(b!==a&&!(a.grave&&b.grave===a.grave)&&(b.manual||a.manual||b.start!==a.start||b.ox!==a.ox||b.oy!==a.oy))continue
+   const nearby=more.includes(b)&&b.id===a.id&&!a.manual&&!a.grave&&!b.grave&&!b.manual&&!b.cargo&&
+    near(p,b)<=1.82&&near(a,b)<=1.5&&pathTo(w,p,Math.round(b.x),Math.round(b.y),true)?.length<=1
+   if(!nearby&&b!==a&&!(a.grave&&b.grave===a.grave)&&(b.manual||a.manual||b.start!==a.start||b.ox!==a.ox||b.oy!==a.oy))continue
    if(!bags.acquire(b)){full=true;continue}
    any=true
    fx('burst',{...b,t:'collect'})
@@ -1007,12 +1168,13 @@ export function session(data,event=()=>{}){
   }
   return best
  }
- function walk(dx,dy,dt,auto){
+ function walk(dx,dy,dt,auto,dash=false){
   let v=p.aboard?5:3.9*(!w.eco.ice&&!cell(w,p.x,p.y)?.65:cell(w,p.x,p.y)===4?.79:1),l=Math.hypot(dx,dy)||1
   if(!p.aboard&&p.worn.body?.id==='hauler')v*=.91
   const [u,vv]=project(dx,dy)
   if(u!==0)p.flip=u<0
   p.face=Math.abs(u)>Math.abs(vv)*.9?1:vv<0?2:0
+  if(dash)v=6.6
   const f=auto?Math.min(1,dt*v/l):dt*v/l,x=p.x,y=p.y
   const ok=p.aboard?afloat:playable
   if(ok(w,x+dx*f,y))p.x+=dx*f
@@ -1053,6 +1215,10 @@ export function session(data,event=()=>{}){
   p.walking=false
   repel=Math.max(0,repel-dt)
   if(input&&(input[0]||input[1])){stop();walk(...input,dt,false)}
+  else if(sidestep){
+   if(near(p,sidestep)<.035||data.time>sidestep.until)sidestep=null
+   else walk(sidestep.x-p.x,sidestep.y-p.y,dt,true,true)
+  }
   else if(combat.chasing)combat.player(dt)
   else if(fishing)fishStep(dt)
   else if(job){
@@ -1077,7 +1243,8 @@ export function session(data,event=()=>{}){
    if(Math.hypot(dx,dy)<.04){p.x=a;p.y=b;route.shift();p.walking=route.length>0}
    else walk(dx,dy,dt,true)
   }else if(target){
-   if(target.yak){
+   if(target.flood){const {x,y}=target;stop();rescue.flush(x,y)}
+   else if(target.yak){
     const a=target.yak
     if(!a.asleep||near(p,a)>1.7){stop();return}
     const [dx,dy]=project(a.x-p.x,a.y-p.y);p.flip=dx<0;p.face=1
@@ -1097,7 +1264,7 @@ export function session(data,event=()=>{}){
     damage('rod');fx('save')
     const {dx,dy}=fishing;p.flip=dx<0;p.face=Math.abs(dx)>Math.abs(dy)*.8?1:dy<0?2:0
     fx('burst',{...bob,t:'water'});sound('splash')
-   }else if(target.drop)pickup(target.drop)
+   }else if(target.drop)pickup(target.drop,target.more)
    else if(target.landing){
     const [a,b]=target.landing
     stop()
@@ -1130,7 +1297,7 @@ export function session(data,event=()=>{}){
   p.wet=full(soaked+dt*((sky.wet&&!shelter?(sky.weather==='storm'?4:2.7):-.85)-(fireNearby()?5.2:p.torch?1.4:0)))
   if(soaked<35&&p.wet>=35)msg('衣物湿透 · 容易滑手，靠近火堆烘干')
   const chill=p.wet*(warm?.003:.014)
-  const delta=sky.cold&&!warm&&!p.warm?sky.weather==='heavySnow'?-1.25:-.73:sky.hot&&!p.cool&&!shelter?1.1:0
+  const delta=sky.cold&&!warm&&!p.warm?sky.weather==='heavySnow'?-1.25:-.73:sky.hot&&!p.cool&&!shelter&&!eco.moonlit(p.x,p.y)?1.1:0
   const ambient=50-p.wet*(warm?.07:.48)
   p.heat=full(p.heat+dt*(delta?delta-chill:clamp(ambient-p.heat,-(p.wet>.01?1.3:3.5),warm?3.5:1.8)))
   const {freezing,scorching}=exposure(p)
@@ -1155,6 +1322,11 @@ export function session(data,event=()=>{}){
    p.hp-=5;hurt=.38;grace=1.2;reason='灼伤';sound('ouch');msg('离火远一点！')
   }
   combat.tick()
+  if(guard&&(guard.s.second||combat.tells.get(guard.a)!==guard.s)){
+   const queued=counter
+   counter=guard=null
+   if(queued&&!sidestep&&combat.alive(queued.a))combat.attack(queued.a,queued.id,false)
+  }
   if(dim<1)shades=[]
   if(dim>3&&shades.length<(p.mind<42?2:1)){
    const a=hash(day(),shades.length,w.seed)*6.28
@@ -1183,7 +1355,7 @@ export function session(data,event=()=>{}){
   p.x=found[0];p.y=found[1];p.hunger=61;p.hp=85;p.mind=76;p.torch=0;p.aboard=false;p.umbrella=false;p.lantern=false
   skipNight();data.dead=false;delete p.spirit;hurt=0;grace=3;stop();reveal(w,p);sound('rebirth');fx('return');fx('save')
  }
- return {data,eco,combat,attack,...bags,fits:id=>fits(data,id,recipes[id]),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
+ return {data,eco,combat,rescue,rush,repair,clearRuin,get counter(){return !!counter},warning,dodge,stalk,assembly,inlay,withdraw,gatherNearby,attack,...bags,fits:id=>fits(data,id,recipes[id]),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
   get job(){return job},get target(){return target},get shades(){return shades},get lit(){return litHere()},get hurt(){return hurt},
   get byFire(){return fireNearby()},get fireVolume(){return fireVolume()}}
 }
