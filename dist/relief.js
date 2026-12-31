@@ -72,7 +72,7 @@ export function relief(data,eco,burning,{msg,sound,fx}){
    // Only rebox intact stacks spilled by this crate, never manually
    // discarded equipment on the same cell or items in a grave.
    for(const a of [...loot]){
-    if(a.manual&&!a.spill&&!a.grave&&!a.cargo&&a.ox===x&&a.oy===y&&a.x===x&&a.y===y&&
+    if(a.manual&&!a.loose&&!a.spill&&!a.grave&&!a.cargo&&a.ox===x&&a.oy===y&&a.x===x&&a.y===y&&
        (frame?.when==null||frame.when===a.start)&&a.n>0&&o.contents.length<10){
      const row={id:a.id,n:a.n,fresh:a.fresh}
      if(a.unit)row.unit=a.unit

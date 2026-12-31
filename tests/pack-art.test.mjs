@@ -101,9 +101,9 @@ test('touch carry between rows, paging and rotating preserve the equipped tool a
  const slots=Array(56).fill('')
  slots[0]='wood';slots[1]='axe';slots[55]='stone'
  const data={slots,inv:{wood:105,axe:1,stone:3},kit:{axe:[{left:29}]}}
- let mode='axe',size=[320,640],saves=0
+ let mode='axe',size=[320,640],saves=0,drops=[]
  const pack=backpack({state:()=>({data,mode}),coords:(x,y)=>[x,y],size:()=>size,
-  select:id=>{mode=id},refresh(){},save(){saves++},discard(){assert.fail('unexpected drop')}})
+  select:id=>{mode=id},refresh(){},save(){saves++},discard(id,e,i){drops.push([id,i]);return true}})
  pack.layout();pack.toggle(true);pack.render()
  assert.equal(pack.count,6)
  assert.match(dom.belt.innerHTML,/耐久 81%/)
@@ -132,4 +132,12 @@ test('touch carry between rows, paging and rotating preserve the equipped tool a
  pack.toggle(false);pack.render()
  assert.equal(dom.pockets.hidden,true)
  assert.match(dom.belt.innerHTML,/pocket6"[^>]+耐久 81%/)
+ assert.deepEqual(drops,[])
+ const short=slots.lastIndexOf('wood')
+ document.elementFromPoint=()=>({id:'world',closest:()=>null})
+ dom.belt.onpointerdown({...down,target:pos(short)})
+ dom.belt.onpointermove(move)
+ assert.match(dom.dragItem.lastElementChild.textContent,/整组 ×15/)
+ dom.belt.onpointerup(move)
+ assert.deepEqual(drops,[['wood',short]])
 })

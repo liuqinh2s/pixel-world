@@ -37,7 +37,7 @@ export function storeItem(d,id,n,unit,fresh){
  d.inv[id]=(d.inv[id]||0)+n
  if(life(id)){
   const list=d.kit[id]??=[]
-  for(let i=0;i<n;i++)list.push(unit||{left:life(id),water:0})
+  for(let i=0;i<n;i++)list.push(unit?{...unit}:{left:life(id),water:0})
   if(id==='can')d.p.water=list[0].water
  }
 }

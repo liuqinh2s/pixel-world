@@ -104,7 +104,18 @@ export function createView(canvas,sim,overlay){
   W=canvas.width=Math.ceil(width/factor);H=canvas.height=Math.ceil(height/factor);c.imageSmoothingEnabled=false
   veil.canvas.width=W;veil.canvas.height=H
  }
+ // Cover both icons and the count in the fan, even at minimum zoom.
+ function hitDrop(a,u,v){
+  if(!a.d)return false
+  const dx=u-a.x,dy=v-a.y+a.height
+  return a.pile?.length>1?Math.abs(dx)<=12&&dy>=-18&&dy<=3:Math.hypot(dx,dy+5)<10
+ }
  function pick(u,v,tool=mode){
+  if(tool==='dropSite'){
+   const item=items.find(a=>a.d?.manual&&hitDrop(a,u,v))
+   if(item)return {x:item.d.x,y:item.d.y}
+   tool='tile'
+  }
   if(weapons[tool]&&sim.combat){
    for(const a of w.eco.swarm||[]){
     if(a.start>sim.data.time)continue
@@ -146,8 +157,8 @@ export function createView(canvas,sim,overlay){
    if(o)return o
   }
   if(tool!=='tile'&&tool!=='channel'&&tool!=='aimLight'){
-   const drop=items.find(a=>a.d&&Math.hypot(a.x-u,a.y-a.height-4-v)<9)
-   if(drop)return {x:drop.d.x,y:drop.d.y,t:drop.d.id,drop:drop.d}
+   const drop=items.find(a=>hitDrop(a,u,v))
+   if(drop)return {x:drop.d.x,y:drop.d.y,t:drop.d.id,drop:drop.d,pileCount:drop.pile?.length}
    if(['can','ice','manure','hand'].includes(tool)){
     const fire=items.find(a=>a.obj?.burn&&Math.abs(u-a.x)<=9&&v>=a.y-27&&v<=a.y+4)
     if(fire)return fire.obj
@@ -270,14 +281,23 @@ export function createView(canvas,sim,overlay){
    castTree(c,x,y,sprite(f.t,variant,season),shadeAlpha,angle)
    objects.push({x,y:y+.1,f,v:variant})
   }
+  const stacks=new Map()
   for(const d of sim.data.loot){
    const age=sim.data.time-d.start+(p.spirit&&d.grave&&d.grave===p.spirit.grave?p.spirit.age-.38:0)
    if(age<0)continue
    const [height,r]=bounce(age-d.slot*.036)
-   const [x,y]=screen(d.ox+(d.x-d.ox)*r,d.oy+(d.y-d.oy)*r)
-   if(x<-16||y<-16||x>W+16||y>H+40)continue
+   let [x,y]=screen(d.ox+(d.x-d.ox)*r,d.oy+(d.y-d.oy)*r)
+   if(x<-20||y<-16||x>W+20||y>H+40)continue
+   const it={x,y,d,age,height:Math.round(height)}
+   if(d.manual&&r===1){
+    const k=key(d.x,d.y),same=stacks.get(k)
+    if(same){same.pile.push(d);continue}
+    it.pile=[d];stacks.set(k,it)
+    // A small screen offset keeps the top of a pile clickable underfoot.
+    if(k===key(p.x,p.y)&&!p.spirit){it.x=x+=12;it.y=y+=5}
+   }
    g.ellipse(x,y+1,5,2,'#14253966')
-   objects.push({x,y,d,age,height:Math.round(height)})
+   objects.push(it)
    if(Math.hypot(p.x-d.x,p.y-d.y)<4.5){
     visibleHarvest.push({x,y:y-height-4,base:y})
     if(age<1.4){

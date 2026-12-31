@@ -181,17 +181,20 @@ const backStrike=[
  [0,1,0,1,'tucked','sway','plant'],[0,0,0,0,'gate','sway','plant'],
  [0,0,0,0,'sway','quiet']
 ]
+// Keep the neck seated on the collar. Both shoulders and head follow
+// the weight-bearing leg. Only the limbs pass through on the upstroke.
+const stride=(down,right,left)=>[0,down,0,down,right,left]
 const stepSide=[
- [0,0,0,0,'behind','ahead'],[0,1,1,1,'jog','swing'],
- [0,0,1,0,'pass','pass'],[0,0,0,-1,'swing','trail'],
- [0,0,0,0,'ahead','behind'],[0,1,1,1,'swing','jog'],
- [0,0,1,0,'pass','pass'],[0,0,0,-1,'trail','swing']
+ stride(0,'behind','ahead'),stride(1,'jog','swing'),
+ stride(1,'pass','pass'),stride(0,'swing','trail'),
+ stride(0,'ahead','behind'),stride(1,'swing','jog'),
+ stride(1,'pass','pass'),stride(0,'trail','swing')
 ]
 const stepFront=[
- [0,0,0,0,'front','back'],[0,1,0,1,'curl','tucked'],
- [0,0,0,0,'quiet','settle'],[0,0,0,-1,'back','sway'],
- [0,0,0,0,'back','front'],[0,1,0,1,'tucked','curl'],
- [0,0,0,0,'settle','quiet'],[0,0,0,-1,'sway','back']
+ stride(0,'front','back'),stride(1,'curl','tucked'),
+ stride(1,'quiet','settle'),stride(0,'back','sway'),
+ stride(0,'back','front'),stride(1,'tucked','curl'),
+ stride(1,'settle','quiet'),stride(0,'sway','back')
 ]
 const squatSide=[
  [0,0,0,0,'quiet','tucked'],[0,1,1,1,'swing','cup'],

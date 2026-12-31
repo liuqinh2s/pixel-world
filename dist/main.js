@@ -2,7 +2,7 @@ import {ruin,repairs} from './relief.js'
 import {trails} from './paths.js'
 import {panStatus} from './tide.js'
 import {nightWatch,watchStatus} from './watch.js'
-import {creation,storage} from './fieldbook.js'
+import {creation,storage,groundMenu} from './fieldbook.js'
 import {stationTier,boxSize,weapons,armor} from './arsenal.js'
 import {openSlot,SlotChanged} from './archive.js'
 import {tradeFor,bugItem} from './wilds.js'
@@ -283,8 +283,9 @@ function pause(){
  on('help',manual);on('again',()=>{data.guide=0;setMode('hand');manual()});on('new',newWorld)
 }
 function manual(){
- dialog('生存手册','<p>点空地走过去，拖动控制方向，双指缩放。竖屏时快捷栏在底边，横屏时在左边。点背包图标展开。点物品拿起，再点一次放下。拖到别的格子可换位，拖到地面扔一件。</p>'+
- '<p>捡枯枝得树枝，捡碎石得燧石，做石斧，拿斧点树。选石镐点岩石。金光一闪时再点目标能重击。点掉落物捡起这次砍伐或开采的收获。自己扔的东西要单独点。</p>'+
+ dialog('生存手册','<p>点空地走过去，拖动控制方向，双指缩放。竖屏时快捷栏在底边，横屏时在左边。点背包图标展开。点物品拿起，再点一次放下。拖到别的格子可换位，拖到地面放下这一格的整叠物品。同一格能放多种物品，点物品堆可挑选或全部拾取。</p>'+
+ '<p>捡枯枝得树枝，捡碎石得燧石，做石斧，拿斧点树。选石镐点岩石。金光一闪时再点目标能重击。点掉落物捡起这次砍伐或开采的收获。满包也能制作，装不下的成品留在脚边。</p>'+
+ '<p>打开箱子后点物品即可存取。格子左侧的色柱越短，食物越接近变质。绿色新鲜，黄色优先吃，红色即将变质。一叠食物以最早变质的那份为准。</p>'+
  '<p>选中食物点自己吃，选浆果或胡萝卜点野兔交朋友。选干草、木材等点石灶添柴，空手点石灶能看燃料和火势。拿生食点火烤熟。锅里放四份食材和一份木材。</p>'+
  '<p>天黑后看不见路。拿火把点自己照明，点树木、草和木建筑引火。清掉一整圈可燃物，包括树桩，防止火势蔓延。夏日烈阳下会反复起火，先用水壶、粪肥或冰块灭火。空手只能拍灭烟点，扣 5 生命。雪球灭火器要加燃料并手动开机。</p>'+
  '<p>雨水会消耗炉火和火把。湿度到 35% 后砍树、开矿可能脱手。靠火能烘干。烧焦的树桩能收木炭。选树种后点空地连种，也可以拖出一排。</p>'+
@@ -438,10 +439,10 @@ function map(){
 }
 const reelInput=reelGuard()
 const pack=backpack({sound:id=>mix.play(id),state:()=>({data,mode}),coords,size,select:setMode,refresh:()=>dirty=true,save,build,
- discard(id,e){
+ discard(id,e,i){
   if(data.p.aboard){note('上岸后再把东西放到地上');return false}
-  const a=view.pick(...local(e.clientX,e.clientY),'tile')
-  const ok=sim.discard(id,a.x,a.y)
+  const a=view.pick(...local(e.clientX,e.clientY),'dropSite')
+  const ok=sim.discard(id,a.x,a.y,i)
   if(ok){if(!available(data,mode))mode='hand';dirty=true}
   return ok
  }
@@ -651,7 +652,7 @@ function speak(dt){
 function showTooltip(){
  const a=view.focus,tip=$('tip')
  if(menu||data.dead||talkTime||sim.fishing||sim.target||!a||!a.t||mode!=='hand'||sim.dark()&&!sim.eco.bright(a.x,a.y)){if(tip.textContent)tip.textContent='';return}
- const title=a.foe?name(a.t)+' · 攻击':a.burn?(a.burn.lit?'着火了 · 浇水灭火':'冒烟 · 空手拍灭 −5 或浇水'):a.charred?'收取木炭':isHearth(a.t)&&!a.drop?name(a.t)+' · '+levels[fireLevel(a.fuel)].title+' '+Math.ceil(a.fuel/burnRate(sim.sky))+' 秒':a.t==='rock'?veinNames[vein(data.w,a.x,a.y)]:a.yak?a.yak.asleep?'牦牛 · 熟睡中':'牦牛 · 入夜后剪毛':a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?'拾取 '+name(a.t)+(a.drop.cargo?.length?' · 内有 '+a.drop.cargo.length+' 格':''):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
+ const title=a.foe?name(a.t)+' · 攻击':a.burn?(a.burn.lit?'着火了 · 浇水灭火':'冒烟 · 空手拍灭 −5 或浇水'):a.charred?'收取木炭':isHearth(a.t)&&!a.drop?name(a.t)+' · '+levels[fireLevel(a.fuel)].title+' '+Math.ceil(a.fuel/burnRate(sim.sky))+' 秒':a.t==='rock'?veinNames[vein(data.w,a.x,a.y)]:a.yak?a.yak.asleep?'牦牛 · 熟睡中':'牦牛 · 入夜后剪毛':a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?a.pileCount>1?'查看地上 '+a.pileCount+' 组物品':'拾取 '+name(a.t)+(a.drop.n>1?' ×'+a.drop.n:'')+(a.drop.cargo?.length?' · 内有 '+a.drop.cargo.length+' 格':''):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
  if(tip.textContent!==title)tip.textContent=title
  let [x,y]=toCss(...view.screen(a.x,a.y))
  tip.style.left=clamp(x+16,6,size()[0]-tip.offsetWidth-6)+'px';tip.style.top=clamp(y-44,6,size()[1]-45)+'px'
@@ -667,7 +668,7 @@ function interact(a){
  if(mode==='net'&&a.bug)return sim.catchBug(a.bug)
  if(mode==='aimLight')return field.aim(a.x,a.y)
  if(mode==='study')return field.inspect(a.x,a.y)
- if(a.drop)return sim.collect(a.drop)
+ if(a.drop)return groundMenu({sim,drop:a.drop,dialog,on,button,close})
  if(a.rabbit){
   if(mode==='fruit'||mode==='veg')return sim.feed(a.rabbit,mode)
   if(!sim.job&&!sim.fishing){sim.stop();return sim.describe({t:'rabbit',x:a.rabbit.x,y:a.rabbit.y})}
@@ -703,6 +704,8 @@ function action(){
  if(guidePos&&!guidePos.drop&&mode==='hand'&&!$('finger').hidden&&Math.hypot(guidePos.x-data.p.x,guidePos.y-data.p.y)<3.25)return interact(guidePos)
  const drop=data.loot.filter(a=>!a.manual&&data.time-a.start>.33&&Math.hypot(a.x-data.p.x,a.y-data.p.y)<2.2).sort((a,b)=>b.start-a.start)[0]
  if(drop)return sim.collect(drop)
+ const pile=data.loot.filter(a=>a.manual&&Math.hypot(a.x-data.p.x,a.y-data.p.y)<1.7).sort((a,b)=>Math.hypot(a.x-data.p.x,a.y-data.p.y)-Math.hypot(b.x-data.p.x,b.y-data.p.y))[0]
+ if(pile)return groundMenu({sim,drop:pile,dialog,on,button,close})
  const o=sim.nearby()
  if(o)interact(o);else note('点选背包里的物品，再点目标')
 }

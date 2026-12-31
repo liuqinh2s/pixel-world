@@ -32,6 +32,19 @@ export function remaining(d,id,expiry){
  const date=expiry??stock(d,id)?.[0]
  return date==null?'':'余 '+Math.max(.1,Math.ceil((date-d.time)*10/DAY)/10)+' 天'
 }
+// Food color measures the fraction left, not calendar days. The same
+// berry keeps its fill level across ice-cellar transfers.
+export function freshness(d,id,expires,cold=false){
+ const days=shelf(id)
+ if(!days||expires==null)return
+ const ratio=(expires-d.time)/(days*DAY*(cold?4:1))
+ const fill=Math.max(1,Math.min(100,Math.ceil(ratio*100)))
+ const [tone,label]=ratio>.5?['good','新鲜']:ratio>.2?['aging','尚可']:['soon','即将变质']
+ return {fill,tone,label}
+}
+export function freshnessBar(f){
+ return f?'<span class="freshMeter '+f.tone+'" aria-hidden="true"><span style="height:'+f.fill+'%"></span></span>':''
+}
 export function staleStack(d,r,cold=false){
  const a=datesFor(d,r,cold)
  if(!a||a[0]>d.time)return 0

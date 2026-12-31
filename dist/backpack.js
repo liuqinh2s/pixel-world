@@ -1,4 +1,4 @@
-import {remaining} from './pantry.js'
+import {remaining,freshness,freshnessBar} from './pantry.js'
 import {organize,stackAt,capacity,used,baseSize} from './packs.js'
 import {weapons,armor} from './arsenal.js'
 import {pic} from './icons.js'
@@ -27,9 +27,9 @@ export function hint(id,data){
   bench:'点空地摆放',torch:data.p.torch>0?'点树或草引火':'点自己照明，点树或草引火',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
   study:'点地面、植物或水面观察',aimLight:'点灯要照亮的那一侧'
  }
- if(info[id])return info[id]
- if(id==='meat')return '点火堆烤熟 · 生吃损失生命和精神'
- if(id==='darkMeat')return '用来合成蓝萤晶 · 生吃损失生命和精神'
+ if(info[id])return (remaining(data,id)?remaining(data,id)+' · ':'')+info[id]
+ if(id==='meat')return remaining(data,id)+' · ' + '点火堆烤熟 · 生吃损失生命和精神'
+ if(id==='darkMeat')return remaining(data,id)+' · ' + '用来合成蓝萤晶 · 生吃损失生命和精神'
  if(food[id])return (remaining(data,id)?remaining(data,id)+' · ':'')+'点自己吃掉'+(['veg','fruit'].includes(id)?'，点兔子投喂':'')
  if(treeSeeds[id])return '剩 '+data.inv[id]+' 颗 · 点地或拖动连种'
  if(seedNames[id])return '点空菜圃播种'
@@ -105,18 +105,18 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
   const slots=d.slots,total=d.p?capacity(d):Math.max(count,slots.length),cap=count*lanes,pages=Math.max(1,Math.ceil((total-count)/cap))
   cursor=Math.max(0,Math.min(cursor,pages-1))
   const ratio=id=>life(id)?Math.max(1,Math.ceil(100*condition(d,id)/life(id))):0
-  const key=JSON.stringify([mode,Math.floor((d.time||0)/21),count,lanes,pockets.hidden,cursor,total,d.p?.torch>0,d.p?.worn,d.p?.savedCargo?.length,slots.map(k=>[k,d.inv[k],ratio(k),d.kit?.[k]])])
+  const key=JSON.stringify([mode,Math.floor((d.time||0)/8),count,lanes,pockets.hidden,cursor,total,d.p?.torch>0,d.p?.worn,d.p?.savedCargo?.length,slots.map(k=>[k,d.inv[k],ratio(k),d.kit?.[k]])])
   if(key===signature)return
   signature=key
   const cell=i=>{
    if(i>=total)return ''
-   const {id,index,n,unit}=stackAt(d,i),sel=!!id&&mode===id&&!index
+   const {id,index,n,unit,expires}=stackAt(d,i),sel=!!id&&mode===id&&!index
    const pct=armor[id]?.space||id==='bench'?0:unit?Math.max(1,Math.ceil(unit.left/life(id)*100)):ratio(id)
    const extra=d.p&&i>=baseSize
-   const fresh=id?remaining(d,id):''
-   const tag=(extra?'背包扩展 · ':'')+(id?name(id)+(id==='torch'&&d.p?.torch>0?' · 燃烧中':'')+(n>1?' ×'+n:'')+(fresh?' · '+fresh:'')+(pct?' · 耐久 '+pct+'%':''):'空格')
+   const meter=freshness(d,id,expires),fresh=id?remaining(d,id,expires):''
+   const tag=(extra?'背包扩展 · ':'')+(id?name(id)+(id==='torch'&&d.p?.torch>0?' · 燃烧中':'')+(n>1?' ×'+n:'')+(meter?' · '+meter.label:'')+(fresh?' · '+fresh:'')+(pct?' · 耐久 '+pct+'%':''):'空格')
    return '<button data-pos="'+i+'" id="pocket'+i+'" aria-label="'+tag+'" title="'+tag+'" aria-pressed="'+sel+'" class="pocket'+(extra?' extended':'')+(sel?' chosen':'')+'">'+
-    (id?pic(id)+(n>1?'<b>'+n+'</b>':'')+(pct?'<i><em style="width:'+pct+'%;background:'+(pct<20?'#ff6947':pct<50?'#ffb347':'#96dc87')+'"></em></i>':''):'')+'</button>'
+    (id?pic(id)+freshnessBar(meter)+(n>1?'<b>'+n+'</b>':'')+(pct?'<i><em style="width:'+pct+'%;background:'+(pct<20?'#ff6947':pct<50?'#ffb347':'#96dc87')+'"></em></i>':''):'')+'</button>'
   }
   const lane=base=>Array.from({length:count},(_,i)=>cell(base+i)).join('')
   belt.innerHTML=lane(0)
@@ -157,7 +157,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
   if(!button||e.button!==0||drag)return
   e.preventDefault()
   const i=+button.dataset.pos,id=state().data.slots[i]
-  drag={id,i,button,px:e.clientX,py:e.clientY,pid:e.pointerId}
+  drag={id,i,n:stackAt(state().data,i).n,button,px:e.clientX,py:e.clientY,pid:e.pointerId}
   e.currentTarget.setPointerCapture(e.pointerId)
  }
  const under=e=>document.elementFromPoint(e.clientX,e.clientY)
@@ -172,7 +172,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
   ghost.style.left=x+'px';ghost.style.top=y+'px'
   const el=under(e),target=el?.closest('[data-pos]')
   drag.over?.classList.remove('over');target?.classList.add('over');drag.over=target
-  ghost.lastElementChild.textContent=target?'换格':el?.id==='world'?'扔下 1 件':'取消'
+  ghost.lastElementChild.textContent=target?'换格':el?.id==='world'&&drag.n?'放下整组 ×'+drag.n:'取消'
  }
  function up(e){
   if(!drag||drag.pid!==e.pointerId)return
@@ -188,7 +188,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
    ;[d.slots[i],d.slots[j]]=[d.slots[j],d.slots[i]]
    sound('shift');save();refresh()
   }else if(t?.id==='world'){
-   promote(d,i);const ok=discard(id,e)
+   const ok=discard(id,e,i)
    if(ok)toggle(false)
   }
  }

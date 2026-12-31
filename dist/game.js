@@ -1,10 +1,10 @@
-import {pull,tendPantry,staleStack,compost,stock} from './pantry.js'
+import {tendPantry,staleStack,compost,stock} from './pantry.js'
 import {frontier} from './den.js'
 import {relief,ruin} from './relief.js'
 import {rinseTime,panStatus,hasPan,running} from './tide.js'
 import {warfare} from './combat.js'
 import {weapons,extra,provisions,newNames,labelMap,stationTier,armor} from './arsenal.js'
-import {inventory,migratePack,fits,ground,organize} from './packs.js'
+import {inventory,migratePack,fits,putDown,organize} from './packs.js'
 import {fall,drift} from './afterlife.js'
 import {animals} from './fauna.js'
 import {materials,plans,vein,veinNames} from './materials.js'
@@ -320,26 +320,26 @@ export function session(data,event=()=>{}){
   if(!part(id,1))return
   const cost={}
   for(const k in inv)if(stock[k]<inv[k])cost[k]=inv[k]-stock[k]
-  if(!fits(data,id,{cost,qty:recipes[id].qty}))return
   if(!commit)return {cost,parts,learn}
-  stop();data.started=true;pay(cost);give(id,recipes[id].qty||1)
+  stop();data.started=true;pay(cost)
+  const count=recipes[id].qty||1,extra=count-give(id,count)
   if(learn.length){
    ;(p.learned??=[]).push(...learn)
    p.mind=full(p.mind+12*learn.length)
   }
   stats.made=(stats.made||0)+1+Object.values(parts).reduce((a,b)=>a+b,0)
-  msg('完成'+name(id)+(learn.length?' · 学会 '+learn.length+' 张配方':''))
+  msg('完成'+name(id)+(extra?' · '+extra+' 件放在脚边':'')+(learn.length?' · 学会 '+learn.length+' 张配方':''))
   sound('craftBench');fx('burst',{...(learn.length?table:p),t:'perfect'});fx('save');return true
  }
  function craft(id,table=benchNear()){
   const plan=recipes[id]
   if(!plan||data.dead||p.aboard||!plenty(plan.cost)||!canLearn(id,table))return false
-  if(!fits(data,id,plan)){msg('背包已满 · 先腾出一格');return false}
-  stop();data.started=true;pay(plan.cost);give(id,plan.qty||1)
+  stop();data.started=true;pay(plan.cost)
+  const count=plan.qty||1,extra=count-give(id,count)
   const first=plan.table&&!p.learned?.includes(id)
   if(first){
    ;(p.learned??=[]).push(id);p.mind=full(p.mind+12)
-   msg('学会制作'+name(id)+' · 下次可随身做')
+   msg('学会制作'+name(id)+(extra?' · '+extra+' 件放在脚边':' · 下次可随身做'))
   }
   stats.made=(stats.made||0)+1
   sound(plan.table?'craftBench':life(id)?'craftTool':plan.cost.wood?'assemble':'weave');fx('burst',{...(first?table:p),t:'perfect'});fx('save')
@@ -1067,9 +1067,8 @@ export function session(data,event=()=>{}){
    fx('burst',{x:f.x,y:f.y,t:f.t,land:f.sign});sound('crash');fx('save')
   }
  }
- // A deliberate drop is always a separate transaction. Wood and seeds from
- // one impact share a pile, but a nearby player drop can never join it.
- function discard(id,x,y){
+ // Dragging selects a physical slot, including a short final stack.
+ function discard(id,x,y,slot){
   if(!usable(data,id)||data.dead||p.aboard||job?.mode==='eat'||fishing||!Number.isFinite(x+y))return false
   stop()
   let dx=x-p.x,dy=y-p.y,d=Math.hypot(dx,dy)
@@ -1078,19 +1077,19 @@ export function session(data,event=()=>{}){
   const candidates=[]
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
    const a=px+i,b=py+j,delta=Math.hypot(a-p.x,b-p.y)
-   if(delta>2.3||!pass(w,a,b)||!cell(w,a,b)||delta<.55)continue
-   const steps=pathTo(w,p,a,b)
+   if(delta>2.3||!pass(w,a,b)||!cell(w,a,b)||delta<.55&&(a!==Math.round(x)||b!==Math.round(y)))continue
+   const exact=a===Math.round(x)&&b===Math.round(y)
+   const steps=pathTo(w,p,a,b,exact)
    if(!steps||steps.length>4)continue
-   const score=Math.hypot(a-p.x-dx/d*clamp(d,1,2),b-p.y-dy/d*clamp(d,1,2))+
-    (at(w,a,b)?1.2:0)+(loot.some(o=>Math.hypot(o.x-a,o.y-b)<.65)?2:0)
+   const score=exact?-1:Math.hypot(a-p.x-dx/d*clamp(d,1,2),b-p.y-dy/d*clamp(d,1,2))+(at(w,a,b)?1.2:0)
    candidates.push({x:a,y:b,score})
   }
   const spot=candidates.sort((a,b)=>a.score-b.score)[0]||{x:p.x,y:p.y}
-  const fresh=pull(data,id),unit=take(data,id)
+  const placed=putDown(data,id,slot,spot)
+  if(!placed)return false
   data.started=true
-  const drop={x:spot.x,y:spot.y,id,fresh,ox:p.x,oy:p.y,start:data.time,slot:0,manual:true}
-  if(unit)drop.unit=unit
-  loot.push(drop);sound('drop');fx('save');return true
+  if(slot!=null)msg('放下'+name(id)+' ×'+placed.n+' · 地上共 '+placed.drop.n)
+  sound('drop');fx('save');return true
  }
  function withdraw(x,y){
   const c=w.eco.cuts[key(x,y)]
@@ -1106,22 +1105,24 @@ export function session(data,event=()=>{}){
    near(p,{x:b.ox,y:b.oy})<1.6)
   if(a){a.gathered=true;pickup(a)}
  }
- function collect(a,more=[]){
+ function collect(a,more=[],pick){
   if(!loot.includes(a)||p.aboard||data.dead||job?.mode==='eat')return
   data.started=true
   const x=Math.round(a.x),y=Math.round(a.y),steps=pathTo(w,p,x,y,true)
   if(!steps)return msg('需要绕到掉落物附近')
-  stop();route=steps;target={x,y,action:false,drop:a,more}
+  stop();route=steps;target={x,y,action:false,drop:a,more,pick}
  }
- function pickup(a,more=[]){
+ function pickup(a,more=[],pick){
   stop()
   if(!loot.includes(a)||near(p,a)>1.82)return
   let full=false,any=false
   for(const b of [...loot].sort((u,v)=>Number(!!v.cargo)-Number(!!u.cargo))){
+   if(pick&&(!pick.includes(b)||key(b.x,b.y)!==key(a.x,a.y)))continue
    const nearby=more.includes(b)&&b.id===a.id&&!a.manual&&!a.grave&&!b.grave&&!b.manual&&!b.cargo&&
     near(p,b)<=1.82&&near(a,b)<=1.5&&pathTo(w,p,Math.round(b.x),Math.round(b.y),true)?.length<=1
-   if(!nearby&&b!==a&&!(a.grave&&b.grave===a.grave)&&(b.manual||a.manual||b.start!==a.start||b.ox!==a.ox||b.oy!==a.oy))continue
-   if(!bags.acquire(b)){full=true;continue}
+   if(!pick&&!nearby&&b!==a&&!(a.grave&&b.grave===a.grave)&&(b.manual||a.manual||b.start!==a.start||b.ox!==a.ox||b.oy!==a.oy))continue
+   const before=b.n||1
+   if(!bags.acquire(b)){full=true;if(b.n<before)any=true;continue}
    any=true
    fx('burst',{...b,t:'collect'})
   }
@@ -1289,7 +1290,7 @@ export function session(data,event=()=>{}){
     damage('rod');fx('save')
     const {dx,dy}=fishing;p.flip=dx<0;p.face=Math.abs(dx)>Math.abs(dy)*.8?1:dy<0?2:0
     fx('burst',{...bob,t:'water'});sound('splash')
-   }else if(target.drop)pickup(target.drop,target.more)
+   }else if(target.drop)pickup(target.drop,target.more,target.pick)
    else if(target.landing){
     const [a,b]=target.landing
     stop()
@@ -1383,7 +1384,7 @@ export function session(data,event=()=>{}){
   p.x=found[0];p.y=found[1];p.hunger=61;p.hp=85;p.mind=76;p.torch=0;p.aboard=false;p.umbrella=false;p.lantern=false
   watch.abandon();skipNight();data.dead=false;delete p.spirit;hurt=0;grace=3;stop();reveal(w,p);sound('rebirth');fx('return');fx('save')
  }
- return {data,eco,combat,watch,rescue,rush,repair,clearRuin,get counter(){return !!counter},warning,dodge,stalk,assembly,inlay,withdraw,gatherNearby,attack,...bags,fits:id=>fits(data,id,recipes[id]),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
+ return {data,eco,combat,watch,rescue,rush,repair,clearRuin,get counter(){return !!counter},warning,dodge,stalk,assembly,inlay,withdraw,gatherNearby,attack,...bags,fits:(id,cost=recipes[id].cost)=>fits(data,id,{cost,qty:recipes[id].qty}),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
   get job(){return job},get target(){return target},get shades(){return shades},get lit(){return litHere()},get hurt(){return hurt},
   get byFire(){return fireNearby()},get fireVolume(){return fireVolume()}}
 }

@@ -1,12 +1,13 @@
 import {pull} from './pantry.js'
-import {R,cell,pass,pathTo,clamp} from './world.js'
+import {ground} from './packs.js'
+import {R,cell,pass,clamp} from './world.js'
 import {armor} from './arsenal.js'
 import {life,take} from './gear.js'
 
 // Commit the inventory transfer before saving. The bounce is purely visual,
 // so closing the page during the fall never duplicates the dropped tools.
 export function fall(data,reason){
- const {w,p,loot,inv}=data
+ const {w,p,inv}=data
  if(data.dead)return
  const grave=data.stats.deaths=(data.stats.deaths||0)+1
  const {x,y}=p,ox=Math.round(x),oy=Math.round(y)
@@ -16,30 +17,22 @@ export function fall(data,reason){
   if(Math.max(Math.abs(a-ox),Math.abs(b-oy))===r&&nearBank(a,b)){center={x:a,y:b};break}
  }
  center??={x:ox,y:oy}
- const spots=[]
- for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-  const u=center.x+i,v=center.y+j
-  if(Math.hypot(i,j)<=2.35&&nearBank(u,v)&&pathTo(w,center,u,v))spots.push({x:u,y:v})
- }
+ // All equipment and provisions land on the same reachable tile.
  const spirit={x,y,grave,age:0}
  data.dead=reason||'倒下了'
  let n=0
  for(const slot of ['body','head']){
   if(!p.worn?.[slot])continue
   const {id,...unit}=p.worn[slot];delete p.worn[slot]
-  loot.push({...center,id,ox:x,oy:y,manual:true,n:1,grave,unit,...(armor[id].space?{cargo:[]}:{}),start:data.time,slot:n++})
+  ground(data,{id,grave,unit,...(armor[id].space?{cargo:[]}:{}),slot:n++},center.x,center.y)
  }
  delete p.hand
  for(const [id,count] of Object.entries(inv)){
   if(count<1)continue
-  const angle=2.4*n,px=center.x+Math.cos(angle)*1.5,py=center.y+Math.sin(angle)*1.5
-  const distance=o=>Math.hypot(o.x-px,o.y-py)
-  spots.sort((a,b)=>distance(a)-distance(b))
-  const spot=spots.shift()||center
-  const d={...spot,id,ox:x,oy:y,manual:true,n:count,grave,start:data.time,slot:n++%10}
+  const d={id,n:count,grave,slot:n++%10}
   if(life(id))d.units=Array.from({length:count},()=>take(data,id))
   else{d.fresh=pull(data,id,count);inv[id]=0}
-  loot.push(d)
+  ground(data,d,center.x,center.y)
  }
  Object.assign(p,{spirit,hp:0,walking:false,aboard:false,umbrella:false,lantern:false,torch:0,bait:0,wrap:0,veil:0})
 }

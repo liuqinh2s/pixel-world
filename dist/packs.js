@@ -1,7 +1,7 @@
-import {pull,changeTemp,datesFor} from './pantry.js'
+import {pull,changeTemp,datesFor,stock} from './pantry.js'
 import {life,take,storeItem} from './gear.js'
 import {armor,boxSize} from './arsenal.js'
-import {at,pass,cell} from './world.js'
+import {at,pass,cell,key} from './world.js'
 export const baseSize=15
 export const capacity=d=>baseSize+(armor[d.p?.worn?.body?.id]?.space||0)
 export const limit=id=>life(id)||boxSize[id]||['rack','altar','lab','tent','fire','campfire','cage','sprinkler','pot','apiary'].includes(id)?1:
@@ -37,12 +37,14 @@ export function organize(d){
 export function stackAt(d,i){
  const id=d.slots[i],size=limit(id),index=d.slots.slice(0,i).filter(k=>k===id).length
  const unit=d.kit?.[id]?.[index]
- return {id,index,unit,n:Math.max(0,Math.min(size,(d.inv[id]||0)-index*size))}
+ const expires=id?stock(d,id)?.[index*size]:undefined
+ return {id,index,unit,expires,n:Math.max(0,Math.min(size,(d.inv[id]||0)-index*size))}
 }
 // Stacks carry their own wear. No object storing units aliases the live kit.
 function remove(d,id,n,index=0){
  const r={id,n}
  if(life(id)){
+  if(id==='can')d.kit.can[0].water=d.p.water
   if(index)d.kit[id].unshift(...d.kit[id].splice(index,1))
   r.unit=take(d,id)
  }else{r.fresh=pull(d,id,n,index*limit(id));d.inv[id]-=n}
@@ -60,25 +62,53 @@ function insert(d,container,stack,cap,cold){
  }
  if(container.length<cap&&stack.n){container.push({...stack});stack.n=0}
 }
-export function ground(d,stack,x=d.p.x,y=d.p.y){
- const {w}=d
- if(!pass(w,x,y)||!cell(w,x,y)){
+// Ground piles have no slot cap. Equipment and loaded bags are still
+// individual records, and a burned crate retains ownership of its contents.
+export function pileAt(d,a){
+ if(!a.manual)return [a]
+ const k=key(a.x,a.y)
+ return d.loot.filter(b=>b.manual&&key(b.x,b.y)===k)
+}
+export function ground(d,stack,x,y){
+ const {w,p}=d
+ const dry=(a,b)=>pass(w,a,b)&&cell(w,a,b)
+ const px=Math.round(p.x),py=Math.round(p.y)
+ if(x==null){
+  const side=p.flip?-1:1
+  const spot=[[side,0],[0,1],[-side,0],[0,0],[0,-1]].find(([i,j])=>dry(px+i,py+j)&&!at(w,px+i,py+j))
+  x=px+(spot?.[0]||0);y=py+(spot?.[1]||0)
+ }
+ if(!dry(x,y)){
   outer:for(let r=1;r<=220;r++)for(let a=-r;a<=r;a++)for(const [i,j] of [[a,-r],[a,r],[-r,a],[r,a]]){
-   if(cell(w,x+i,y+j)&&pass(w,x+i,y+j)){x+=i;y+=j;break outer}
+   if(dry(x+i,y+j)){x+=i;y+=j;break outer}
   }
  }
- const ox=x,oy=y
- if(Math.hypot(x-d.p.x,y-d.p.y)<.35){
-  const side=d.p.flip?-1:1
-  for(const [i,j] of [[.76*side,.26],[-.76*side,.26],[0,.81],[0,-.85]]){
-   const a=ox+i,b=oy+j
-   if(cell(w,a,b)&&pass(w,a,b)&&!d.loot.some(v=>Math.hypot(a-v.x,b-v.y)<.36)){
-    x=a;y=b;break
-   }
+ const drop={x,y,ox:p.x,oy:p.y,start:d.time,manual:true,loose:true,slot:0,n:1,...stack}
+ if(life(drop.id)&&!drop.unit&&!drop.units)drop.unit={left:life(drop.id),water:0}
+ const dates=datesFor(d,drop)
+ if(limit(drop.id)>1&&!drop.unit&&!drop.units&&!drop.cargo){
+  const old=d.loot.find(b=>b.manual&&b.id===drop.id&&!b.cargo&&!b.unit&&!b.units&&
+   (b.loose||b.grave||b.spill||b.n==null)&&key(b.x,b.y)===key(x,y))
+  if(old){
+   if(dates){const arr=datesFor(d,old);arr.push(...dates);arr.sort((a,b)=>a-b)}
+   old.loose=true;old.n=(old.n||1)+drop.n
+   if(drop.grave)old.grave=drop.grave
+   if(drop.spill)old.spill=true
+   return old
   }
  }
- const drop={x,y,ox,oy,start:d.time,manual:true,slot:0,...stack}
  d.loot.push(drop);return drop
+}
+export function putDown(d,id,slot,spot){
+ organize(d)
+ const i=slot??d.slots.indexOf(id)
+ if(i<0||!Number.isInteger(i)||d.slots[i]!==id)return
+ const row=stackAt(d,i)
+ if(!row.n)return
+ const stack=remove(d,id,row.n,row.index)
+ d.slots[i]=''
+ organize(d)
+ return {drop:ground(d,stack,spot.x,spot.y),n:row.n}
 }
 function overflow(d,capacity,rows){
  let excess=used(d.inv)-capacity
@@ -169,8 +199,9 @@ export function inventory(d,{msg,fx,sound,stop,name}){
    if(!row.n)return 0
    const id=row.id,space=(boxSize[o.t]-list.length)*limit(id)+list.reduce((a,k)=>a+(k.id===id?limit(id)-k.n:0),0)
    n=Math.min(space,n,row.n)
-   if(!n)return 0
+   if(!(n>0))return 0
    const removed=remove(d,id,n,row.index)
+   if(n===row.n)d.slots[index]=''
    if(o.t==='cellar')removed.fresh=changeTemp(d,removed.fresh,4)
    insert(d,list,removed,boxSize[o.t],o.t==='cellar')
   }else{
@@ -184,6 +215,7 @@ export function inventory(d,{msg,fx,sound,stop,name}){
   commit();return n
  }
  function acquire(b){
+  if(!d.loot.includes(b))return false
   if(b.cargo&&armor[b.id]?.space)return equip(b.id,b)
   const total=b.n||1,got=Math.min(total,free(d,b.id))
   if(!got)return false

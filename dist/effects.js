@@ -16,16 +16,31 @@ export function bounce(age){
  if(u<1.98)return [Math.sin((u-1.6)/.38*Math.PI)*2,.94+(u-1.6)*.06/.38]
  return [0,1]
 }
+const smallDigits=['75557','26227','71747','71717','55711','74717','74757','71111','75757','75717']
+function countBadge(g,x,y,n,mixed){
+ const label=String(n),width=label.length*4+2
+ g.box(x-width+1,y-1,width+1,7,'#221c32')
+ for(let i=0;i<label.length;i++){
+  const rows=smallDigits[label[i]]
+  for(let j=0;j<5;j++)for(let u=0;u<3;u++)if(rows[j]&(4>>u))g.box(x-width+2+i*4+u,y+j,1,1,mixed?'#ffdc84':'#fff7df')
+ }
+}
 export function drawDrop(g,it,t){
  const {x,y,height,d,age}=it,{c}=g
  c.save();c.translate(x,y-height)
  if(height)c.rotate(Math.round(Math.sin(age*11+d.slot)*height*.48)*.09)
+ const stacked=it.pile?.length>1
+ if(stacked){
+  c.drawImage(inventoryCanvas(it.pile[1].id),-12,-18,16,16)
+  c.translate(3,0)
+ }
  if(d.manual||!['wood','stone','acorn','cone','wing','catkin'].includes(d.id))c.drawImage(inventoryCanvas(d.id),-9,-15,18,18)
  else{
   const a=sprite(d.id)
   c.drawImage(a.img,-a.cx,-a.cy)
  }
  c.restore()
+ if(!height&&d.manual&&(stacked||d.n>1))countBadge(g,x+9,y-3,stacked?it.pile.length:d.n,stacked)
  if(!height&&Math.sin(t*3+d.slot*2)>.90){
   g.box(x+3,y-12,1,5,'#fffdd3');g.box(x+1,y-10,5,1,'#fffdd3')
  }
