@@ -4,7 +4,7 @@ import {paint} from './pixels.js'
 import {landmarks,markTypes,mapSymbol,travellerPin} from './marks.js'
 
 const size=304,half=size/2
-const biomes=['#54abb7','#c0d478','#6fa674','#f0b057','#84bfa0','#bcb0a4','#f6d697','#b98b63','#d39153']
+const biomes=['#54abb7','#b6d862','#41785d','#ed8f39','#439398','#91849f','#f8da9e','#b98b63','#d39153']
 const channels=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
 const frozen=channels('#b5e0ef')
 const label=(w,g)=>!g&&w.eco?.ice?'冰面':groundNames[g]

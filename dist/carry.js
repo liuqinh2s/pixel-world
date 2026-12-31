@@ -2,6 +2,7 @@ import {handTool} from './implements.js'
 // Palettes and grip-relative cels, drawn underneath the thumb of the live sleeve.
 const colors={k:'382336',d:'464059',s:'52708a',v:'a2c6d2',w:'fffce2',m:'824138',a:'c97a43',o:'f5ac56',h:'ffdc7e',r:'de4631',t:'bf7245',b:'398eaa',c:'70ccdf',f:'65a74c',g:'30665b'}
 const heads={
+ lantern:[-4,-2,'...kkk.../..k...k../..k...k../.kkkkkkk./khoohhhok/kmwwwhhmk/kmwhhhhmk/kmhhwhomk/kmhooohmk/.kaaaamk./..kkkkk..'],
  bench:[-5,-5,'..kkkkkkkkkkk/.khhooohhhooak/koooaaaoooaatk/ktaaammttaammk/.kkokkkkktakk/..kok..kkotk/..kmkkkaomkk/..kk..kkkmk/........kk'],
  boat:[-6,-4,'.........kkk/kk...kkkkhok/khkkkhoaoak/kaohhommakk/.kmmmaook/..kaaamkk/...kkkk'],
  study:[-3,-6,'..kkkkkkk/.kgfffgkak/kgffhhfkak/kgfwhhfkak/kgfffffkak/kgfffggkwk/kgfggkkhwk/kkkwhhhkk/.kkkkkk'],

@@ -7,6 +7,9 @@ import {plantTips} from './ecology.js'
 const $=id=>document.getElementById(id)
 export function hint(id,data){
  const info={
+  net:'点蝴蝶、蜜蜂或萤火虫',butterfly:'点草甸或林地种花',bee:'做引蜂巢',lantern:'再点收起，节省灯光',firefly:'可做提灯',
+  apiary:'摆在花和菜圃旁',fruit:'点自己吃，喂兔或点猪人房',silk:'与蜂蜜制绷带',wool:'与尾羽做披肩',feather:'与牛绒做披肩',
+  shell:'做鱼饵，也可拿去鱼人房换鱼',salve:'点自己敷药',lining:'点自己披上',lure:'点自己装饵',
   wood:'点石灶添柴',stone:'制作工具和建筑',fiber:'制作工具和建筑',
   axe:'点树砍伐',pick:'点岩石开采',shovel:'铲地皮，再铲挖沟',cube:'点坑或水沟回填',
   rod:'点水面下竿',can:'水 '+data.p.water+'/3 · 点水面装水，点地浇水',umbrella:'再点收伞',

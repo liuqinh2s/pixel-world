@@ -1,3 +1,5 @@
+import {localAnimal,interpolate,housing,homeTips} from './wilds.js'
+import {drawResident} from './resident-art.js'
 import {makeExposure,exposure,screenRim} from './exposure.js'
 import {wildlife,signs,colony,iris} from './living.js'
 import {paint,surface} from './pixels.js'
@@ -17,7 +19,7 @@ import {treeSeeds} from './seasons.js'
 const variety=(x,y,t,seed)=>t==='maple'&&y===1&&x===4?0:t==='maple'&&y===3&&x===5?9:
  t==='oak'&&x===-2&&y===-1?4:t==='oak'&&x===3&&y===-1?3:
  Math.floor(hash(x,y,seed)*(treeTypes.includes(t)?10:3))
-const smallTargets=new Set(['stone','twig','flower','mush','berry','grass','reed','stump','ripe','shoot','fungus'])
+const smallTargets=new Set([...Object.keys(homeTips),'stone','twig','flower','mush','berry','grass','reed','stump','ripe','shoot','fungus'])
 const edgeSamples=[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]]
 
 // Sample the exact pixels displayed, including the brief displacement on impact.
@@ -57,19 +59,15 @@ export function createView(canvas,sim,overlay){
  const rim=overlay&&screenRim(overlay)
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],animals=[],pointer,mode='hand',reduce=false
- let preview=[]
+ let preview=[],insects=[]
  let W=0,H=0,caught=null
  const fx=feedback(g,sim),effects=makeExposure()
  let speech={},state=exposure(p)
  function recenter(){cam=project(p.x,p.y);items=[];land.reset();fx.reset()}
  function burst(o){
   fx.burst(o)
-  if(o.t==='rock'||treeTypes.includes(o.t)){
-   for(let b of animals)if(Math.hypot(b.x-o.x,b.y-o.y)<4){
-    const a=Math.atan2(b.y-o.y,b.x-o.x)
-    Object.assign(b,{dx:Math.cos(a),dy:Math.sin(a),timer:1.15,running:true,fright:true})
-   }
-  }
+  if(o.t==='rock'||o.t==='plug'||treeTypes.includes(o.t))
+   for(const a of w.eco.visitors)if(a.kind==='rabbit'&&Math.hypot(a.x-o.x,a.y-o.y)<4)a.wait=sim.data.time
  }
  const screen=(x,y)=>{let [a,b]=project(x,y);return [offset[0]+Math.round(a),offset[1]+Math.round(b)]}
  function resize(width,height,zoom){
@@ -80,6 +78,21 @@ export function createView(canvas,sim,overlay){
   veil.canvas.width=W;veil.canvas.height=H
  }
  function pick(u,v,tool=mode){
+  if(tool==='net'||tool==='study'){
+   let hit,r=tool==='net'?15:9
+   for(const o of insects){
+    const d=Math.hypot(o.x-u,o.y-v)
+    if(!o.bug.leaving&&d<r){r=d;hit=o}
+   }
+   if(hit)return {...hit.bug.home,bug:hit.bug,t:hit.bug.kind}
+  }
+  if(['study','hand','fruit','shell','mush'].includes(tool)){
+   const it=items.find(it=>it.animal&&!it.animal.leaving&&Math.abs(it.x-u)<(it.animal.kind==='yak'?14:9)&&Math.abs(it.y-(it.animal.kind==='bat'?20:9)-v)<10)
+   if(it){
+    const o=at(w,it.animal.home.x,it.animal.home.y)
+    if(o&&(tool==='study'||tool==='hand'||housing.includes(o.t)))return o
+   }
+  }
   if(tool==='study'||tool==='spore'){
    const [i,j]=unproject(u-offset[0],v-offset[1]).map(Math.round)
    const base=at(w,i,j),o=pickSprite(items,u,v)
@@ -89,18 +102,18 @@ export function createView(canvas,sim,overlay){
   if(tool!=='tile'&&tool!=='channel'&&tool!=='aimLight'){
    const drop=items.find(a=>a.d&&Math.hypot(a.x-u,a.y-a.height-4-v)<9)
    if(drop)return {x:drop.d.x,y:drop.d.y,t:drop.d.id,drop:drop.d}
-   if(placeable.includes(tool)||tool.startsWith('sod')||treeSeeds[tool]||['shovel','boat','rod','cube','can','daisy','logBed','reedRoot','berrySeed'].includes(tool)){
+   if(placeable.includes(tool)||tool.startsWith('sod')||treeSeeds[tool]||['shovel','boat','rod','cube','can','daisy','butterfly','logBed','reedRoot','berrySeed'].includes(tool)){
     const [x,y]=unproject(u-offset[0],v-offset[1]).map(Math.round)
     const node=at(w,x,y)
     if(!node&&['shovel','can'].includes(tool)){
      const front=pickSprite(items,u,v)
-     if(front&&['bed','stump','bush','sapling','shoot','fungus'].includes(front.t))return front
+     if(front&&['bed','apiary','stump','bush','sapling','shoot','fungus'].includes(front.t))return front
     }
     return node||{x,y}
    }
    const picked=pickSprite(items,u,v)
    const bunny=items.find(it=>it.rabbit&&Math.abs(it.x-u)<11&&v<=it.y+3&&v>it.y-18)
-   if(picked&&(bunny?.rabbit.friend||smallTargets.has(picked.t)||!bunny))return picked
+   if(picked&&!(bunny&&['fruit','veg'].includes(tool)&&!sim.data.log.pet)&&(bunny?.rabbit.friend||smallTargets.has(picked.t)||!bunny))return picked
    if(bunny&&!items.some(it=>it.big&&it.y>bunny.y&&!it.fade&&it.art?.opaque(u-it.x,v-it.y)))
     return {x:bunny.rabbit.x,y:bunny.rabbit.y,rabbit:bunny.rabbit,t:'rabbit'}
    if(picked)return picked
@@ -126,7 +139,7 @@ export function createView(canvas,sim,overlay){
    if(o.t==='lamp'&&!o.off)lights.push([x,y,80,o.beam])
    if(x<-52||y<-17||x>W+52||y>H+108)continue
    // Keep the bed under the boots when the player crosses its centre.
-   const underfoot=(o.t==='bed'||o.t==='ripe')&&key(p.x,p.y)===k
+   const underfoot=['bed','ripe','burrow','moleHole','mudVent','pond','cave','shellBed'].includes(o.t)&&key(p.x,p.y)===k
    shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k,underfoot})
   }
   if(mode==='shovel')for(const a of preview.length?preview:sim.furrow){
@@ -134,7 +147,7 @@ export function createView(canvas,sim,overlay){
    const ok=!w.tiles[key(a.x,a.y)]||w.eco.cuts[key(a.x,a.y)]||!sim.check(a.x,a.y,'channel')
    diamond(c,x,y,ok?'#51f9ffff':'#f04655aa',true)
   }
-  const laying=placeable.includes(mode)||mode.startsWith('sod')||treeSeeds[mode]||['shovel','cube','can','boat','daisy','reedRoot','logBed','berrySeed','spore'].includes(mode)
+  const laying=placeable.includes(mode)||mode.startsWith('sod')||treeSeeds[mode]||['shovel','cube','can','boat','daisy','butterfly','reedRoot','logBed','berrySeed','spore'].includes(mode)
   if(laying&&!p.aboard){
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
     let i=Math.round(p.x)+a,j=Math.round(p.y)+b,[x,y]=screen(i,j)
@@ -154,6 +167,7 @@ export function createView(canvas,sim,overlay){
    }
   }
   const visibleHarvest=[]
+  for(const {obj:o,x,y} of objects)if(homeTips[o.t]&&Math.hypot(o.x-p.x,o.y-p.y)<4.5)visibleHarvest.push({x,y:y-8,base:y+1})
   for(const f of sim.data.falls){
    const [x,y]=screen(f.x,f.y)
    const angle=fallPose(f,sim.data.time),u=Math.sin(angle)*40
@@ -183,48 +197,29 @@ export function createView(canvas,sim,overlay){
   const toolPath=[]
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
   shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})
+  if(p.lantern)lights.push([px+(p.flip?-7:7),py-9,91])
   if(p.torch>0)lights.push([px,py-10,62])
   const pet=sim.data.log.pet
   if(pet){
    const [x,y]=screen(pet.x,pet.y)
    shadow(g,x,y,'rabbit');objects.push({x,y,rabbit:pet});visibleHarvest.push({x,y:y-8,base:y+1})
   }
-  if(!animals.length&&!pet){
-   for(const [x,y] of [[1,2],[2,2],[-2,1],[3,2]])if(pass(w,Math.round(p.x)+x,Math.round(p.y)+y)){
-    animals.push({x:Math.round(p.x)+x,y:Math.round(p.y)+y,seed:7,hop:0,timer:2.3,left:true})
-    break
+  animals=[]
+  for(const a of w.eco.visitors){
+   if(!localAnimal(a.kind))continue
+   const [wx,wy,u]=interpolate(a,sim.data.time),[x,y]=screen(wx,wy)
+   if(x< -28||y< -12||x>W+28||y>H+36)continue
+   const left=a.from?project(a.x-a.from.x,a.y-a.from.y)[0]<0:a.seed>6
+   const alpha=a.leaving?clamp((a.until-sim.data.time)/(a.until-a.leaving),0,1):1
+   if(a.kind==='rabbit'){
+    const b={...a,x:wx,y:wy,hop:u===1?0:u,running:u<1,left,source:a}
+    if(!a.leaving)animals.push(b)
+    shadow(g,x,y,'rabbit');objects.push({x,y,rabbit:b,alpha})
+   }else{
+    if(a.kind!=='arm')shadow(g,x,y,a.kind)
+    objects.push({x,y,animal:a,u,left,alpha})
    }
-  }
-  for(let b of animals){
-   b.timer-=dt;let d=Math.hypot(p.x-b.x,p.y-b.y)
-   const interested=!pet&&(sim.data.inv.fruit||sim.data.inv.veg)&&d<4.75&&!b.fright
-   if(interested&&d>1.25&&d<3.9){
-    b.left=iso?p.x-b.x<p.y-b.y:p.x<b.x
-    b.running=false;b.hop=0;b.timer=1.6
-   }
-   if(b.timer<=0||d<1.2&&!b.running){
-    let a=d<1.8?Math.atan2(b.y-p.y,b.x-p.x):interested?Math.atan2(p.y-b.y,p.x-b.x):Math.random()*6.28
-    if(!interested&&d>1.8){
-     const food=objects.find(o=>['berry','ripe','grass'].includes(o.obj?.t)&&Math.hypot(o.obj.x-b.x,o.obj.y-b.y)<3.6)
-     if(food)a=Math.atan2(food.obj.y-b.y,food.obj.x-b.x)
-    }
-    b.running=!b.running||d<1.6;b.timer=b.running?.56+Math.random()*.53:1.5+Math.random()*3
-    b.dx=Math.cos(a);b.dy=Math.sin(a);b.fright=d<1.8;b.hop=0
-   }
-   if(b.running){
-    b.left=iso?b.dx<b.dy:b.dx<0
-    const prev=b.hop;b.hop=(b.hop+dt*(b.fright?3.05:2.3))%1
-    if(prev>b.hop)fx.burst({x:b.x,y:b.y,t:'step'})
-    const speed=dt*(b.fright?4.5:2.6)*Math.sin(b.hop*Math.PI)
-    let x=b.x+b.dx*speed,y=b.y+b.dy*speed
-    if(pass(w,x,y)){b.x=x;b.y=y}else b.timer=0
-   }
-   let [x,y]=screen(b.x,b.y);shadow(g,x,y,'rabbit');objects.push({x,y,rabbit:b})
-  }
-  animals=animals.filter(b=>Math.hypot(p.x-b.x,p.y-b.y)<15)
-  if(animals.length<4&&dt>0){
-   let x=Math.round(p.x+Math.random()*18-9),y=Math.round(p.y+Math.random()*18-9)
-   if(pass(w,x,y)&&Math.hypot(p.x-x,p.y-y)>5)animals.push({x,y,timer:1,seed:Math.random()*12,hop:0})
+   if(Math.hypot(wx-p.x,wy-p.y)<4.6)visibleHarvest.push({x,y:y-9,base:y+1})
   }
   objects.sort((a,b)=>(a.underfoot?py-1:a.y)-(b.underfoot?py-1:b.y)||a.x-b.x);items=objects
   for(let it of objects){
@@ -251,8 +246,15 @@ export function createView(canvas,sim,overlay){
     effects.breath(g,p,sky,state,mouth,offset,dt,reduce,sim.job?.mode==='eat',speech.onBreath)
     continue
    }
+   if(it.animal){
+    c.globalAlpha=it.alpha
+    drawResident(g,x,y,it.animal,it.u,it.left,t,sim.data.time)
+    c.globalAlpha=1;continue
+   }
    if(it.rabbit){
+    c.globalAlpha=it.alpha??1
     rabbit(g,x,y,it.rabbit,t,sim.data.time)
+    c.globalAlpha=1
     if(!pet&&mode==='fruit'&&sim.data.inv.fruit&&!it.rabbit.running&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4){
      const j=y-35
      g.ellipse(x,j,6,6,'#352132');g.ellipse(x,j,5,5,'#fff2bd');g.box(x-1,j+4,2,3,'#fff2bd')
@@ -265,11 +267,12 @@ export function createView(canvas,sim,overlay){
    if(o.t==='sapling')v=Math.min(2,Math.floor((sim.data.time-o.planted)/98))
    const kind=o.t==='fire'&&o.fuel<=0?'ashes':o.t
    const art=it.art=sprite(kind,kind==='fire'?Math.floor(t*9)%3:v,season)
-   const elapsed=fx.since(k),dx=(big||kind==='rock')&&elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
-   it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(big||o.t==='tent'?25:10)&&(big||o.t==='tent'||y-py<14)
+   const elapsed=fx.since(k),dx=(big||kind==='rock'||kind==='plug')&&elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
+   const tall=big||o.t==='tent'||housing.includes(o.t)
+   it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(tall?25:10)&&(tall||y-py<14)
    it.split=big?-15:-4
    it.shift=dx
-   const covers=(big||o.t==='tent')&&visibleHarvest.length&&coversHarvest(it,visibleHarvest)
+   const covers=tall&&visibleHarvest.length&&coversHarvest(it,visibleHarvest)
    if(covers)it.fade=true
    const toolCovered=big&&toolPath.length&&coversHarvest(it,toolPath)
    if(it.fade||toolCovered)c.globalAlpha=covers||toolCovered?.24:.36
@@ -283,7 +286,7 @@ export function createView(canvas,sim,overlay){
    c.globalAlpha=1;if(o===focus)c.filter='none'
    if(o.t==='pot')kettle(g,x,y,o,t,sim.data.time)
    if(['bed','ripe'].includes(o.t))farm(g,x,y,o,sky)
-   if(!it.fade)colony(g,o,x,y,sim.data.time)
+   if(!it.fade)colony(g,o,x,y,sim.data.time,sky)
    if(o.wild&&big&&!it.fade&&sim.data.time-o.born>DAY*8){
     g.box(x-3,y-6,4,3,'#415032');g.box(x-2,y-7,2,2,'#88944a')
     g.box(x+2,y-10,3,1,'#cc8c54');g.box(x+3,y-11,2,1,'#ffe4af')
@@ -333,7 +336,7 @@ export function createView(canvas,sim,overlay){
    if(u>=1)caught=null
    else fishIcon(g,Math.round(x+(px-x)*u),Math.round(y+(py-y)*u-42*Math.sin(Math.PI*u)-8*u),caught.fish)
   }
-  wildlife(g,sim,screen,t,false,reduce)
+  insects=[];wildlife(g,sim,screen,t,false,reduce,insects)
   if(!sim.dark())daylight(c,W,H,offset,sky)
   atmosphere(g,W,H,sky,t,reduce,offset,sim.data.time,cover)
   const tm=sim.timeOfDay(),dawn=clamp((DAY-tm)/10,0,1)
@@ -367,7 +370,17 @@ export function createView(canvas,sim,overlay){
    if(beam)c.restore()
   }
   c.globalCompositeOperation='source-over'
-  wildlife(g,sim,screen,t,true,reduce)
+  wildlife(g,sim,screen,t,true,reduce,insects)
+  if(mode==='net'){
+   const shown=new Set()
+   for(const {x,y,bug} of insects){
+    if(shown.has(bug)||bug.leaving)continue
+    shown.add(bug)
+    const u=Math.round(x),v=Math.round(y)-10-(reduce?0:Math.round(1.5*Math.sin(t*5)))
+    g.box(u-3,v-1,7,2,'#45303d');g.box(u-2,v+1,5,1,'#45303d');g.box(u-1,v+2,3,1,'#45303d')
+    g.box(u-2,v,5,1,'#fff6b2');g.box(u-1,v+1,3,1,'#ffcc51')
+   }
+  }
   for(let s of sim.shades){let [x,y]=screen(s.x,s.y);spectre(g,x,y+Math.sin(t*4)*2,t)}
   if(sim.job&&['axe','pick'].includes(sim.job.tool)){
    const j=sim.job,[x,y]=screen(j.x,j.y)

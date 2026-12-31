@@ -24,7 +24,7 @@ export function noise(x,y,s){
  return (hash(a,b,s)*(1-u)+hash(a+1,b,s)*u)*(1-v)+(hash(a,b+1,s)*(1-u)+hash(a+1,b+1,s)*u)*v
 }
 export const treeTypes=['oak','pine','maple','birch']
-export const solid=t=>treeTypes.includes(t)||['rock','tent','fire','lamp','pot','bench'].includes(t)
+export const solid=t=>treeTypes.includes(t)||['plug','pigHouse','hareHouse','fishHouse','hive','apiary','rock','tent','fire','lamp','pot','bench'].includes(t)
 export const cell=(w,x,y)=>Math.abs(x)>R+.49||Math.abs(y)>R+.49?0:w.tiles[key(x,y)]
 export const at=(w,x,y)=>w.nodes[key(x,y)]
 export const pass=(w,x,y)=>Math.abs(x)<R+.49&&Math.abs(y)<R+.49&&(!!cell(w,x,y)||!!w.eco?.cuts[key(x,y)]||!!w.eco?.ice&&Math.abs(x)<R-.5&&Math.abs(y)<R-.5)&&!solid(at(w,x,y)?.t)
@@ -38,6 +38,56 @@ function grow(b,r,u){
  case 5:return r<.178?'rock':r<.29?'stone':r<.345?'pine':r<.37?'grass':null
  case 6:return r<.04?'rock':r<.128?'stone':r<.16?'twig':r<.214?'grass':null
  }
+}
+// The original grove and old saves use the classic resource table.
+function forage(g,r,u,patch){
+ switch(g){
+ case 1:return r<.048?(u<.77?'oak':'birch'):r<.23?'grass':r<.29?(patch>.46?'flower':'grass'):r<.32?'twig':r<.334?'stone':r<.345?'berry':null
+ case 2:return r<.285?(u<.92?'pine':'birch'):r<.38?'mush':r<.43?'twig':r<.46?'rock':null
+ case 3:return r<.19?(u<.72?'maple':'birch'):r<.293?(patch>.36?'berry':'mush'):r<.33?'flower':r<.365?'twig':null
+ case 4:return r<.245?'reed':r<.283?'birch':r<.314?'mush':null
+ case 5:return r<.174?'rock':r<.278?'stone':r<.294?'pine':null
+ case 6:return r<.066?'shellBed':r<.123?'twig':r<.169?'stone':r<.194?'rock':null
+ }
+}
+// Seeded selection only on empty ground. Keep clear entrances and protect old routes.
+export function settle(w,protectedTile=()=>false){
+ const free=(x,y)=>!at(w,x,y)&&!protectedTile(key(x,y))
+ const choices=Array.from({length:7},()=>[])
+ for(let y=-R+1;y<R;y++)for(let x=-R+1;x<R;x++){
+  const g=cell(w,x,y)
+  if(!g||g>6||x*x+y*y<64||!free(x,y))continue
+  if(!dirs.slice(0,4).some(([a,b])=>pass(w,x+a,y+b)))continue
+  choices[g].push([x,y,hash(x,y,w.seed+617)])
+ }
+ const claimed=[]
+ function add(g,t,spacing,source,limit){
+  let count=0
+  for(const [x,y] of source){
+   if(!free(x,y)||cell(w,x,y)!==g)continue
+   if(t==='mudVent'&&x*x+y*y<16**2)continue
+   if(t==='pond'&&!dirs.some(([i,j])=>!cell(w,x+i,y+j)))continue
+   if(solid(t)&&(!pass(w,x,y+1)||dirs.slice(0,4).filter(([i,j])=>pass(w,x+i,y+j)).length<3))continue
+   if(claimed.some(o=>Math.abs(o.x-x)<spacing&&(o.x-x)**2+(o.y-y)**2<(o.t===t?spacing:4)**2))continue
+   claimed.push(put(w,x,y,t))
+   const plant=({hive:'flower',pigHouse:'berry',hareHouse:'grass',fishHouse:'reed',pond:'reed',saltLick:'grass'})[t]
+   if(plant)for(const [i,j] of [[-1,0],[1,-1],[0,-2]]){
+    if(cell(w,x+i,y+j)===g&&free(x+i,y+j))put(w,x+i,y+j,plant)
+   }
+   if(++count>=limit)break
+  }
+ }
+ add(1,'burrow',8,[[3,2],[4,2],[2,2]],1)
+ add(1,'hive',8,[[-4,-1],[-3,-2],[-4,-2]],1)
+ add(3,'berry',5,[[7,2],[7,1],[6,5],[6,4]],1)
+ add(4,'pond',5,[[0,6],[-1,6],[-1,7]],1)
+ for(const a of choices)a.sort((a,b)=>a[2]-b[2])
+ for(const [g,t,r] of [
+  [1,'hareHouse',21],[1,'saltLick',14],[1,'hive',12],[1,'burrow',7],
+  [2,'web',11],[2,'moleHole',15],[3,'pigHouse',19],[3,'hive',15],[3,'berry',8],
+  [4,'fishHouse',18],[4,'pond',9],[4,'mudVent',11],
+  [5,'plug',17],[5,'moleHole',9],[6,'shellBed',8]
+ ])add(g,t,r,choices[g],Math.max(2,Math.ceil(choices[g].length*1.12/r**2)))
 }
 // Each habitat gets a wide, unbroken heartland. The outer headlands vary in
 // size and angle. Warp the sampling coordinates, not the final ground tiles,
@@ -99,8 +149,8 @@ function oldCoast(x,y,d,turn,n,p,q){
  const region=[2,1,3,5,2,4,3,1,5,4][Math.floor((phi+Math.PI*6)*5/Math.PI)%10]
  return d>=coast||n*.7+p*.3<.202?0:d>coast-2?6:region
 }
-export function generate(seed,legacy=false){
- const w={seed,legacy,tiles:new Uint8Array(N*N),nodes:{},edits:{},seen:new Uint8Array(N*N)}
+export function generate(seed,legacy=false,classic=legacy){
+ const w={seed,legacy,classic,tiles:new Uint8Array(N*N),nodes:{},edits:{},seen:new Uint8Array(N*N)}
  const turn=hash(77,18,seed)*Math.PI*2,land=continent(seed,legacy)
  for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){
   const a=x-y,b=x+y,k=key(x,y),d=Math.sqrt(x*x+y*y)
@@ -118,7 +168,8 @@ export function generate(seed,legacy=false){
   }else g=old?oldCoast(x,y,d,turn,n,p,q):land(x,y,d,n,p,q)
   w.tiles[k]=g
   if(!g||d<3.6||b>1&&b<=6&&Math.abs(a)<=3)continue
-  const type=grow(g,hash(x,y,seed+150),hash(x,y,seed-27))
+  const zone=noise(x/8,y/8,seed+87)
+  const type=(classic||d<6?grow:forage)(g,hash(x,y,seed+150),hash(x,y,seed-27),zone)
   if(!type||d<6&&Math.abs(a)<1.6&&b>0&&treeTypes.includes(type))continue
   const keep=treeTypes.includes(type)?.74:type==='twig'||type==='stone'?.38:.63
   const patch=old||d<12?1:.42+noise(x/8,y/8,seed+87)*.87
@@ -127,6 +178,7 @@ export function generate(seed,legacy=false){
  const grove=[[-1,1,'berry'],[1,-1,'grass'],[2,0,'twig'],[0,-2,'stone'],[-2,-1,'oak'],[1,3,'grass'],[0,3,'rock'],[0,4,'reed'],[1,4,'berry'],[-2,2,'reed'],[3,-1,'oak'],[4,1,'maple'],[1,-3,'oak'],[2,-4,'pine'],[-1,-4,'pine'],[-2,-4,'rock'],[-4,-2,'pine'],[-2,0,'flower'],[2,5,'maple'],[3,-2,'rock'],[-1,-2,'mush']]
  if(!legacy)grove.push([2,-3,'twig'],[3,3,'twig'],[3,1,'stone'],[-1,-3,'stone'],[4,0,'grass'])
  for(const [x,y,t] of grove)if(cell(w,x,y))put(w,x,y,t)
+ if(!classic)settle(w)
  return w
 }
 

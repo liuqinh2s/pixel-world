@@ -4,12 +4,14 @@ export const tools={
  pick:{label:'石镐',life:36,cost:{wood:1,stone:2},desc:'点岩石开采，碎石落地后点一下拾取。'},
  shovel:{label:'铲子',life:48,cost:{wood:2,stone:1},desc:'先铲地皮，再铲裸土挖沟。可清树桩、拆栈桥。'},
  bench:{label:'工作台',life:24,cost:{wood:4,stone:2},desc:'放在空地，靠近它制作进阶物品。可收回搬家。'},
+ net:{label:'捕虫网',life:18,cost:{wood:1,fiber:2},desc:'点蝴蝶、蜜蜂或萤火虫挥网。捉到才扣耐久。'},
+ lantern:{label:'提灯',life:360,cost:{wood:1,firefly:1},desc:'拿在手中照明，驱散夜魇。收起就不消耗灯光。'},
  rod:{label:'钓竿',life:24,cost:{wood:2,fiber:3},table:true,desc:'点水面下竿，鱼漂下沉时按住收线。'},
  can:{label:'浇水壶',life:48,cost:{wood:2,stone:2,fiber:1},table:true,desc:'点水面装水，点土地或菜圃浇水。每壶可浇三次。'},
  umbrella:{label:'雨伞',life:180,cost:{wood:2,fiber:4,herb:1},table:true,desc:'选中撑伞，挡雨、遮阳。仅在雨中或酷暑消耗耐久。'},
  boat:{label:'木舟',life:20,cost:{wood:8,fiber:4},table:true,desc:'点岸边的水下水，点水面划行，点岸上收船。每次上岸消耗一次耐久。'}
 }
-export const placeable=['bench','fire','tent','bed','pot','bridge','lamp']
+export const placeable=['bench','apiary','fire','tent','bed','pot','bridge','lamp']
 export const life=id=>tools[id]?.life
 export const condition=(d,id)=>d.kit[id]?.[0]?.left??life(id)
 export const usable=(d,id)=>d.inv[id]>0&&(!life(id)||condition(d,id)>0)
@@ -40,6 +42,7 @@ export function take(d,id){
  if(!life(id))return
  const unit=d.kit[id].shift()
  if(id==='can')d.p.water=d.kit.can[0]?.water||0
+ if(id==='lantern'&&!d.inv[id])d.p.lantern=false
  if(id==='umbrella'&&!d.inv[id])d.p.umbrella=false
  return unit
 }

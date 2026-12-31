@@ -290,3 +290,5 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 @media(prefers-reduced-motion:reduce){
  .stat.low,#finger{animation:none}
 }
+
+.craftTabs button{flex:1;min-width:0;white-space:nowrap;padding-inline:3px}

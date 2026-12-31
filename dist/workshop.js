@@ -1,9 +1,10 @@
+import {wildNames,homeInfo,hasProduct,gardenProducts} from './wilds.js'
 import {key,R,at,groundNames,treeTypes} from './world.js'
 import {name,DAY} from './game.js'
 import {roots,plantTips,habitatNotes} from './ecology.js'
 import {treeSeeds} from './seasons.js'
 import {pic} from './icons.js'
-const creatures={bee:'蜜蜂',snail:'蜗牛',moth:'飞蛾',egret:'白鹭',frog:'青蛙',flies:'萤火虫'}
+const creatures={...wildNames,rabbit:'野兔',bee:'蜜蜂',snail:'蜗牛',moth:'飞蛾',egret:'白鹭',frog:'青蛙',flies:'萤火虫'}
 export function workshop({sim,setMode,button,on,dialog,close,note}){
  const {w}=sim.data,e=w.eco
  let lamp
@@ -29,6 +30,9 @@ export function workshop({sim,setMode,button,on,dialog,close,note}){
   const title=s.g===8?'栈桥':ice?'冰面':c?c.linked?'引水沟':'水沟':groundNames[s.g]
   const t=o?.t,plant=t==='shoot'?o.kind:o?.logBed&&t==='stump'?'logBed':t
   const details=[]
+  if(homeInfo(o,sim.data.time))details.push(homeInfo(o,sim.data.time))
+  if(o&&hasProduct(o,sim.data.time,sim.sky))details.push('现在可收取'+name(gardenProducts[t])+'。')
+  if(t==='berry'&&s.g===3)details.push('白天留意果丛里的火鸡。趁它在的时候采果，能捡到尾羽。')
   if(moon)details.push('萤光下有月光鱼，现在下竿能钓到。')
   if(c)details.push(c.linked?c.water?'沟水与湖相通，能润湿两岸。':'已接通，等湖水流到这里。':c.water?'水源已断，积水会慢慢蒸发。':'沟里没有水，沿直边接到湖泊，或等雨来。')
   if(ice)details.push(e.holes[k]?'冰洞会在约 '+Math.ceil(e.holes[k]-sim.data.time)+' 秒后冻住。':'冰面可以行走，下竿会凿开冰洞。开春时会回到岸边。')
@@ -37,8 +41,8 @@ export function workshop({sim,setMode,button,on,dialog,close,note}){
   if(t==='stump')details.push(!o.spore?'用菌种接种，或等树桩腐烂成肥。':!s.canopy?'菌木缺树荫，在旁边种树。':s.moist<55?'菌木太干，浇水或把水沟引到这里。':s.temp<=1?'气温太低，等待回暖。':'菌丝正在蔓延，已经长了 '+Math.floor((o.mycelium||0)/24*100)+'%。')
   if(t==='fungus')details.push('采下蘑菇会留下菌丝，保持湿润还能再长。')
   if(t==='shoot')details.push(s.temp<=1?'天冷，暂停生长。':plant==='reed'&&s.moist<55&&!s.wetland?'太干了，试试浇水。':plant!=='reed'&&s.shade>=.8?'树荫太浓，试着疏林。':'新芽正在生长。')
-  if(plant==='reed')details.push('水边连种两丛，春秋白天能引白鹭来觅食。青蛙会帮你吃蜗牛。')
-  if(plant==='flower')details.push(s.shade>=.73?'树荫太浓了，蜜蜂更喜欢向阳的花。':'白天放晴后，蜜蜂会飞向三格内的菜圃和浆果丛。')
+  if(plant==='reed')details.push('水边连种两丛，春秋白天能引白鹭来觅食。黄昏在暗处挥网可捉萤火虫。')
+  if(plant==='flower')details.push(s.shade>=.73?'树荫太浓了，蜜蜂更喜欢向阳的花。':'晴天会有蝴蝶，用网捉来能种花。四格内有蜂巢就能酿蜜。')
   if(t==='fire')details.push(o.fuel>0?'火边能驱寒，土壤也干得更快。':'添一块木材可以复燃。')
   if(t==='lamp')details.push(o.off?'点亮营灯能驱赶夜魇。':'光会惊散萤火虫，调转灯光能给水面留出暗处。')
   if(t==='bed'&&o.crop)details.push(name(o.crop)+'已长到 '+Math.floor(o.growth*100)+'%，'+(s.moist>=60?'水分充足。':'从湖边引水能加快生长。'))

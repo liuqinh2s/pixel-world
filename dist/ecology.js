@@ -1,21 +1,23 @@
+import {residents,interpolate,hostile} from './wilds.js'
 // Ecology uses the game clock and integer cells, so sleep, pause, save and projection
 // changes do not cause a separate world to appear under the camera.
 import {at,cell,pass,put,key,xy,hash,clamp,treeTypes,dirs,R} from './world.js'
 import {DAY,growthRate,climate} from './seasons.js'
 export const roots={reedRoot:'芦苇根',daisy:'雏菊种',spore:'菌种',logBed:'菌木',berrySeed:'浆果苗'}
 export const plantTips={reedRoot:'种在水边或湿地，留根再生',daisy:'向阳的草地开花，蜜蜂会来采蜜',spore:'接种在树桩或菌木上，菌丝喜阴湿',logBed:'用一块木材铺在林下，等待腐朽',berrySeed:'用两份浆果在林地或草甸育苗'}
-export const habitatNotes=['水边能润湿近处的泥土','光照足，适合花丛、菜圃和浆果','蓄水好，林下的菌木容易出菇','落叶分解快，适合培育树苗','蓄水最久，芦苇会沿岸蔓生','晒热快，排水也快','漏水快，夏天容易干裂','可以开沟、铺地或堆放菌木','栈桥下的水仍可流通']
+export const habitatNotes=['水边能润湿近处的泥土','草间能找兔洞、蜂巢和牦牛盐石','林下出菇。找白色蛛网，白天可取丝','浆果丛里藏着火鸡。找猪人换木材','留意蛙塘、鱼人房和冒泡的泥地','鼹鼠翻出碎石，裂隙岩下藏着蝠洞','退潮会留下彩贝，能制鱼饵','可以开沟、铺地或堆放菌木','栈桥下的水仍可流通']
 const drain=[0,1,.54,.86,.24,1.6,2.2,1.25,0],fertility=[0,62,84,74,48,14,19,32,0]
 const orth=dirs.slice(0,4),inside=(x,y)=>Math.max(Math.abs(x),Math.abs(y))<R
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const near=(a,b,r)=>Math.abs(a.x-b.x)<=r&&Math.abs(a.y-b.y)<=r&&dist(a,b)<=r
 export function freshNature(season=0){
- return {ice:season===3,cuts:{},holes:{},soil:{},visitors:[],shoals:{},lastFall:-1}
+ return {ice:season===3,regrow:{},cuts:{},holes:{},soil:{},visitors:[],shoals:{},lastFall:-1}
 }
 export function restoreNature(d){
  const e=d.w.eco
  if(!e)return freshNature(climate(d).season)
- for(const v of [e.cuts,e.holes,e.soil,e.shoals]){
+ e.regrow??={}
+ for(const v of [e.regrow,e.cuts,e.holes,e.soil,e.shoals]){
   if(!v||typeof v!=='object'||Object.keys(v).some(k=>!Number.isInteger(+k)||+k<0||+k>=d.w.tiles.length))throw Error('bad land record')
  }
  if(!Array.isArray(e.visitors))throw Error('bad visitor record')
@@ -41,6 +43,7 @@ export function nature(data,lights,event){
   return !g||g===8&&(!cut||cut.water>0)
  }
  function bright(x,y,portable=true){
+  if(portable&&p.lantern&&Math.hypot(p.x-x,p.y-y)<2.8)return true
   if(portable&&p.torch>0&&Math.hypot(p.x-x,p.y-y)<1.82)return true
   for(const o of lights)if((o.t==='lamp'||o.fuel>0)&&sourceLight(o,x,y,o.t==='fire'?3.65:2.3))return true
   return false
@@ -69,10 +72,10 @@ export function nature(data,lights,event){
   return {g,shore,light,shade,canopy,moist,temp,heat,compost,fertile:Math.min(100,fertility[g]+compost),wetland}
  }
  function cut(x,y){
-  const k=key(x,y);delete soil[k];cuts[k]={water:0};ground(k,7)
+  const k=key(x,y);delete e.regrow[k];delete soil[k];cuts[k]={water:0};ground(k,7)
  }
  function fill(x,y,t=7){
-  const k=key(x,y);delete cuts[k];delete soil[k];delete e.holes[k];delete e.shoals[k];ground(k,t)
+  const k=key(x,y);delete e.regrow[k];delete cuts[k];delete soil[k];delete e.holes[k];delete e.shoals[k];ground(k,t)
  }
  function digIce(x,y){
   if(e.ice&&!cell(w,x,y)){e.holes[key(x,y)]=data.time+39;pulse(x,y,'water')}
@@ -237,27 +240,24 @@ export function nature(data,lights,event){
   return (data.time%DAY>=147||sky.wet)&&e.visitors.some(a=>a.kind==='flies'&&!a.leaving&&a.food&&near(a.food,{x,y},1.05)&&!bright(a.x,a.y))
  }
  function fauna(sky,now){
-  const tw=now%DAY,day=tw<121&&!sky.wet,night=tw>=121||sky.wet,visitors=e.visitors
-  const all=Object.values(w.nodes).filter(o=>near(o,p,20)||o.born!=null&&!o.wild||o.t==='bed'||o.t==='bush'),blooms=all.filter(o=>o.t==='flower'),beds=all.filter(o=>o.t==='bed'&&o.crop||o.t==='bush')
+  const tw=now%DAY,night=tw>=121||sky.wet,visitors=e.visitors
+  const all=Object.values(w.nodes).filter(o=>near(o,p,20)||o.born!=null&&!o.wild||o.t==='bed'||o.t==='bush')
+  residents(data,all,sky,now,bright)
   const damp=all.filter(o=>o.t==='stump'&&o.rot>15||o.t==='bed'&&o.crop)
-  const hosts=all.filter(o=>o.t==='reed'||o.t==='flower').sort((a,b)=>dist(a,p)-dist(b,p))
+  const hosts=all.filter(o=>o.t==='reed'&&near(o,p,19)).sort((a,b)=>dist(a,p)-dist(b,p))
   const point=o=>({x:o.x,y:o.y})
   function attract(kind,o,food,r){
    if(visitors.length>=72||visitors.some(a=>a.kind===kind&&!a.leaving&&near(a.home,o,r)))return
    visitors.push({kind,home:point(o),...point(o),food:food?point(food):null,since:now,wait:now+2})
   }
-  if(night)for(const o of lights)if(o.t==='lamp'&&!o.off)attract('moth',o,null,1)
+  if(night)for(const o of lights)if(o.t==='lamp'&&!o.off&&near(o,p,20))attract('moth',o,null,1)
   if(!sky.cold){
    for(const o of hosts){
-    if(o.t==='flower'){
-     if(day&&survey(o.x,o.y,sky).shade<.73)attract('bee',o,null,o.born!=null&&!o.wild?1.5:3.5)
-     continue
-    }
     const edge=dirs.map(([i,j])=>({x:o.x+i,y:o.y+j})).filter(a=>inside(a.x,a.y)&&!cell(w,a.x,a.y))
     if(!edge.length)continue
     const dark=edge.find(a=>!bright(a.x,a.y))
-    if(night&&dark&&!bright(o.x,o.y))attract('flies',o,dark,1.6)
-    if(edge.length>=2||cell(w,o.x,o.y)===4)attract('frog',o,edge[0],o.born!=null?2.5:4.5)
+    if(night&&dark&&!bright(o.x,o.y)&&!(o.rest>now))attract('flies',o,dark,1.6)
+    if((edge.length>=2||cell(w,o.x,o.y)===4)&&!visitors.some(a=>a.kind==='frog'&&!a.leaving&&near(a.home,o,3.5)))attract('frog',edge[0],o,o.born!=null?2.5:4.5)
     if(sky.season!==1&&tw<110&&sky.weather!=='storm'&&edge.length>=2&&
        hosts.some(b=>b!==o&&b.t==='reed'&&near(o,b,3.3))){
      const perch=edge.find(a=>fishWater(a.x,a.y)&&!near(a,p,1.6))
@@ -266,33 +266,23 @@ export function nature(data,lights,event){
    }
    if(now%13===0)for(const o of damp){
     const s=survey(o.x,o.y,sky)
-    if(s.moist>64&&s.canopy)attract('snail',o,null,2.1)
+    if(s.moist>64&&s.canopy&&near(o,p,20))attract('snail',o,null,2.1)
    }
   }
   for(let i=visitors.length-1;i>=0;i--){
    const a=visitors[i],h=a.home,t=at(w,h.x,h.y)
    if(a.leaving){if(now>=a.until)visitors.splice(i,1);continue}
+   if(a.resident)continue
+   if(!near(h,p,23)){visitors.splice(i,1);continue}
    function depart(){a.from=point(a);a.leaving=now;a.until=now+3}
    function next(o,secs){a.from=point(a);Object.assign(a,point(o));a.move=now;a.stop=now+secs;a.wait=a.stop+1}
    if(a.kind==='moth'){
     if(!night||t?.t!=='lamp'||t.off)depart()
    }else if(a.kind==='flies'){
     if(!night||sky.cold||t?.t!=='reed'||!water(a.food.x,a.food.y)||bright(a.food.x,a.food.y)||bright(h.x,h.y))depart()
-   }else if(a.kind==='bee'){
-    if(!day||sky.cold||t?.t!=='flower'){depart();continue}
-    if(now<a.wait)continue
-    const b=at(w,a.x,a.y)
-    if(b?.crop)b.pollinated=true
-    if(b?.t==='bush'&&!b.pollinated){b.ready-=32;b.pollinated=true}
-    if(b?.t==='flower'&&b!==t)b.fertilized=t.fertilized=true
-    if(!near(a,h,.05))next(h,2)
-    else{
-     const goal=beds.filter(b=>!b.pollinated&&near(b,h,2.9)).sort((u,v)=>dist(u,h)-dist(v,h))[0]||blooms.find(b=>b!==t&&near(b,h,4))
-     if(goal)next(goal,2)
-    }
    }else if(a.kind==='frog'){
-    if(sky.cold||t?.t!=='reed'||!water(a.food.x,a.food.y)){depart();continue}
-    const prey=visitors.find(b=>b.kind==='snail'&&!b.leaving&&near(b,h,3.2))
+    if(sky.cold||at(w,a.food.x,a.food.y)?.t!=='reed'||!water(h.x,h.y)){depart();continue}
+    const prey=visitors.find(b=>(b.kind==='snail'||b.kind==='moth')&&!b.leaving&&near(b,a.food,3.2))
     if(prey){
      next(prey,.7);prey.leaving=now;prey.until=now+1;a.meal=now
      const plant=at(w,prey.x,prey.y);if(plant)delete plant.grazed
@@ -323,8 +313,25 @@ export function nature(data,lights,event){
   seasons(sky)
   for(const k in e.holes)if(e.holes[k]<=now)delete e.holes[k]
   for(const k in e.shoals)if(e.shoals[k]<=now)delete e.shoals[k]
+  for(const k in e.regrow){
+   const a=e.regrow[k]
+   if(w.nodes[k]||cuts[k]||w.tiles[k]!==a.g)delete e.regrow[k]
+   else if(now>=a.when&&key(p.x,p.y)!==+k){put(w,a.x,a.y,a.t);delete e.regrow[k]}
+  }
   flow(sky,n);soilTick(sky,n);flora(sky,n,now)
   if(now%2===0)fauna(sky,now)
  }
- return {cut,fill,patch,survey,bright,water,update,fish,digIce,fishWater,cropsAt}
+ function danger(){
+  if(p.aboard)return
+  for(const a of e.visitors){
+   if(!hostile.includes(a.kind)||a.leaving)continue
+   const [x,y]=interpolate(a,data.time),arm=a.kind==='arm'
+   if((arm?cell(w,p.x,p.y)!==4:bright(p.x,p.y))||Math.hypot(x-p.x,y-p.y)>(arm?1.38:1.05)){
+    delete a.warn;continue
+   }
+   if(!a.warn)a.warn=data.time
+   else if(data.time-a.warn>(arm?.92:.65)){delete a.warn;return a}
+  }
+ }
+ return {danger,cut,fill,patch,survey,bright,water,update,fish,digIce,fishWater,cropsAt}
 }

@@ -25,7 +25,7 @@ export function rabbit(g,x,y,b,tm,clock){
  const nibble=!b.running&&(age>.46&&age<1.03||Math.sin(tm*1.89+b.seed)>.94)
  drawTruffle(g,x,y,tm,b.left,b.hop||0,nibble,!!b.friend)
  const h=found>=0&&found<.86?found:age-.5
- if(h>=0&&h<.86){
+ if(b.friend&&h>=0&&h<.86){
   g.grid(x-3,y-22-Math.round(8*h),['.rr.rr.','rwwrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...'],{r:'#f8444d',w:'#ffebbf'})
  }
 }

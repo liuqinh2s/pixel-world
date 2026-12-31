@@ -125,8 +125,15 @@ export function wardrobeUI({finish,rotated,reduced}){
   replacing=false
   snapshot();list[i]=draft;slot=i;draw();status('第 '+(i+1)+' 套 · 记得保存')
  }
- function leave(save){
-  if(save&&!finish(readLook(draft),readCloset(list))){status('保存失败，请检查存储空间');return}
+ let saving=false
+ async function leave(save){
+  if(saving)return
+  if(save){
+   saving=true
+   const done=await finish(readLook(draft),readCloset(list))
+   saving=false
+   if(!done){status('保存失败，请检查存储空间');return}
+  }
   if(!save)finish()
   root.hidden=true;cancelAnimationFrame(frame)
   for(const node of others)node.inert=false

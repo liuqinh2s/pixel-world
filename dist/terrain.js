@@ -2,18 +2,18 @@ import {hash,noise,cell,project,clamp,treeTypes,iso,TILE} from './world.js'
 import {paint,surface} from './pixels.js'
 const spring=[
  '315c7d 376e88 3a8498 3c93a2 45acb0 77c5b5 b0e4c9',
- '819337 95ae42 a9bd50 c0cf60 cedb74 e4e385 f9eea6',
- '425d40 557239 6f843f 80964b 93ac53 adbf65 c6d671',
- 'b06332 bf7835 d48b37 df9e40 eab144 f4c655 f5da74',
- '356f60 428970 57a073 64b279 78bf79 9acd76 bad578',
- '656579 787888 898799 9895a0 aaa6a4 bcb8ac d5cfb4',
- 'c38c56 d9a969 e3b971 f3ca7d f4d688 f5df9b ffe9bb',
+ '75933c 8eac42 a5c84f b9d563 cce17a e2ea8c fbf1a6',
+ '244c45 335b4c 416c54 507e5c 65915e 82a863 b1c779',
+ '98442d b65a2c cf702c e98c32 f1a241 ffb650 ffda74',
+ '255563 2e7075 378587 479b92 5eac97 78bf9e a2dbab',
+ '57536d 696480 7e7997 9189a4 aaa1b4 c3b9c1 dcd3ca',
+ 'c38c56 dfaa68 eabc76 f2d28e f6dd9c fbe6b0 fff0cb',
  '753b2c 8a4d30 9e5e38 ac6e40 bd7c45 d58c4f df9959',
  '542e2e 713f30 995433 ae6437 c17b46 d89754 efb56b'
 ].map(s=>s.split(' ').map(x=>'#'+x))
 const palettes=[spring,...[
- ['628333 759736 85af44 9fbd4a b5c956 c9dd68 e4e77a','244f46 2c6746 37794b 45894e 589c54 78aa4b a2cb5b','997039 b58439 c99c42 dbad4e e4bd50 f3ce61 f9e492'],
- ['cc7939 ec9d46 f8b453 ffc668 ffd37a ffdf8c fff1ae','895442 9f6037 b77541 c68647 d9974c e5ad55 f9c76b','c15e31 db7133 ee8236 f99842 ffaa4c ffbb61 ffd079','796035 897035 987c3d ad9441 b6a24f cfb459 d7cb72'],
+ ['628333 759736 85af44 9fbd4a b5c956 c9dd68 e4e77a','244f46 2c6746 37794b 45894e 589c54 78aa4b a2cb5b','a05528 b46531 ce8039 e49838 f5af45 ffc652 ffde78'],
+ ['cc7939 ec9d46 f8b453 ffc668 ffd37a ffdf8c fff1ae','2b483d 42583e 566942 657947 80924b 9daa55 c5c365','c15e31 db7133 ee8236 f99842 ffaa4c ffbb61 ffd079','285457 326562 427869 559171 71a779 89b886 a5cc8a'],
  ['8299b8 a8bcd0 bbcfe2 cbdfec dcedf6 e9f6fa fffdf2','546782 637e93 7494a7 90abbd abc4d0 c1d9e5 dbeaeb','9290a8 a9a9be bcbdd2 d8d6e0 e9e5e8 f1f0ef fff7e8','52718d 7196ad 84adc3 9dbfce b7dcdc c8ecee eaf8f1','505772 697795 8592ac 99acc7 acbfd3 cedee4 e9eee8']
 ].map(rows=>{
  const p=spring.slice()
@@ -104,7 +104,16 @@ function bake(w,bx,by,season){
  c.putImageData(img,0,0)
  for(let [u,v,g,n,b] of brush){
   const p=colors[g],low=p[Math.max(0,n-2)],hi=p[Math.min(n+2,6)],r=hash(u+ox,v+oy,78)
-  if(g>=5||b<.76||season===3){box(u,v,r>.8?3:2,1,b<.45?hi:low);if(r>.6)dot(u+2,v-1,hi)}
+  if(season!==3&&g===3&&b>.79){
+   box(u-2,v,4,1,low);box(u,v-1,3,1,r>.52?'#c9542d':'#fdc051');dot(u+2,v-2,hi)
+  }else if(season!==3&&g===4&&b>.53){
+   box(u-3,v+1,6,1,low);box(u-2,v,4,1,hi);dot(u+5,v,hi)
+   if(r>.6){line(u-1,v,u-3,v-4,p[0]);box(u,v-5,1,5,p[1]);dot(u+1,v-4,p[6])}
+  }else if(season!==3&&g===2&&b>.66){
+   line(u-3,v-1,u+1,v+1,low);line(u,v,u+3,v-2,p[0]);dot(u-1,v-1,hi)
+  }else if(season!==3&&g===5&&b>.72){
+   box(u-2,v,5,2,low);box(u-1,v-1,3,2,hi);dot(u+3,v+1,low)
+  }else if(g>=5||b<.76||season===3){box(u,v,r>.8?3:2,1,b<.45?hi:low);if(r>.6)dot(u+2,v-1,hi)}
   else if(b<.955){
    line(u-2,v-1,u-1,v,low);line(u,v,u+1,v-2,low);box(u-1,v-2,1,2,hi);dot(u+2,v-3,hi)
    if(r>.7){dot(u+2,v,low);box(u+4,v-1,1,2,hi)}

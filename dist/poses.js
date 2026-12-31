@@ -150,7 +150,7 @@ const spadeBack=[
 // breath move together. The ground shadow and interaction tile never jump.
 export function workMotion(pose){
  const q=pose.axe,spade=pose.tool==='spade'
- if(pose.reduced||!(q>0&&q<1)||pose.tool==='hammer')return [0,0]
+ if(pose.reduced||!(q>0&&q<1)||pose.tool==='hammer'||pose.tool==='net')return [0,0]
  const u=Math.max(0,Math.min(1,(q-.225)/.395))
  const lift=spade?0:Math.round(4*u*(1-u)*(pose.tool==='pick'?6:5))
  const travel=Math.round((spade?2:3)*Math.max(0,Math.min(1,(q-.41)/.21,(1-q)/.23)))
@@ -302,7 +302,7 @@ export function frameFor(pose={},time=0){
  const base=side?(phase>=0||pour!=null||angling||offer!=null||gather!=null||glow||umbrella||carrying||pointing?0:-2):5
  const prop=meal>=0?null:pour!=null?'can':phase>=0?'tool':angling?'rod':offer!=null||gather!=null||throwing?null:umbrella?'umbrella':carrying?'carry':glow?'light':null
  const umbrellaArm=side?walking&&n%4===1?'cradle':'crook':walking&&n%4===1?'brace':!walking&&time%3.8>2.3&&time%3.8<3?'clasp':'shade'
- const longTool=['axe','pick','shovel'].includes(pose.item)
+ const longTool=['axe','pick','shovel','net'].includes(pose.item)
  const held=longTool?(side?swing<0?'cup':'grip':swing<0?'quiet':'downGrip')
   :side?(walking&&swing>0?'ahead':walking&&swing<0?'mid':'grip'):(walking&&swing>0?'upGrip':'downGrip')
  const wrist=carrying?held:prop==='umbrella'?umbrellaArm:prop==='light'?(side?'carry':'gate'):right

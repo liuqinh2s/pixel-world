@@ -1,3 +1,4 @@
+import {homeArt} from './field-art.js'
 import {surface,paint,border,bark as B,dark,greens as G,pine as P,sage as S,ochre as O,slate as R,tan as T} from './pixels.js'
 import {random,treeTypes,iso} from './world.js'
 
@@ -120,6 +121,7 @@ export function vegetable(d,x,y,id,stage){
  }
 }
 function draw(d,r,t,v,season){
+ if(homeArt(d,t,v))return
  const {box,dot,line,ellipse,poly}=d
  switch(t){
  case 'pot':pot(d,v);break

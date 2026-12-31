@@ -1,3 +1,4 @@
+import {localAnimal,hasProduct,interpolate} from './wilds.js'
 import {hash,key,clamp,iso,project} from './world.js'
 import {ripples} from './harbor.js'
 const ink='#31253c',cream='#fff5ce'
@@ -44,8 +45,16 @@ export function signs(g,w,i,j,x,y,sky,tm){
   }
  }
 }
-export function colony(g,o,x,y,time){
+export function colony(g,o,x,y,time,sky){
  const {box,line,dot,ellipse}=g
+ if(hasProduct(o,time,sky)){
+  if(o.t==='hive'||o.t==='apiary'){
+   box(x+2,y-8,2,4,'#ffb525');ellipse(x+3,y-4,2,2,ink);ellipse(x+3,y-4,1,2,'#ffab19');dot(x+3,y-5,cream)
+  }
+  if(o.t==='saltLick')for(let i=-2;i<3;i++)ellipse(x+2*i,y-9-(i&1),2,2,i%2?'#ddba96':cream)
+  if(o.t==='moleHole'||o.t==='cave'){ellipse(x+6,y,3,2,ink);ellipse(x+6,y-1,2,1,'#9697ae');box(x+5,y-2,2,1,cream)}
+  if((time+o.x*13+o.y*8+3000)%3<.65){box(x+6,y-13,5,1,cream);box(x+8,y-15,1,5,cream)}
+ }
  if(o.t==='lamp'&&o.off){box(x+2,y-19,7,9,ink);box(x+3,y-18,5,6,'#546173');box(x+4,y-17,1,4,'#85908c')}
  if(o.t==='lamp'&&o.beam){
   let [a,b]=project(...o.beam),l=Math.hypot(a,b)||1
@@ -121,12 +130,12 @@ function egret(g,x,y,a,now,t,u){
  if(p>1&&p<2.2)box(hx-6,hy,2,4,'#73c6e2')
 }
 // Draw the grounded visitors before the night tint. Only luminous insects and fish cross it.
-export function wildlife(g,sim,screen,tm,emissive,reduced){
+export function wildlife(g,sim,screen,tm,emissive,reduced,spots=[]){
  const {w,time}=sim.data,{c,box,line,ellipse,dot,grid}=g
  for(const a of w.eco.visitors){
+  if(localAnimal(a.kind))continue
   if((a.kind==='flies'||a.kind==='moth')!==emissive)continue
-  const u=a.move?clamp((time-a.move)/(a.stop-a.move),0,1):1,salt=hash(a.home.x,a.home.y,161)
-  const tx=a.from&&u<1?a.from.x*(1-u)+a.x*u:a.x,ty=a.from&&u<1?a.from.y*(1-u)+a.y*u:a.y
+  const [tx,ty,u]=interpolate(a,time),salt=hash(a.home.x,a.home.y,161)
   let [x,y]=screen(tx,ty)
   if(x<-65||y<-58||x>c.canvas.width+62||y>c.canvas.height+65)continue
   const leaving=a.leaving?clamp((time-a.leaving)/(a.until-a.leaving),0,1):0
@@ -141,6 +150,7 @@ export function wildlife(g,sim,screen,tm,emissive,reduced){
     const ax=x+(fx-x)*r+Math.cos(f)*(7+i)+leaving*(i%2?20:-20)
     const ay=y+(fy-y)*r-6-Math.sin(f*1.41)*8-v*18-leaving*17
     c.globalAlpha=(1-leaving)*(.68+.32*Math.sin(t*2+i*1.18))
+    if(!a.leaving)spots.push({x:ax,y:ay,bug:a})
     glow(g,ax,ay,3+Math.round((1+Math.sin(t*3.2+i*1.2))*2))
     if(i%3===0)box(fx+Math.cos(f)*7,fy+i-5,2,1,'#fff99997')
    }
@@ -157,9 +167,15 @@ export function wildlife(g,sim,screen,tm,emissive,reduced){
     const r=t*(2+i*.25)+i*5,xx=x+4+Math.sin(r)*11,yy=y-17+Math.cos(r*1.7)*7
     box(xx-1,yy,3,1,'#b7846b');box(xx-2,yy-1,Math.sin(t*18)>0?4:2,1,cream)
    }
-  }else if(a.kind==='bee'){
+  }else if(a.kind==='bee'||a.kind==='butterfly'){
    const ax=x+Math.sin(t*3.1)*5,ay=y-13+Math.cos(t*2.7)*3-6*Math.sin(Math.PI*u)-leaving*15
    ellipse(ax,y,3,1,'#352c3944')
+   if(!a.leaving)spots.push({x:ax,y:ay,bug:a})
+   if(a.kind==='butterfly'){
+    const open=Math.sin(t*15)>-.25
+    grid(ax-(open?6:3),ay-5,open?['.kkk.....kkk.','kwwck.k.kcwwk','kcllck.kcllck','kcllvvkvvllck','.kcvvvkvvvck.','..kkkkkkkkk..','..ksvvkvvsk..','..kwsk.kswk..','...kk...kk...']:['..kkk..','.kwcck.','.kclvk.','..kvvk.','.kkvkk.','..ksk..','..ksk..','...k...'],{k:ink,w:'#fffaeb',c:'#92f4ef',l:'#50c1eb',v:'#7a73d4',s:'#ff90b6'})
+    c.globalAlpha=1;continue
+   }
    box(ax-2,ay-1,6,3,ink);box(ax-1,ay-2,4,5,ink);box(ax-1,ay-1,2,3,'#ffbc24');box(ax+2,ay-1,1,2,'#ffe46a')
    dot(ax+3,ay-1,cream)
    if(Math.sin(t*30)>0){box(ax-3,ay-4,3,2,'#e4fbff');box(ax+1,ay-4,2,2,'#fff2cf')}else box(ax-4,ay-2,4,1,cream)
