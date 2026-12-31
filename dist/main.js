@@ -861,4 +861,7 @@ if(badSave){
  dialog('存档无法读取','<p>旧档仍保留在浏览器中。刷新可重试，也可以明确选择开始新世界。</p><div class="row">'+button('刷新','retry')+button('新世界','fresh')+'</div>','recovery',true)
  on('retry',()=>location.reload());on('fresh',()=>{badSave=false;close();save()})
 }
-requestAnimationFrame(frame)
+requestAnimationFrame(now=>{
+ frame(now)
+ $('landfall')?.remove()
+})

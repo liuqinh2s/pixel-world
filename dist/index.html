@@ -4,10 +4,40 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#182d37">
 <title>荒野拾光</title>
-<link rel="stylesheet" href="./game.css?v=d173dcf81da3">
-<link rel="stylesheet" href="./wardrobe.css?v=d173dcf81da3">
+<style>
+#landfall{position:fixed;inset:0;background:#132237;color:#fbe7be;display:flex;flex-flow:column;justify-content:center;align-items:center;z-index:99;text-align:center;font:700 15px "Microsoft YaHei","PingFang SC",sans-serif}
+#landfall img{image-rendering:pixelated;width:min(85vw,62vh,576px);height:auto;pointer-events:none}
+#landfall strong{font-size:clamp(23px,5vh,38px);letter-spacing:.22em;padding-left:.22em;line-height:1.55;color:#ffe09a;text-shadow:0 3px #774038,0 6px #0b1827}
+#landfall span{color:#abcfda;line-height:1.7;margin-top:1.2vh;font-size:clamp(12px,2.6vh,16px)}
+#landfall span::after{content:'…';position:absolute;animation:shine 1s steps(3) infinite alternate}
+@keyframes shine{to{opacity:.18}}
+@media(prefers-reduced-motion:reduce){#landfall span::after{animation:none}}
+#landfall a{padding:9px 21px;color:#fff0c4;text-underline-offset:4px}
+#landfall a[hidden]{display:none}
+</style>
+<link rel="stylesheet" href="./game.css?v=d410fd4eeb4e">
+<link rel="stylesheet" href="./wardrobe.css?v=76dad1cfb602">
 </head>
 <body>
+<aside id="landfall" aria-live="polite">
+ <img width="192" height="110" alt="" src="data:image/png;base64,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">
+ <strong>荒野拾光</strong>
+ <span>正在载入世界</span>
+ <a hidden href="">重新载入</a>
+</aside>
+<script>
+{
+ const splash=document.getElementById('landfall')
+ function retry(){
+  if(splash.isConnected){
+   splash.querySelector('span').textContent='仍在等待世界载入'
+   splash.querySelector('a').hidden=false
+  }
+ }
+ setTimeout(retry,12000)
+ window.addEventListener('error',retry,{once:true,capture:true})
+}
+</script>
 <main id="game">
  <canvas id="world" aria-label="像素荒野。点击地面移动，捡枯枝和碎石，制作石斧。点击背包选择物品，拖到地面丢弃。"></canvas>
  <canvas id="weatherRim" aria-hidden="true"></canvas>
@@ -74,78 +104,147 @@
 <script type="importmap">
 {
  "imports": {
-  "./actors.js": "./actors.js?v=d173dcf81da3",
-  "./afterlife.js": "./afterlife.js?v=d173dcf81da3",
-  "./archive.js": "./archive.js?v=d173dcf81da3",
-  "./arsenal.js": "./arsenal.js?v=d173dcf81da3",
-  "./atlas.js": "./atlas.js?v=d173dcf81da3",
-  "./avatar.js": "./avatar.js?v=d173dcf81da3",
-  "./backpack.js": "./backpack.js?v=d173dcf81da3",
-  "./badger-art.js": "./badger-art.js?v=d173dcf81da3",
-  "./beacon-art.js": "./beacon-art.js?v=d173dcf81da3",
-  "./camp.js": "./camp.js?v=d173dcf81da3",
-  "./carry.js": "./carry.js?v=d173dcf81da3",
-  "./combat.js": "./combat.js?v=d173dcf81da3",
-  "./controls.js": "./controls.js?v=d173dcf81da3",
-  "./cue-sheet.js": "./cue-sheet.js?v=d173dcf81da3",
-  "./den.js": "./den.js?v=d173dcf81da3",
-  "./ecology.js": "./ecology.js?v=d173dcf81da3",
-  "./effects.js": "./effects.js?v=d173dcf81da3",
-  "./exposure.js": "./exposure.js?v=d173dcf81da3",
-  "./fauna.js": "./fauna.js?v=d173dcf81da3",
-  "./field-art.js": "./field-art.js?v=d173dcf81da3",
-  "./fieldbook.js": "./fieldbook.js?v=d173dcf81da3",
-  "./fitting.js": "./fitting.js?v=d173dcf81da3",
-  "./flames.js": "./flames.js?v=d173dcf81da3",
-  "./forest.js": "./forest.js?v=d173dcf81da3",
-  "./frontier-art.js": "./frontier-art.js?v=d173dcf81da3",
-  "./game.js": "./game.js?v=d173dcf81da3",
-  "./gauges.js": "./gauges.js?v=d173dcf81da3",
-  "./gear.js": "./gear.js?v=d173dcf81da3",
-  "./harbor.js": "./harbor.js?v=d173dcf81da3",
-  "./hearth.js": "./hearth.js?v=d173dcf81da3",
-  "./icons.js": "./icons.js?v=d173dcf81da3",
-  "./implements.js": "./implements.js?v=d173dcf81da3",
-  "./inlet.js": "./inlet.js?v=d173dcf81da3",
-  "./lake-art.js": "./lake-art.js?v=d173dcf81da3",
-  "./lake.js": "./lake.js?v=d173dcf81da3",
-  "./living.js": "./living.js?v=d173dcf81da3",
-  "./looks.js": "./looks.js?v=d173dcf81da3",
-  "./main.js": "./main.js?v=d173dcf81da3",
-  "./marks.js": "./marks.js?v=d173dcf81da3",
-  "./materials.js": "./materials.js?v=d173dcf81da3",
-  "./meadow-fauna.js": "./meadow-fauna.js?v=d173dcf81da3",
-  "./meadow.js": "./meadow.js?v=d173dcf81da3",
-  "./objects.js": "./objects.js?v=d173dcf81da3",
-  "./outfit-art.js": "./outfit-art.js?v=d173dcf81da3",
-  "./packs.js": "./packs.js?v=d173dcf81da3",
-  "./pantry.js": "./pantry.js?v=d173dcf81da3",
-  "./paths.js": "./paths.js?v=d173dcf81da3",
-  "./pixels.js": "./pixels.js?v=d173dcf81da3",
-  "./poses.js": "./poses.js?v=d173dcf81da3",
-  "./relief.js": "./relief.js?v=d173dcf81da3",
-  "./resident-art.js": "./resident-art.js?v=d173dcf81da3",
-  "./seasons.js": "./seasons.js?v=d173dcf81da3",
-  "./settlement.js": "./settlement.js?v=d173dcf81da3",
-  "./ship-art.js": "./ship-art.js?v=d173dcf81da3",
-  "./solstice-art.js": "./solstice-art.js?v=d173dcf81da3",
-  "./sound.js": "./sound.js?v=d173dcf81da3",
-  "./strike-art.js": "./strike-art.js?v=d173dcf81da3",
-  "./surge.js": "./surge.js?v=d173dcf81da3",
-  "./terrain.js": "./terrain.js?v=d173dcf81da3",
-  "./thread.js": "./thread.js?v=d173dcf81da3",
-  "./tide.js": "./tide.js?v=d173dcf81da3",
-  "./umbrella.js": "./umbrella.js?v=d173dcf81da3",
-  "./view.js": "./view.js?v=d173dcf81da3",
-  "./voyage.js": "./voyage.js?v=d173dcf81da3",
-  "./wardrobe.js": "./wardrobe.js?v=d173dcf81da3",
-  "./watch.js": "./watch.js?v=d173dcf81da3",
-  "./wilds.js": "./wilds.js?v=d173dcf81da3",
-  "./workshop.js": "./workshop.js?v=d173dcf81da3",
-  "./world.js": "./world.js?v=d173dcf81da3"
+  "./actors.js": "./actors.js?v=310452c85110",
+  "./afterlife.js": "./afterlife.js?v=1e1bc890afba",
+  "./archive.js": "./archive.js?v=95d1c684d43f",
+  "./arsenal.js": "./arsenal.js?v=1030b537aebb",
+  "./atlas.js": "./atlas.js?v=ebcbaf783fb4",
+  "./avatar.js": "./avatar.js?v=2b004889ea5f",
+  "./backpack.js": "./backpack.js?v=5c25a9dbd8d7",
+  "./badger-art.js": "./badger-art.js?v=b07b61456560",
+  "./beacon-art.js": "./beacon-art.js?v=82822f1c138c",
+  "./camp.js": "./camp.js?v=63a06a2d1b2b",
+  "./carry.js": "./carry.js?v=2e04b52b25cf",
+  "./combat.js": "./combat.js?v=f2e67e1d0086",
+  "./controls.js": "./controls.js?v=e8dfecfb98b6",
+  "./cue-sheet.js": "./cue-sheet.js?v=952ab9416e86",
+  "./den.js": "./den.js?v=ba8dc7f0ed40",
+  "./ecology.js": "./ecology.js?v=594a0a13b74c",
+  "./effects.js": "./effects.js?v=8ced507e8c1a",
+  "./exposure.js": "./exposure.js?v=ee73440fd02f",
+  "./fauna.js": "./fauna.js?v=dc816759bd57",
+  "./field-art.js": "./field-art.js?v=8b5cf90534b2",
+  "./fieldbook.js": "./fieldbook.js?v=9d16ed2c534a",
+  "./fitting.js": "./fitting.js?v=3ed3395258fc",
+  "./flames.js": "./flames.js?v=6ce40ccbd4e6",
+  "./forest.js": "./forest.js?v=75a8ea2f1d20",
+  "./frontier-art.js": "./frontier-art.js?v=560c6d736ce9",
+  "./game.js": "./game.js?v=6c6aa4e15ef2",
+  "./gauges.js": "./gauges.js?v=b0d7283700c2",
+  "./gear.js": "./gear.js?v=0e707626b8c1",
+  "./harbor.js": "./harbor.js?v=647c64558cc3",
+  "./hearth.js": "./hearth.js?v=a2cb966367af",
+  "./icons.js": "./icons.js?v=ef5cdcc42b65",
+  "./implements.js": "./implements.js?v=69a944dc4ec1",
+  "./inlet.js": "./inlet.js?v=09f78fe5a3b5",
+  "./lake-art.js": "./lake-art.js?v=7aa71bd601b9",
+  "./lake.js": "./lake.js?v=47459238d83f",
+  "./living.js": "./living.js?v=94bd257c9458",
+  "./looks.js": "./looks.js?v=f8020718ee65",
+  "./main.js": "./main.js?v=371172ec447b",
+  "./marks.js": "./marks.js?v=b3423c1fd9b1",
+  "./materials.js": "./materials.js?v=38b41262b74d",
+  "./meadow-fauna.js": "./meadow-fauna.js?v=27843f1a2304",
+  "./meadow.js": "./meadow.js?v=2276cf1ff6f8",
+  "./objects.js": "./objects.js?v=07b97dd81e2c",
+  "./outfit-art.js": "./outfit-art.js?v=c42bdd57b0e3",
+  "./packs.js": "./packs.js?v=aba7c8578677",
+  "./pantry.js": "./pantry.js?v=9b8f633cacb8",
+  "./paths.js": "./paths.js?v=cdbee670b3f7",
+  "./pixels.js": "./pixels.js?v=0b3e8967f5fb",
+  "./poses.js": "./poses.js?v=643a752d37ac",
+  "./relief.js": "./relief.js?v=6720b9eabc49",
+  "./resident-art.js": "./resident-art.js?v=dc36fde46575",
+  "./seasons.js": "./seasons.js?v=237088c32c6a",
+  "./settlement.js": "./settlement.js?v=be9ff91d1079",
+  "./ship-art.js": "./ship-art.js?v=2acd6f98a343",
+  "./solstice-art.js": "./solstice-art.js?v=8d79a71a1e97",
+  "./sound.js": "./sound.js?v=fddacf673a25",
+  "./strike-art.js": "./strike-art.js?v=d4ae2904cf1e",
+  "./surge.js": "./surge.js?v=ebac0d25365a",
+  "./terrain.js": "./terrain.js?v=bf1a524cdb12",
+  "./thread.js": "./thread.js?v=ece5e6322c23",
+  "./tide.js": "./tide.js?v=572fb5c5cc17",
+  "./umbrella.js": "./umbrella.js?v=3c3e948b94d3",
+  "./view.js": "./view.js?v=2ac55a8042d5",
+  "./voyage.js": "./voyage.js?v=3150dca2b79c",
+  "./wardrobe.js": "./wardrobe.js?v=339f8f63f679",
+  "./watch.js": "./watch.js?v=1af9b43dd7b0",
+  "./wilds.js": "./wilds.js?v=6ac0c9c2169c",
+  "./workshop.js": "./workshop.js?v=817e18857606",
+  "./world.js": "./world.js?v=a9ebf89a7d8d"
  }
 }
 </script>
-<script type="module" src="./main.js?v=d173dcf81da3"></script>
+<link rel="modulepreload" href="./actors.js?v=310452c85110">
+<link rel="modulepreload" href="./afterlife.js?v=1e1bc890afba">
+<link rel="modulepreload" href="./archive.js?v=95d1c684d43f">
+<link rel="modulepreload" href="./arsenal.js?v=1030b537aebb">
+<link rel="modulepreload" href="./atlas.js?v=ebcbaf783fb4">
+<link rel="modulepreload" href="./avatar.js?v=2b004889ea5f">
+<link rel="modulepreload" href="./backpack.js?v=5c25a9dbd8d7">
+<link rel="modulepreload" href="./badger-art.js?v=b07b61456560">
+<link rel="modulepreload" href="./beacon-art.js?v=82822f1c138c">
+<link rel="modulepreload" href="./camp.js?v=63a06a2d1b2b">
+<link rel="modulepreload" href="./carry.js?v=2e04b52b25cf">
+<link rel="modulepreload" href="./combat.js?v=f2e67e1d0086">
+<link rel="modulepreload" href="./controls.js?v=e8dfecfb98b6">
+<link rel="modulepreload" href="./cue-sheet.js?v=952ab9416e86">
+<link rel="modulepreload" href="./den.js?v=ba8dc7f0ed40">
+<link rel="modulepreload" href="./ecology.js?v=594a0a13b74c">
+<link rel="modulepreload" href="./effects.js?v=8ced507e8c1a">
+<link rel="modulepreload" href="./exposure.js?v=ee73440fd02f">
+<link rel="modulepreload" href="./fauna.js?v=dc816759bd57">
+<link rel="modulepreload" href="./field-art.js?v=8b5cf90534b2">
+<link rel="modulepreload" href="./fieldbook.js?v=9d16ed2c534a">
+<link rel="modulepreload" href="./fitting.js?v=3ed3395258fc">
+<link rel="modulepreload" href="./flames.js?v=6ce40ccbd4e6">
+<link rel="modulepreload" href="./forest.js?v=75a8ea2f1d20">
+<link rel="modulepreload" href="./frontier-art.js?v=560c6d736ce9">
+<link rel="modulepreload" href="./game.js?v=6c6aa4e15ef2">
+<link rel="modulepreload" href="./gauges.js?v=b0d7283700c2">
+<link rel="modulepreload" href="./gear.js?v=0e707626b8c1">
+<link rel="modulepreload" href="./harbor.js?v=647c64558cc3">
+<link rel="modulepreload" href="./hearth.js?v=a2cb966367af">
+<link rel="modulepreload" href="./icons.js?v=ef5cdcc42b65">
+<link rel="modulepreload" href="./implements.js?v=69a944dc4ec1">
+<link rel="modulepreload" href="./inlet.js?v=09f78fe5a3b5">
+<link rel="modulepreload" href="./lake-art.js?v=7aa71bd601b9">
+<link rel="modulepreload" href="./lake.js?v=47459238d83f">
+<link rel="modulepreload" href="./living.js?v=94bd257c9458">
+<link rel="modulepreload" href="./looks.js?v=f8020718ee65">
+<link rel="modulepreload" href="./main.js?v=371172ec447b">
+<link rel="modulepreload" href="./marks.js?v=b3423c1fd9b1">
+<link rel="modulepreload" href="./materials.js?v=38b41262b74d">
+<link rel="modulepreload" href="./meadow-fauna.js?v=27843f1a2304">
+<link rel="modulepreload" href="./meadow.js?v=2276cf1ff6f8">
+<link rel="modulepreload" href="./objects.js?v=07b97dd81e2c">
+<link rel="modulepreload" href="./outfit-art.js?v=c42bdd57b0e3">
+<link rel="modulepreload" href="./packs.js?v=aba7c8578677">
+<link rel="modulepreload" href="./pantry.js?v=9b8f633cacb8">
+<link rel="modulepreload" href="./paths.js?v=cdbee670b3f7">
+<link rel="modulepreload" href="./pixels.js?v=0b3e8967f5fb">
+<link rel="modulepreload" href="./poses.js?v=643a752d37ac">
+<link rel="modulepreload" href="./relief.js?v=6720b9eabc49">
+<link rel="modulepreload" href="./resident-art.js?v=dc36fde46575">
+<link rel="modulepreload" href="./seasons.js?v=237088c32c6a">
+<link rel="modulepreload" href="./settlement.js?v=be9ff91d1079">
+<link rel="modulepreload" href="./ship-art.js?v=2acd6f98a343">
+<link rel="modulepreload" href="./solstice-art.js?v=8d79a71a1e97">
+<link rel="modulepreload" href="./sound.js?v=fddacf673a25">
+<link rel="modulepreload" href="./strike-art.js?v=d4ae2904cf1e">
+<link rel="modulepreload" href="./surge.js?v=ebac0d25365a">
+<link rel="modulepreload" href="./terrain.js?v=bf1a524cdb12">
+<link rel="modulepreload" href="./thread.js?v=ece5e6322c23">
+<link rel="modulepreload" href="./tide.js?v=572fb5c5cc17">
+<link rel="modulepreload" href="./umbrella.js?v=3c3e948b94d3">
+<link rel="modulepreload" href="./view.js?v=2ac55a8042d5">
+<link rel="modulepreload" href="./voyage.js?v=3150dca2b79c">
+<link rel="modulepreload" href="./wardrobe.js?v=339f8f63f679">
+<link rel="modulepreload" href="./watch.js?v=1af9b43dd7b0">
+<link rel="modulepreload" href="./wilds.js?v=6ac0c9c2169c">
+<link rel="modulepreload" href="./workshop.js?v=817e18857606">
+<link rel="modulepreload" href="./world.js?v=a9ebf89a7d8d">
+<script type="module" src="./main.js?v=371172ec447b"></script>
 </body>
 </html>
