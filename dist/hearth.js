@@ -204,5 +204,5 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
   for(const o of active)if(onFire(o)&&distance(o)<.84)return true
   return false
  }
- return {ignite,douse,step,sun,danger,machines,active}
+ return {ember(o){smoke(o,'kite',false);if(o.burn?.cause==='kite'){o.burn.until=data.time+7;return true}},ignite,douse,step,sun,danger,machines,active}
 }

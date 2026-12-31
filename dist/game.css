@@ -401,3 +401,8 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 .watchPanel p.provisions{font-size:13px;margin:8px 0}
 @media(max-width:460px){.driveGrid{grid-template-columns:1fr}.driveGrid section{display:grid;grid-template-columns:1fr 110px}.driveGrid section>*{grid-column:1}.driveGrid footer{grid-column:2;grid-row:1/5}}
 .craftList .bill{display:block;font-size:13px;line-height:1.6;color:#ffbb8d}
+.beaconLink{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;background:#253d49;border:1px solid #5c8b92;color:#ffda86;font-size:16px;margin:7px 0;padding:3px}
+.watchPanel .course{display:flex;align-items:center;gap:10px;border-left:3px solid #56727c;background:#162733;margin:4px 0;padding:6px 9px}
+.course.target{border-color:#f4bf71;background:#3c342e}.course.built{border-color:#7ccea2;background:#18362f}.course b{color:#ffda86}
+.watchPanel .rematches{flex-wrap:wrap}.rematches button{font-size:14px;padding:6px}
+.crates small{font-size:11px;color:#8de6cf;white-space:nowrap}

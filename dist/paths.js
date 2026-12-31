@@ -15,7 +15,7 @@ const bearing=(x,y)=>{
  const [u,v]=project(x,y)
  return Math.hypot(u,v)<10?'脚下':['右','右下','下','左下','左','左上','上','右上'][(Math.round(Math.atan2(v,u)*4/Math.PI)+8)%8]
 }
-const camp=['tent','fire','campfire','lamp','chest','vault','bench','lab','altar','pot','bed','sprinkler','cage','trap','rack']
+const camp=['tent','fire','campfire','lamp','chest','cellar','vault','bench','lab','altar','pot','bed','sprinkler','cage','trap','rack']
 const homes=['web','mudVent','pigHouse','plug','cave','hareHouse','fishHouse','moleHole','hive','pond','shellBed']
 const artwork={bank:'firefly',mudVent:'barb',web:'silk',cave:'fang',plug:'gear',pigHouse:'gold',hareHouse:'carrotSeed',fishHouse:'perch',moleHole:'stone',hive:'honey',pond:'reedRoot',shellBed:'shell'}
 export function landmarks(sim){
@@ -88,7 +88,7 @@ export function trails({sim,watch,mode,pref,toggle,dialog,button,on,close,setMod
   card(base,a.id+':'+a.start,a.id,'取回'+name(a.id),a,()=>sim.collect(a),a.cargo?'含 '+a.cargo.length+' 格':'装备')
  }
  for(const a of d.loot.filter(a=>a.spill&&!a.grave&&dist(a)<=8).sort((a,b)=>dist(a)-dist(b))){
-  card(jobs,'overflow'+a.id,a.id,'捡回'+name(a.id),a,()=>sim.collect(a),'背包放不下 ×'+(a.n||1))
+  card(jobs,'overflow'+a.id,a.id,'捡回'+name(a.id),a,()=>sim.collect(a),(a.compost?'堆肥':a.bait?'散落的诱饵':'背包放不下')+' ×'+(a.n||1))
  }
  for(const {a,id,contents,more,n} of looseStacks(d)){
   const detail=contents.size>1?[...contents].map(([k,q])=>name(k)+'×'+q).join('、'):n>1?'附近 ×'+n:''
@@ -135,7 +135,8 @@ export function trails({sim,watch,mode,pref,toggle,dialog,button,on,close,setMod
   }else if(o.burn){
    card(base,'fire'+o.t,o.t,name(t)+'失火',o,sim.rush,'救火')
   }else if(camp.includes(t)){
-   card(base,t,t,o.prism?'星露灯':name(t),o,go(o),t==='sprinkler'?(o.off||!o.fuel?'停机 ':'运行 ')+Math.ceil(o.fuel||0)+' 秒':t==='lamp'?o.off?'熄灭':'亮着':t==='tent'?sim.watch?.danger()?'守夜':o.torn?'修补':sim.timeOfDay()<DUSK?'午睡':'过夜':'使用')
+   const beacon=t==='altar'&&d.log?.lightship?.pos?.x===o.x&&d.log.lightship.pos.y===o.y
+   card(base,t,beacon?'beacon':t,beacon?'星纹台 · 四季灯塔':o.prism?'星露灯':name(t),o,go(o),t==='sprinkler'?(o.off||!o.fuel?'停机 ':'运行 ')+Math.ceil(o.fuel||0)+' 秒':t==='lamp'?o.off?'熄灭':'亮着':t==='tent'?sim.watch?.danger()?'守夜':o.torn?'修补':sim.timeOfDay()<DUSK?'午睡':'过夜':'使用')
   }else{
    const id=o.bank?'bank':t,web=t==='web',vent=t==='mudVent',asleep=o.rest>time
    const armed=web&&weapons[mode]&&mode!=='hand',act=armed&&!asleep&&dist(o)<=10

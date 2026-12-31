@@ -229,7 +229,7 @@ export function shadow(g,x,y,t){
 }
 function paintShadow(g,x,y,t){
  const {ellipse,c}=g,big=treeTypes.includes(t)
- const size=big?9:({pigHouse:19,hareHouse:21,fishHouse:18,bench:13,lab:14,chest:10,vault:13,rack:9,burrow:10,moleHole:9,web:12,mudVent:10,altar:14,tent:18,pot:13,fire:12,bed:14,ripe:14,rock:12,berry:10,reed:8,hero:8,bush:10,grass:7,twig:7})[t]||5
+ const size=big?9:({pigHouse:19,hareHouse:21,fishHouse:18,bench:13,cellar:13,kite:15,frost:17,lab:14,chest:10,vault:13,rack:9,burrow:10,moleHole:9,web:12,mudVent:10,altar:14,tent:18,pot:13,fire:12,bed:14,ripe:14,rock:12,berry:10,reed:8,hero:8,bush:10,grass:7,twig:7})[t]||5
  c.globalAlpha=.29
  ellipse(x+2,y+1,size+1,Math.max(2,Math.round(size*.37)),'#813d30')
  c.globalAlpha=.38;ellipse(x,y,Math.max(3,size-2),Math.max(1,Math.round(size*.23)),'#5c3634');c.globalAlpha=1

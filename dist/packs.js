@@ -1,3 +1,4 @@
+import {pull,changeTemp,datesFor} from './pantry.js'
 import {life,take,storeItem} from './gear.js'
 import {armor,boxSize} from './arsenal.js'
 import {at,pass,cell} from './world.js'
@@ -44,14 +45,15 @@ function remove(d,id,n,index=0){
  if(life(id)){
   if(index)d.kit[id].unshift(...d.kit[id].splice(index,1))
   r.unit=take(d,id)
- }else d.inv[id]-=n
+ }else{r.fresh=pull(d,id,n,index*limit(id));d.inv[id]-=n}
  return r
 }
-function insert(container,stack,cap){
+function insert(d,container,stack,cap,cold){
  const {id}=stack
  if(!stack.unit){
   for(const row of container)if(row.id===id){
    const k=Math.min(stack.n,limit(id)-row.n)
+   if(k&&stack.fresh){const a=datesFor(d,row,cold);a.push(...stack.fresh.splice(0,k));a.sort((a,b)=>a-b)}
    row.n+=k;stack.n-=k
    if(!stack.n)return
   }
@@ -103,10 +105,10 @@ export function inventory(d,{msg,fx,sound,stop,name}){
  function commit(){
   organize(d);sound('shift');fx('save')
  }
- function stow(id,n=1,unit){
+ function stow(id,n=1,unit,fresh){
   const got=Math.min(n,free(d,id))
-  if(got){storeItem(d,id,got,unit);fx('gain',{id,n:got})}
-  if(got<n){ground(d,{id,n:n-got,unit,spill:true});msg('背包满了，余下的'+name(id)+'留在脚边')}
+  if(got){storeItem(d,id,got,unit,fresh);fx('gain',{id,n:got})}
+  if(got<n){ground(d,{id,n:n-got,unit,fresh:fresh?.slice(got),spill:true});msg('背包满了，余下的'+name(id)+'留在脚边')}
   return got
  }
  function removeWear(slot,defer=false){
@@ -139,7 +141,7 @@ export function inventory(d,{msg,fx,sound,stop,name}){
    organize(d)
    for(const r of drop.cargo||[]){
     const old=used(d.inv)
-    stow(r.id,r.n,r.unit)
+    stow(r.id,r.n,r.unit,r.fresh)
     if(used(d.inv)>old&&r.pocket>=baseSize&&r.pocket<capacity(d)&&!d.slots[r.pocket]){
      while(d.slots.length<=r.pocket)d.slots.push('')
      d.slots[r.pocket]=r.id
@@ -168,12 +170,15 @@ export function inventory(d,{msg,fx,sound,stop,name}){
    const id=row.id,space=(boxSize[o.t]-list.length)*limit(id)+list.reduce((a,k)=>a+(k.id===id?limit(id)-k.n:0),0)
    n=Math.min(space,n,row.n)
    if(!n)return 0
-   insert(list,remove(d,id,n,row.index),boxSize[o.t])
+   const removed=remove(d,id,n,row.index)
+   if(o.t==='cellar')removed.fresh=changeTemp(d,removed.fresh,4)
+   insert(d,list,removed,boxSize[o.t],o.t==='cellar')
   }else{
    const r=list[index];if(!r)return 0
    n=Math.min(r.n,free(d,r.id),n)
    if(!n)return 0
-   storeItem(d,r.id,n,r.unit)
+   const fresh=datesFor(d,r,o.t==='cellar')?.splice(0,n)
+   storeItem(d,r.id,n,r.unit,o.t==='cellar'?changeTemp(d,fresh,.25):fresh)
    if(!(r.n-=n))list.splice(index,1)
   }
   commit();return n
@@ -183,7 +188,7 @@ export function inventory(d,{msg,fx,sound,stop,name}){
   const total=b.n||1,got=Math.min(total,free(d,b.id))
   if(!got)return false
   if(b.units)for(const u of b.units.splice(0,got))storeItem(d,b.id,1,u)
-  else storeItem(d,b.id,got,b.unit)
+  else storeItem(d,b.id,got,b.unit,datesFor(d,b)?.splice(0,got))
   if(got===total)d.loot.splice(d.loot.indexOf(b),1)
   else b.n=total-got
   fx('gain',{id:b.id,n:got})
@@ -203,11 +208,11 @@ export function inventory(d,{msg,fx,sound,stop,name}){
   for(const slot of ['body','head']){
    const g=armor[p.worn[slot]?.id]?.guard
    if(!g)continue
-   const absorbed=Math.min(rem*g,p.worn[slot].left)
+   const absorbed=Math.max(0,Math.min(rem*g,p.worn[slot].left,rem-raw*.2))
    rem-=absorbed;wearDown(slot,absorbed)
   }
   if(raw-rem>1)sound('snap')
-  return Math.max(1,Math.round(rem))
+  return Math.max(1,Math.ceil(raw*.2),Math.round(rem))
  }
  return {stow,equip,unequip,transfer,acquire,wearDown,absorb}
 }

@@ -3,6 +3,12 @@ import {ruin} from './relief.js'
 import {drawSieve,hasPan,radius,starGlow} from './tide.js'
 import {combatArt,hpBar,bogSignals} from './strike-art.js'
 import {weapons,lampRadius} from './arsenal.js'
+import {packet} from './ship-art.js'
+import {springArt} from './surge.js'
+import {solstice} from './solstice-art.js'
+import {beacon} from './beacon-art.js'
+import {towerAt} from './voyage.js'
+const giant=k=>k==='kite'||k==='frost'
 import {badger} from './badger-art.js'
 import {drawResident} from './resident-art.js'
 import {makeExposure,exposure,screenRim} from './exposure.js'
@@ -27,6 +33,15 @@ import {treeSeeds} from './seasons.js'
 const variety=(x,y,t,seed)=>t==='maple'&&y===1&&x===4?0:t==='maple'&&y===3&&x===5?9:
  t==='oak'&&x===-2&&y===-1?4:t==='oak'&&x===3&&y===-1?3:
  Math.floor(hash(x,y,seed)*(treeTypes.includes(t)?10:3))
+let cachedBeacon
+function beaconSprite(stage,t,night){
+ const step=Math.floor(t*12)
+ if(cachedBeacon?.step===step&&cachedBeacon.stage===stage&&cachedBeacon.night===night)return cachedBeacon
+ const c=surface(54,76),cx=27,cy=65
+ beacon(paint(c),cx,cy,stage,t,night)
+ const alpha=c.getImageData(0,0,54,76).data
+ return cachedBeacon={stage,step,night,img:c.canvas,cx,cy,opaque:(x,y)=>Math.abs(x)<23&&y>=-cy&&y<10&&alpha[4*((Math.floor(y)+cy)*54+Math.floor(x)+cx)+3]>80}
+}
 const smallTargets=new Set([...Object.keys(homeTips),'stone','twig','flower','mush','berry','grass','reed','stump','ripe','shoot','fungus'])
 const edgeSamples=[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]]
 
@@ -99,9 +114,13 @@ export function createView(canvas,sim,overlay){
    for(let i=items.length-1;i>=0;i--){
     const it=items[i],a=it.animal||it.rabbit?.source
     if(!a||!sim.combat.alive(a))continue
-    const dy=it.y-v,bat=a.kind==='bat',big=a.kind==='yak'||a.kind==='badger'
-    if(Math.abs(it.x-u)<(big?16:11)&&dy>=(bat?10:-3)&&dy<(bat||big?31:a.kind==='rabbit'?15:23))return {x:a.x,y:a.y,t:a.kind,foe:a}
+    const dy=it.y-v,bat=a.kind==='bat',big=giant(a.kind)||a.kind==='yak'||a.kind==='badger'
+    if(Math.abs(it.x-u)<(giant(a.kind)?23:big?16:11)&&dy>=(bat?10:-3)&&dy<(giant(a.kind)?48:bat||big?31:a.kind==='rabbit'?15:23))return {x:a.x,y:a.y,t:a.kind,foe:a}
    }
+  }
+  if(tool==='hand'){
+   const boat=items.find(i=>i.packet&&Math.abs(i.x-u)<18&&v>=i.y-36&&v<=i.y+2)
+   if(boat)return {...boat.packet,t:'接船卸货',packet:true}
   }
   if(tool==='net'||tool==='study'){
    let hit,r=tool==='net'?15:9
@@ -112,9 +131,9 @@ export function createView(canvas,sim,overlay){
    if(hit)return {...hit.bug.home,bug:hit.bug,t:hit.bug.kind}
   }
   if(['study','hand','fruit','shell','mush','razor'].includes(tool)){
-   const it=items.find(it=>it.animal&&!it.animal.leaving&&Math.abs(it.x-u)<(['yak','badger'].includes(it.animal.kind)?16:9)&&Math.abs(it.y-(it.animal.kind==='bat'?20:9)-v)<10)
+   const it=items.find(it=>it.animal&&!it.animal.leaving&&Math.abs(it.x-u)<(['yak','badger','frost','kite'].includes(it.animal.kind)?16:9)&&Math.abs(it.y-(it.animal.kind==='bat'?20:9)-v)<10)
    if(it){
-    if(it.animal.kind==='badger')return {...it.animal,foe:it.animal,t:'badger'}
+    if(it.animal.kind==='badger'||giant(it.animal.kind))return {...it.animal,foe:it.animal,t:it.animal.kind}
     if(it.animal.kind==='yak')return {...it.animal,yak:it.animal,t:'yak'}
     const o=at(w,it.animal.home.x,it.animal.home.y)
     if(o&&(tool==='study'||tool==='hand'||housing.includes(o.t)))return o
@@ -169,6 +188,7 @@ export function createView(canvas,sim,overlay){
    const elapsed=fx.since(k)
    return elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
   }
+  const lightship=towerAt(sim.data),stage=sim.data.log.lightship?.stage
   const objects=[],lights=[],range=iso?Math.ceil(W/48+H/24)+6:Math.ceil(Math.max(W,H)/(TILE*2))+6
   let focus=pointer&&pick(...pointer)
   for(let j=Math.floor(p.y-range);j<=p.y+range;j++)for(let i=Math.floor(p.x-range);i<=p.x+range;i++){
@@ -181,6 +201,7 @@ export function createView(canvas,sim,overlay){
    const o=at(w,i,j);if(!o)continue
    let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
    if(isHearth(o.t)&&o.fuel>0||onFire(o))lights.push([x,y-4,Math.round(fireRadius(o)*TILE),null,true])
+   if(lightship&&lightship.x===o.x&&lightship.y===o.y&&stage>=2)lights.push([x,y,(stage===4?8:5)*TILE,null,true,true,'beacon'])
    if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41,null,true])
    if(o.t==='lamp'&&!o.off&&!onFire(o))lights.push([x,y,Math.round(radius(o)*TILE),o.beam,true,o.prism])
    if(big&&x>=-104&&x<=W+50&&y>=-54&&y<=H+12)
@@ -305,12 +326,22 @@ export function createView(canvas,sim,overlay){
     if(a.kind!=='arm')shadow(g,x,y,a.kind)
     objects.push({x,y,animal:a,u,left,alpha})
    }
-   if(a.kind==='badger')for(const dx of [-11,0,11])visibleHarvest.push({x:x+dx,y:y-17,base:y+1})
+   if(giant(a.kind)||a.kind==='badger')for(const dx of [-11,0,11])visibleHarvest.push({x:x+dx,y:y-17,base:y+1})
    if(Math.hypot(wx-p.x,wy-p.y)<4.6)visibleHarvest.push({x,y:y-9,base:y+1})
+  }
+  const port=sim.watch?.tower?.berth()
+  if(port){
+   const [x,y]=screen(port.x,port.y)
+   objects.push({x,y,packet:port})
   }
   objects.sort((a,b)=>(a.underfoot?py-1:a.y)-(b.underfoot?py-1:b.y)||a.x-b.x);items=objects
   for(let it of objects){
    let {x,y,obj:o,v,big,k}=it
+   if(it.packet){
+    if(Math.hypot(x-px,y-py)<25)c.globalAlpha=.42
+    packet(g,x,y,reduce?0:t,w.eco.ice,sim.watch.tower.log.ship.id)
+    c.globalAlpha=1;continue
+   }
    if(it.f){drawTreeFall(g,x,Math.round(y),it.f,sim.data.time,season,v);continue}
    if(it.d){drawDrop(g,it,t);continue}
    if(it.player){
@@ -345,7 +376,7 @@ export function createView(canvas,sim,overlay){
    }
    if(it.animal){
     c.globalAlpha=it.alpha
-    const renderAnimal=it.animal.kind==='badger'?badger:drawResident
+    const renderAnimal=giant(it.animal.kind)?solstice:it.animal.kind==='badger'?badger:drawResident
     renderAnimal(g,x,y,it.animal,it.u,it.left,t,sim.data.time,sim.combat?.pose(it.animal))
     hpBar(g,x,y,it.animal,focus?.foe===it.animal)
     c.globalAlpha=1;continue
@@ -366,9 +397,10 @@ export function createView(canvas,sim,overlay){
    if(o.t==='shoot')v=clamp(Math.floor(o.age/5),0,2)
    if(o.t==='sapling')v=Math.min(2,Math.floor((sim.data.time-o.planted)/98))
    const kind=o.charred?'charred':o.t==='fire'&&o.fuel<=0?'ashes':o.t
-   const art=it.art=sprite(kind,isHearth(kind)?fireLevel(o.fuel)*8+Math.floor(t*10)%8:v,season)
+   const isBeacon=kind==='altar'&&lightship?.x===o.x&&lightship?.y===o.y
+   const art=it.art=isBeacon?beaconSprite(stage,reduce?0:t,sim.timeOfDay()>=DUSK):sprite(kind,isHearth(kind)?fireLevel(o.fuel)*8+Math.floor(t*10)%8:v,season)
    const dx=big||kind==='rock'||kind==='plug'?recoil(k,big):0
-   const tall=big||structures.includes(o.t)||o.t==='vault'||o.t==='altar'||o.t==='lab'||o.t==='sprinkler'
+   const tall=big||structures.includes(o.t)||o.t==='cellar'||o.t==='vault'||o.t==='altar'||o.t==='lab'||o.t==='sprinkler'
    it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(tall?25:10)&&(tall||y-py<14)
    it.split=big?-15:-4
    it.shift=dx
@@ -510,13 +542,35 @@ export function createView(canvas,sim,overlay){
    let grd=c.createRadialGradient(x,y,0,x,y,rad)
    if(cool){grd.addColorStop(0,'#75e5ff91');grd.addColorStop(.34,'#318fd752');grd.addColorStop(1,'#2834ae00')}
    else{grd.addColorStop(0,'#ffb437ad');grd.addColorStop(.32,'#f5862b61');grd.addColorStop(1,'#f1710300')}
-   if(worn)c.globalAlpha=night>.1?.62:.29
+   if(worn)c.globalAlpha=worn==='beacon'?(night>.1?.31:.10):night>.1?.62:.29
    c.fillStyle=grd;c.fillRect(x-r*2,y-r*2,r*4,r*4)
    if(worn)c.globalAlpha=1
    if(beam||iso&&hearth)c.restore()
   }
   c.globalCompositeOperation='source-over'
   wildlife(g,sim,screen,t,true,reduce,insects)
+  if(sim.watch?.fog?.()){
+   // Wisps drift behind the warning rings. Lit silhouettes stay legible.
+   const lit=sim.eco.bright(p.x,p.y)
+   c.save()
+   c.globalAlpha=lit?.11:.25
+   g.box(0,0,W,H,'#9bb7bb')
+   const drift=reduce?0:Math.floor(t*9)
+   for(let n=0;n<54;n++){
+    const x=(n*137+drift*(n%3+1))%(W+180)-90,y=(n*73)%(H+40)-20
+    const gap=Math.hypot(x-px,y-py)
+    if(gap<60&&lit)continue
+    c.globalAlpha=(lit?.11:.17)*Math.min(1,gap/100)
+    const color=n%3?'#bbdfde':'#e0eee6'
+    g.box(x-46,y,92,4,color);g.box(x-31,y-3,47,3,color)
+    g.box(x-16,y-6,24,3,color);g.box(x-20,y+4,53,2,color)
+    g.box(x+19,y-3,12,3,color);g.box(x-61,y+1,14,2,color)
+   }
+   c.restore()
+  }
+  if(sim.watch?.r.running&&sim.watch.r.type==='flood'){
+   for(const leak of sim.watch.r.gaps)springArt(g,...screen(leak.x,leak.y),leak.seal,reduce?0:t)
+  }
   if(sim.combat)bogSignals(g,sim,screen,reduce)
   // The warning must remain visible above overhanging branches and rain.
   for(const {x,y} of warnings){
@@ -565,6 +619,11 @@ export function createView(canvas,sim,overlay){
   for(let j=0;j<2;j++)cam[j]+=Math.abs(cam[j]-q[j])>110?q[j]-cam[j]:(q[j]-cam[j])*(1-Math.exp(-dt*19))
   fx.step(dt,reduced)
   offset=[Math.round(W*.5-cam[0]),Math.round(H*(H<268?.48:.505)-cam[1])]
+  if(!reduce&&speech.impact){
+   const hit=speech.impact,f=clamp((speech.now-hit.until)/99,0,1)
+   const k=Math.cos(f*7)*(1-f)
+   offset[0]+=Math.round(hit.x*k);offset[1]+=Math.round(hit.y*k)
+  }
   land.draw(c,w,offset[0],offset[1],t,sim.sky.season)
   fx.ground(offset)
   drawWorld(dt)

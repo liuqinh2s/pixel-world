@@ -9,7 +9,7 @@ export const repairs={
  bed:{wood:1,fiber:1},rack:{fiber:2,wood:1},trap:{stick:1,silk:2},cage:{gold:2,stick:3}
 }
 export const ruin=o=>o?.t==='stump'&&o.charred&&repairs[o.tree]?o.tree:null
-const camp=o=>o&&(repairs[o.t]||['altar','vault','pot','fire','sprinkler','apiary'].includes(o.t))
+const camp=o=>o&&(repairs[o.t]||['cellar','altar','vault','pot','fire','sprinkler','apiary'].includes(o.t))
 export function threatens(w,a){
  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if(camp(at(w,a.x+i,a.y+j)))return true
  return false
@@ -74,7 +74,7 @@ export function relief(data,eco,burning,{msg,sound,fx}){
    for(const a of [...loot]){
     if(a.manual&&!a.spill&&!a.grave&&!a.cargo&&a.ox===x&&a.oy===y&&a.x===x&&a.y===y&&
        (frame?.when==null||frame.when===a.start)&&a.n>0&&o.contents.length<10){
-     const row={id:a.id,n:a.n}
+     const row={id:a.id,n:a.n,fresh:a.fresh}
      if(a.unit)row.unit=a.unit
      if(a.units)row.units=a.units
      o.contents.push(row);loot.splice(loot.indexOf(a),1)

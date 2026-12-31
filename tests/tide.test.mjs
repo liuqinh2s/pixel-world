@@ -26,17 +26,17 @@ function setup(g=1){
  return {d,w,s,p:d.p,run,supply,enemy}
 }
 const reload=d=>loadData(saveData(d,true))
-test('a single lab order consumes shared subrecipes once, checks wear and never double-spends',()=>{
+test('a single lab order consumes shared subrecipes once, ignores legacy wear and never double-spends',()=>{
  const {d,s,supply,w}=setup()
  const bench=put(w,1,0,'bench',{unit:{left:3}})
  supply({wood:16,stone:12,gold:4})
- assert.equal(s.assembly('lab',bench,true),undefined)
+ assert.ok(s.assembly('lab',bench))
  assert.equal(d.inv.wood,16);assert.equal(bench.unit.left,3)
- bench.unit.left=4
+ bench.unit.left=1
  assert.deepEqual(s.assembly('lab').cost,{wood:16,stone:12,gold:4})
  assert.equal(s.assembly('lab',bench,true),true)
  assert.equal(d.inv.lab,1);assert.equal(d.inv.gold,0);assert.equal(d.inv.stone,0)
- assert.equal(at(w,1,0),undefined)
+ assert.equal(at(w,1,0),bench);assert.equal(bench.unit.left,1)
  assert.deepEqual(new Set(reload(d).p.learned),new Set(['board','cut','circuit','lab']))
  assert.ok(!s.assembly('lab',bench,true))
 })

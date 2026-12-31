@@ -1,3 +1,4 @@
+import {inLight} from './voyage.js'
 import {sediment,radius} from './tide.js'
 import {lampRadius} from './arsenal.js'
 import {fireRadius} from './hearth.js'
@@ -56,6 +57,7 @@ export function nature(data,lights,event){
   flares.push({x,y,until:data.time+9})
  }
  function bright(x,y,portable=true,quiet=false){
+  if(inLight(data,x,y))return true
   if(flares.some(s=>s.until>data.time&&Math.hypot(x-s.x,y-s.y)<2.65))return true
   // With a net raised, the player shades carried lights. The glow at
   // the player's feet still counts for survival, not insect attraction.

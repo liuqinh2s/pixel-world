@@ -1,3 +1,4 @@
+import {pull} from './pantry.js'
 import {R,cell,pass,pathTo,clamp} from './world.js'
 import {armor} from './arsenal.js'
 import {life,take} from './gear.js'
@@ -37,7 +38,7 @@ export function fall(data,reason){
   const spot=spots.shift()||center
   const d={...spot,id,ox:x,oy:y,manual:true,n:count,grave,start:data.time,slot:n++%10}
   if(life(id))d.units=Array.from({length:count},()=>take(data,id))
-  else inv[id]=0
+  else{d.fresh=pull(data,id,count);inv[id]=0}
   loot.push(d)
  }
  Object.assign(p,{spirit,hp:0,walking:false,aboard:false,umbrella:false,lantern:false,torch:0,bait:0,wrap:0,veil:0})

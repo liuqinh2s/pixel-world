@@ -1,3 +1,4 @@
+import {remaining} from './pantry.js'
 import {organize,stackAt,capacity,used,baseSize} from './packs.js'
 import {weapons,armor} from './arsenal.js'
 import {pic} from './icons.js'
@@ -13,7 +14,7 @@ export function hint(id,data){
   return '攻击 '+power+(ammo?' · '+(ammo==='mind'?'精神 −3':name(ammo)+' ×'+(data.inv[ammo]||0)):'')+' · 点目标或按 F'
  }
  const raw=data.log?.dens?.raw
- if(data.time>=630&&raw?.id===id&&raw.n>=2)return '已吃腻 · 饱食只加 '+Math.floor(food[id][0]/3)+'，换种食物即可恢复'
+ if(data.time>=630&&raw?.id===id&&raw.n>=2)return remaining(data,id)+' · 已吃腻 · 饱食只加 '+Math.floor(food[id][0]/3)+'，换种食物即可恢复'
  const info={
   poultice:'点自己包扎 · 生命 +24',flask:'点自己饮用 · 生命 +70',rack:'点空地摆放 · 用铲子收回',
   seed:'点菜圃试种，或给捕鸟陷阱放饵',bird:'放入鸟笼',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作灭火器',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'精炼成莎草纸',gold:'制作齿轮研究台与电子元件',gear:'白天点猪人房换 2 块金，也可留作灭火器零件',comb:'制作蜂箱',veil:'点自己戴上',razor:'点熟睡的牦牛剪毛',
@@ -29,7 +30,7 @@ export function hint(id,data){
  if(info[id])return info[id]
  if(id==='meat')return '点火堆烤熟 · 生吃损失生命和精神'
  if(id==='darkMeat')return '用来合成蓝萤晶 · 生吃损失生命和精神'
- if(food[id])return '点自己吃掉'+(['veg','fruit'].includes(id)?'，点兔子投喂':'')
+ if(food[id])return (remaining(data,id)?remaining(data,id)+' · ':'')+'点自己吃掉'+(['veg','fruit'].includes(id)?'，点兔子投喂':'')
  if(treeSeeds[id])return '剩 '+data.inv[id]+' 颗 · 点地或拖动连种'
  if(seedNames[id])return '点空菜圃播种'
  if(id.startsWith('sod'))return '点裸土铺地'
@@ -104,15 +105,16 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
   const slots=d.slots,total=d.p?capacity(d):Math.max(count,slots.length),cap=count*lanes,pages=Math.max(1,Math.ceil((total-count)/cap))
   cursor=Math.max(0,Math.min(cursor,pages-1))
   const ratio=id=>life(id)?Math.max(1,Math.ceil(100*condition(d,id)/life(id))):0
-  const key=JSON.stringify([mode,count,lanes,pockets.hidden,cursor,total,d.p?.torch>0,d.p?.worn,d.p?.savedCargo?.length,slots.map(k=>[k,d.inv[k],ratio(k),d.kit?.[k]])])
+  const key=JSON.stringify([mode,Math.floor((d.time||0)/21),count,lanes,pockets.hidden,cursor,total,d.p?.torch>0,d.p?.worn,d.p?.savedCargo?.length,slots.map(k=>[k,d.inv[k],ratio(k),d.kit?.[k]])])
   if(key===signature)return
   signature=key
   const cell=i=>{
    if(i>=total)return ''
    const {id,index,n,unit}=stackAt(d,i),sel=!!id&&mode===id&&!index
-   const pct=armor[id]?.space?0:unit?Math.max(1,Math.ceil(unit.left/life(id)*100)):ratio(id)
+   const pct=armor[id]?.space||id==='bench'?0:unit?Math.max(1,Math.ceil(unit.left/life(id)*100)):ratio(id)
    const extra=d.p&&i>=baseSize
-   const tag=(extra?'背包扩展 · ':'')+(id?name(id)+(id==='torch'&&d.p?.torch>0?' · 燃烧中':'')+(n>1?' ×'+n:'')+(pct?' · 耐久 '+pct+'%':''):'空格')
+   const fresh=id?remaining(d,id):''
+   const tag=(extra?'背包扩展 · ':'')+(id?name(id)+(id==='torch'&&d.p?.torch>0?' · 燃烧中':'')+(n>1?' ×'+n:'')+(fresh?' · '+fresh:'')+(pct?' · 耐久 '+pct+'%':''):'空格')
    return '<button data-pos="'+i+'" id="pocket'+i+'" aria-label="'+tag+'" title="'+tag+'" aria-pressed="'+sel+'" class="pocket'+(extra?' extended':'')+(sel?' chosen':'')+'">'+
     (id?pic(id)+(n>1?'<b>'+n+'</b>':'')+(pct?'<i><em style="width:'+pct+'%;background:'+(pct<20?'#ff6947':pct<50?'#ffb347':'#96dc87')+'"></em></i>':''):'')+'</button>'
   }

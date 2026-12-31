@@ -5,8 +5,8 @@ export const wildNames={
  burrow:'兔洞',hive:'野蜂巢',apiary:'蜂箱',web:'蜘蛛巢',moleHole:'鼹鼠洞',pond:'蛙塘',
  mudVent:'泥沼气孔',plug:'裂隙岩',cave:'蝠洞',pigHouse:'猪人房',hareHouse:'兔人房',fishHouse:'鱼人房',
  shellBed:'潮贝滩',bee:'蜜蜂',butterfly:'蝴蝶',firefly:'萤火虫',flies:'萤火虫',silk:'蛛丝',wool:'牦牛绒',
- shell:'彩贝',feather:'火鸡尾羽',honey:'蜂蜜',salve:'蜂蜜绷带',lining:'绒羽披肩',lure:'贝壳鱼饵',
- badger:'苔角獾',rabbit:'野兔',guard:'护巢蜂',webSpider:'林蛛',mole:'鼹鼠',yak:'牦牛',turkey:'火鸡',pig:'猪人',hare:'兔人',fin:'鱼人',arm:'泥沼触手',bat:'洞蝠'
+ shell:'彩贝',feather:'赤色尾羽',honey:'蜂蜜',salve:'蜂蜜绷带',lining:'绒羽披肩',lure:'贝壳鱼饵',
+ kite:'赤翎鸢',frost:'霜背兽',badger:'苔角獾',rabbit:'野兔',guard:'护巢蜂',webSpider:'林蛛',mole:'鼹鼠',yak:'牦牛',turkey:'火鸡',pig:'猪人',hare:'兔人',fin:'鱼人',arm:'泥沼触手',bat:'洞蝠'
 }
 export const wildPlans={
  apiary:{table:2,cost:{board:2,bee:4,comb:1},desc:'四格内留花，蜜蜂酿蜜并给菜圃授粉。黄昏后采蜜安全。'},
@@ -35,14 +35,14 @@ export const homeTips={
  shellBed:'潮水会带来新的彩贝。能制鱼饵，也能和鱼人换鱼。'
 }
 export const resident={burrow:'rabbit',hive:'bee',apiary:'bee',web:'webSpider',moleHole:'mole',pond:'frog',berry:'turkey',pigHouse:'pig',hareHouse:'hare',fishHouse:'fin',mudVent:'arm',cave:'bat',flower:'butterfly'}
-export const hostile=['badger','webSpider','arm','bat']
+export const hostile=['kite','frost','badger','webSpider','arm','bat']
 export const gardenProducts={web:'silk',moleHole:'stone',shellBed:'shell',cave:'stone',apiary:'honey'}
 export function hasProduct(o,now,sky){
  if(o.t==='web'&&(now%DAY>=121||sky?.wet||o.awakeUntil>now)||o.t==='cave'&&now%DAY>=121)return false
  if(o.t==='apiary')return o.honey>0
  return !!gardenProducts[o.t]&&!(o.again>now)
 }
-export const localAnimal=k=>['badger','yak','pig','hare','fin','webSpider','mole','turkey','arm','bat','rabbit'].includes(k)
+export const localAnimal=k=>['kite','frost','badger','yak','pig','hare','fin','webSpider','mole','turkey','arm','bat','rabbit'].includes(k)
 export const awake=(t,night)=>t==='hareHouse'?night:!night
 export function homeInfo(o,now){
  if(!o||!homeTips[o.t])return ''

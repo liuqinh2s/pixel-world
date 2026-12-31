@@ -1,3 +1,5 @@
+import {solsticeIcon} from './solstice-art.js'
+import {beaconIcon,cellarIcon} from './beacon-art.js'
 import {badgerIcon} from './badger-art.js'
 import {fieldIcon} from './outfit-art.js'
 import {newIcon} from './frontier-art.js'
@@ -16,6 +18,9 @@ export function inventoryCanvas(id){
  const c=surface(24,24),{poly,box,line,ellipse,dot,grid}=paint(c),cream='#fff0bf'
  const palette={k:dark,w:'#fff6ce',p:'#ff9391',l:'#ff624a',s:'#cc283b',r:'#801b37',b:'#ae4b51',c:'#fac794',m:'#eb847c'}
  if(!fieldIcon(paint(c),id)&&!newIcon(paint(c),id)&&!inventoryArt(paint(c),id))switch(id){
+ case 'frost':case 'kite':solsticeIcon(paint(c),12,12,id);break
+ case 'beacon':beaconIcon(paint(c),12,12);break
+ case 'cellar':cellarIcon(paint(c),12,12);break
  case 'badger':case 'elder':badgerIcon(paint(c),12,12,id==='elder');break
  case 'hp':grid(3,4,['..pppp......pppp..','.plllls....plllls.','plwwllls..plllllls','plwlllllssllllllls','plwlllllllllllllls','plllllllllllllllls','slllllllllllllllss','slllllllllllllllsr','.slllllllllllllsr.','..slllllllllllsr..','...sslllllllssr...','....ssslllsssr....','.....sssssssr.....','......rssssr......','.......rssr.......','........rr........'],palette);break
  case 'mind':grid(3,4,['.....ppp..ppp.....','...ppwwpbpcwppp...','..pcpppmbpppppmp..','.pcpmmppbmpmmppmp.','.ppppbmmbmpbbmppp.','pcmmppppbppppmmpmp','pcmmpmppbmmpmpmmmp','ppppmbmmbmmmpmpppm','mpmpmpppbppmmbmmpm','.mpmbppmbpmpmmpmm.','.bmmmpmmbmpppmmmb.','..bppbppbbpmbppb..','...bmmpmbbmmmmm...','....bbbb..bbmm....','...........bcm....','............bm....'],palette);break

@@ -1,5 +1,6 @@
 // Light from the upper left. All anchors are ground-relative, in native pixels.
 // The world sprite renderer supplies the final one-pixel outer stroke.
+import {cellar} from './beacon-art.js'
 import {dark as ink, bark as B, tan as T, slate as S} from './pixels.js'
 
 const roof=['#5f2836','#8e2d28','#b63f27','#d75827','#ed7835','#ffb653']
@@ -97,6 +98,7 @@ export function settlement(d,t,v=0){
  case 'fishHouse':marshHut(d,v);break
  case 'burrow':case 'moleHole':case 'web':case 'mudVent':warren(d,t);break
  case 'chest':coffer(d);break
+ case 'cellar':cellar(d,0,0,true);break
  case 'vault':strongbox(d);break
  case 'rack':strawPost(d);break
  case 'bench':research(d);break

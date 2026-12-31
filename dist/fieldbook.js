@@ -1,3 +1,4 @@
+import {remaining} from './pantry.js'
 import {recipes,name} from './game.js'
 import {treeSeeds} from './seasons.js'
 import {life} from './gear.js'
@@ -11,7 +12,7 @@ export const shelf={
  tech:['科技',['bench','lab','altar','rope','board','cut','paper','circuit','star']],
  arms:['武器',['club','sling','spear','bow','arrow','sabre','thorn','ember','rack']],
  suit:['装备',['pack','bark','hauler','helm','scale','miner','cowl','hood','ward','veil','lining']],
- camp:['营地',['chest','fire','bed','tent','pot','lamp','bridge','logBed','berrySeed','vault','sprinkler','campfire']],
+ camp:['营地',['chest','cellar','fire','bed','tent','pot','lamp','bridge','logBed','berrySeed','vault','sprinkler','campfire']],
  tools:['工具',['axe','pick','shovel','can','umbrella','net','rod','boat','lantern','razor','study','torch']],
  wild:['野外',['poultice','salve','lure','trap','cage','apiary','flask']]
 }
@@ -48,7 +49,7 @@ export function creation({sim,table,tab,watch,dialog,choice,button,cost,on,close
   const r=recipes[id],w=weapons[id],n=tier(id),ok=can(id),batch=!ok&&sim.assembly(id,table)
   const badge=d.p.learned?.includes(id)?'已掌握':levels[n]
   const header=name(id)+(r.qty?' ×'+r.qty:'')+'<span class="lifetime">'+badge+'</span>'+
-   (w?'<span class="lifetime">伤害 '+w[0]+'</span>':'')+(life(id)&&!armor[id]?.space?'<span class="lifetime">耐久 '+life(id)+'</span>':'')
+   (w?'<span class="lifetime">伤害 '+w[0]+'</span>':'')+(life(id)&&id!=='bench'&&!armor[id]?.space?'<span class="lifetime">耐久 '+life(id)+'</span>':'')
   const raw=Object.entries(shortageFor(id,d.inv))
   const bill=!ok&&Object.keys(r.cost).some(k=>recipes[k])&&raw.length?'<span class="bill">基础材料还差 '+raw.map(([k,n])=>name(k)+' ×'+n).join('、')+'</span>':''
   let html=choice(id,header+(batch?'<span class="lifetime">可连做</span>':''),r.desc,cost(r.cost,true)+bill,!ok&&!batch)
@@ -77,9 +78,9 @@ export function creation({sim,table,tab,watch,dialog,choice,button,cost,on,close
   const tabs=Object.entries(shelf).map(([k,[label]])=>button(label,'craft-'+k,k===tab)).join('')
   const tech=tab==='tech',rank=haveTier()
   const summary=tech?'<div class="research"><div>'+benches.slice(1).map((k,i)=>'<span class="'+(rank>i?'lit':'')+'">'+pic(k)+levels[i+1]+'</span>').join('<i>›</i>')+'</div>在对应或更高阶机器旁首次制作，精神 +12。学会后可随身做。</div>':''
-  const station=table&&tech?'<div class="row">'+button(table.t==='bench'?'收起研究台 · 还可研制 '+table.unit.left+' 次':'拆除并收回材料','recover')+'</div>':''
+  const station=table&&tech?'<div class="row">'+button(table.t==='bench'?'收起研究台 · 永久可用':'拆除并收回材料','recover')+'</div>':''
   dialog((rank?tierNames[rank]:'制作')+'　'+used(d.inv)+' / '+capacity(d)+' 格',
-   '<div class="row craftTabs">'+tabs+'</div>'+summary+(tech&&watch?'<div class="row">'+button('兽踪与机芯 · 装配专长','researchCore')+'</div>':'')+station+'<div class="choices craftList">'+shelf[tab][1].map(card).join('')+'</div>','build')
+   '<div class="row craftTabs">'+tabs+'</div>'+summary+(tech&&watch?'<div class="row">'+button('兽踪与机芯 · 四季灯塔','researchCore')+'</div>':'')+station+'<div class="choices craftList">'+shelf[tab][1].map(card).join('')+'</div>','build')
   for(const k in shelf)on('craft-'+k,()=>{tab=k;selected='';offset=0;render()})
   if(tech&&watch)on('researchCore',watch)
   if(station)on('recover',()=>{sim.recover(table);close()})
@@ -93,7 +94,6 @@ export function creation({sim,table,tab,watch,dialog,choice,button,cost,on,close
    const quick=b.dataset.part,id=quick||b.dataset.item
    offset=content.scrollTop
    if(can(id)&&sim.craft(id,table)){
-    if(table?.t==='bench'&&!table.unit.left)table=sim.benchNear()
     refresh()
     if(quick||['board','rope','cut','circuit','paper','star','arrow'].includes(id)){render();return}
     close();setMode(id,true);return
@@ -112,15 +112,15 @@ export function creation({sim,table,tab,watch,dialog,choice,button,cost,on,close
 export function storage({sim,o,dialog,on,button,close,refresh}){
  const d=sim.data,legacy=o===d.p.savedCargo,rows=legacy?o:(o.contents??=[])
  let single=false
- const tag=({id,n,unit},i,into)=>!n?'':'<button data-index="'+i+'" data-dir="'+into+'">'+iconName(id)+'<b>'+
-  (unit&&!armor[id]?.space?Math.ceil(unit.left/life(id)*100)+'%':'×'+n)+'</b></button>'
+ const tag=({id,n,unit,fresh},i,into)=>!n?'':'<button data-index="'+i+'" data-dir="'+into+'">'+iconName(id)+'<b>'+
+  (unit&&!armor[id]?.space&&id!=='bench'?Math.ceil(unit.left/life(id)*100)+'%':'×'+n)+'</b><small>'+remaining(d,id,fresh?.[0])+'</small></button>'
  function render(y=0,hint=''){
   organize(d)
   const earth=k=>k&&(treeSeeds[k]||k.startsWith('sod')||k==='cube')
   const bulk=!legacy&&d.slots.some(earth)
   dialog(legacy?'原存档寄存物品':name(o.t)+'　'+rows.length+' / '+boxSize[o.t]+' 格',
    '<div class="row">'+button(single?'每次一件':'每次整叠','split')+button('全部取出','empty',true)+(!legacy&&rows.length===0?button('拆除空箱','recover'):'')+'</div>'+
-   (bulk?'<div class="row">'+button('存入树种、地皮和土块','stowSeeds')+'</div>':'')+'<p class="boxNote">'+(hint||'点箱内物品取出'+(legacy?'，无期限保留。':'，点随身物品存入。'))+'</p><div class="crates">'+rows.map((r,i)=>tag(r,i,0)).join('')+'</div>'+
+   (bulk?'<div class="row">'+button('存入树种、地皮和土块','stowSeeds')+'</div>':'')+'<p class="boxNote">'+(hint||(o.t==='cellar'?'冰窖减缓腐坏 75%。':'')+'点箱内物品取出'+(legacy?'。':'，点随身物品存入。'))+'</p><div class="crates">'+rows.map((r,i)=>tag(r,i,0)).join('')+'</div>'+
    '<h3>随身　'+used(d.inv)+' / '+capacity(d)+' 格</h3><div class="crates">'+(legacy?'':d.slots.map((k,i)=>k?tag(stackAt(d,i),i,1):'').join(''))+'</div><div class="row">'+button('完成','done',true)+'</div>','storage')
   const root=$('content')
   root.scrollTop=y

@@ -9,6 +9,7 @@ const palette={
 }
 const shapes={
  chest:'..kkkkkkk/.kyaayyyak/koyyyyoaook/kbbwwwoabbk/kyooiioooyk/kabbbbbboak/.kkkkkkkkk',
+ cellar:'.kkkkkkkk./kwiiwwiikw/kwiwiiiiwk/kbbbbbbbbk/kiooowoook/kbbbioobak/.kkkkkkkk.',
  vault:'.kkkkkkkkkk/.kiuuuvviuk/kiiyyyyyiiik/kuoooioooouk/kuukkckkuukk/kioobwooboik/kubbbibbbbuk/.kkkkkkkkkk',
  altar:'.....kk/....kwik/...kiiwik/..k.kwik.k/..kikukkik/...kiiik/.kkduuudkk/kiivvvvvviik/.kkkkkkkkkk',
  rack:'....kkk/..kkoyokk/.kyysyyyak/kkyswssaykk/.kaaysyyok/..kkkykkk/....kok/...kokok/..kok.kok',
@@ -63,7 +64,7 @@ Object.assign(shapes,{
  fishHouse:'..kjkjjk./...kkk.../..kitjk../.kitttjk./ktppppptk/.kaakcyk./.kokdkok./.kkkkkkk./..k...k..'
 })
 const memo=new Map()
-export const landmarks=['altar','vault','chest','rack','pigHouse','hareHouse','fishHouse','cave','plug','apiary','lab','campfire','sprinkler','trap','cage','bench','fire','tent','pot','lamp','bed','ripe']
+export const landmarks=['altar','cellar','vault','chest','rack','pigHouse','hareHouse','fishHouse','cave','plug','apiary','lab','campfire','sprinkler','trap','cage','bench','fire','tent','pot','lamp','bed','ripe']
 export const markTypes=Object.keys(shapes)
 export function mapSymbol(type){
  if(memo.has(type))return memo.get(type)

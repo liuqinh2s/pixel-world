@@ -6,6 +6,8 @@ import {DAY} from './seasons.js'
 
 // Health, force, reach, anticipation, recovery, stride (tiles/s), spoils.
 export const beasts={
+ kite:[320,24,3.1,1.26,1.25,3.7,['feather','feather','star','meat']],
+ frost:[430,33,1.98,1.39,1.74,2.15,['ice','ice','ice','wool','hide','gear']],
  badger:[108,18,2.05,.96,1.47,2.25,['meat','hide','fang']],
  webSpider:[60,10,1.08,.54,.92,2.25,['silk','gland','chitin','darkMeat']],
  arm:[185,11,1.65,.92,1.35,0,['barb','barb','darkMeat','chitin']],
@@ -19,6 +21,7 @@ export const beasts={
  fin:[98,14,1.33,.56,1.07,2.1,['perch','chitin']],
  guard:[16,0,0,0,0,0,['gland']],rack:[1,0,0,0,0,0,[]]
 }
+const raid=k=>k==='badger'||k==='kite'||k==='frost'
 const point=(a,t)=>{const [x,y]=interpolate(a,t);return {x,y}}
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const title=a=>a.elder?'赤角獾王':wildNames[a.kind]||(a.t==='rack'?'练习草靶':'野兽')
@@ -36,7 +39,7 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
  function alive(a){
   return a&&a!==p&&!a.leaving&&!a.flee&&a.hp!==0&&(a.t==='rack'?at(w,a.x,a.y)===a:!!beasts[a.kind]&&(e.visitors.includes(a)||e.herds.includes(a)||e.swarm.includes(a)||watch?.pack.includes(a)))
  }
- const nearActors=()=>[...e.visitors,...e.herds,...e.swarm,...(watch?.pack||[])].filter(a=>beasts[a.kind]&&!a.leaving&&a.hp!==0&&(a.kind==='badger'||gap(a,p)<12)&&!(a.start>now()))
+ const nearActors=()=>[...e.visitors,...e.herds,...e.swarm,...(watch?.pack||[])].filter(a=>beasts[a.kind]&&!a.leaving&&a.hp!==0&&(raid(a.kind)||gap(a,p)<12)&&!(a.start>now()))
  function mark(pt,n,how='hit'){
   marks.push({...pt,n,how,start:now()});if(marks.length>32)marks.shift()
  }
@@ -70,7 +73,7 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
   }
   if(kind==='guard')e.swarm.splice(e.swarm.indexOf(a),1)
   const spot=pass(w,atHit.x,atHit.y)?atHit:p
-  if(kind==='badger')watch.killed(a)
+  if(raid(kind))watch.killed(a)
   scatter(spot.x,spot.y,a.elder?[...beasts[kind][6],'gear','chitin']:beasts[kind][6],0)
   sound('fell')
   if(lock===a)lock=null
@@ -85,7 +88,7 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
  function hit(a,force,by,melee=false){
   if(!alive(a))return
   const atHit=here(a)
-  const exposed=(a.kind==='arm'||a.kind==='badger')&&by===p&&brain(a).open>now()&&melee
+  const exposed=(a.kind==='arm'||raid(a.kind))&&by===p&&brain(a).open>now()&&melee
   if(exposed){
    const stat=a.kind==='arm'?'ripostes':'denCounters'
    force=Math.round(force*1.5);sound('snap');stats[stat]=(stats[stat]||0)+1
@@ -94,6 +97,15 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
   if(first)brain(a).usedOpening=brain(a).open
   const finisher=melee&&by===p&&a.t!=='rack'&&watch?.combo(first,atHit)
   if(finisher)force+=finisher
+  if(a.armor){
+   if(first)watch.crack(a)
+   if(a.armor)force=Math.max(1,Math.round(force*.22))
+  }
+  if(a.kind==='frost'&&!exposed&&!a.armor)force=Math.round(force*.68)
+  if(by===p&&melee&&(first||finisher||force>=38||swing?.id==='club')){
+   const [x,y]=project(atHit.x-p.x,atHit.y-p.y)
+   fx('impact',{x,y,strong:!!(first||finisher)})
+  }
   mark(atHit,force,exposed||finisher?'counter':'hit')
   if(a.t==='rack'){
    sound('hammer');msg('木靶 · 伤害 '+force);return
@@ -105,6 +117,18 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
   if(by===p){lock=a;until=now()+4}
   if(!a.hp){kill(a,atHit,by);return}
   provoke(a,by)
+  if(k==='kite'&&!a.turned&&a.hp<=a.maxHp*.5){
+   // Break away once. The next pass aims at the new position of the player.
+   a.turned=true;delete brainA.attack;delete a.warn;delete a.stun;tells.delete(a)
+   const t=Math.atan2(p.y-a.y,p.x-a.x)+1.55
+   for(let i=0;i<24;i++){
+    const x=Math.round(a.x+4*Math.cos(t+i*.5)),y=Math.round(a.y+4*Math.sin(t+i*.5))
+    if(!pass(w,x,y)||gap(p,{x,y})<3.5)continue
+    Object.assign(a,{x,y,from:atHit,move:now(),stop:now()+.62})
+    break
+   }
+   brainA.open=0;brainA.next=now()+.7;sound('swoosh');msg('赤翎鸢转向 · 当心下一扑！')
+  }
   if(!beasts[k][1]&&k!=='guard'){
    const dx=Math.sign(a.x-by.x),dy=Math.sign(a.y-by.y)||1
    if(pass(w,a.x+dx,a.y+dy)){a.from=atHit;a.x+=dx;a.y+=dy;a.move=now();a.stop=now()+.3}
@@ -201,8 +225,12 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
    if(s.hit)s.second=true
    s.hit=true;delete a.warn
    const v=s.victim,b=here(v),from=here(a)
-   const inside=(v===p?!d.dead&&!p.aboard:alive(v))&&gap(s,b)<(k==='arm'||k==='badger'?.92:1.04)&&
+   const inside=(v===p?!d.dead&&!p.aboard:alive(v))&&gap(s,b)<(k==='arm'||raid(k)?.92:1.04)&&
     (s.breach||gap(b,from)<=reach+.12&&(k!=='arm'||v!==p||cell(w,p.x,p.y)===4))
+   if(k==='kite'||k==='frost'){
+    s.second=true
+    j.open=watch.impact(a,s,inside)
+   }
    if(k==='badger'){
     s.second=true
     if(!inside){
@@ -230,7 +258,7 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
  }
  function think(a,all){
   const j=brain(a),k=a.kind,[,power,reach,,,speed]=beasts[k]
-  if(!power||a.leaving)return
+  if(!power||a.leaving||a.flee&&a.kind!=='badger')return
   if(j.attack){strike(a,j);return}
   if(j.next>now())return
   j.next=now()+.09
@@ -247,20 +275,20 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
   // Quiet at the wetland boundary until provoked. A distant projectile
   // wakes a submerged root at the shooter's original position.
   const breach=arm&&victim===p&&provoked&&(dist>reach||cell(w,p.x,p.y)!==4)&&dist<=6.8
-  if(k==='badger')victim=watch.think(a,j)
+  if(raid(k))victim=watch.think(a,j)
   if(!victim||arm&&victim===p&&!breach&&cell(w,p.x,p.y)!==4||a.home&&gap(a.home,victim)>7)return
   const b=here(victim),distance=gap(b,pos)
-  if(breach||distance<=reach&&clear(pos,b,k==='bat')){
+  if(breach||distance<=reach&&(k==='kite'||clear(pos,b,k==='bat'))){
    if(a.from){Object.assign(a,pos);delete a.from}
    a.warn=now();j.attack={start:now(),victim,breach,...b}
-   if(arm||k==='badger')tells.set(a,j.attack)
+   if(arm||raid(k))tells.set(a,j.attack)
    a.wait=now()+beasts[k][3]+beasts[k][4]
    return
   }
   if(!speed||a.stop>now())return
   const tx=Math.round(b.x),ty=Math.round(b.y)
   let next
-  if(k==='bat')next=[b.x,b.y]
+  if(k==='bat'||k==='kite')next=[b.x,b.y]
   else{
    const direct=pathTo(w,a,tx,ty,true)
    next=direct?.find(([x,y])=>Math.hypot(a.x-x,a.y-y)>.12)
