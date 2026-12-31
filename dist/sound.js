@@ -8,6 +8,11 @@ const variants={axe:4,ore:2,dig:2,grass:3,path:3,snow:3,wade:2,board:3,pluck:2,r
 // trim in seconds, length, delay, playback ratio]. Schedule the grip and
 // release on one clock, even on a slow frame. Never use timers across saves.
 export const actions={
+ blow:[['hammer',.65,.045,.17,0,.8],['axe',.48,.056,.18,.035,1.24]],
+ fell:[['fold',.58,.02,.33,0,.72],['drop',.65,.035,.5,.13,.77]],
+ loose:[['snap',.52,.02,.12,0,1.23],['swoosh',.48,.03,.26,.035,1.42]],
+ pounce:[['wade',.34,.06,.16,0,1.24],['fold',.44,.04,.23,.08,1.29]],
+ lash:[['swoosh',.72,.02,.27,0,.84],['splash',.59,.06,.26,.06,1.3]],
  collapse:[['swoosh',.55,.03,.47,0,.74],['drop',.69,.05,.72,.35,.67],['pulse',.54,0,.47,.59,.71]],
  spill:[['fold',.5,.12,.43,0,1.3],['board',.46,0,.2,.23],['ore',.35,.04,.48,.36,1.16],['drop',.41,.04,.36,.53,1.38]],
  ghost:[['thaw',.37,.12,1.32,0,.67],['crystal',.34,0,.35,.16,.58],['bell',.25,.015,.57,.38,.71]],

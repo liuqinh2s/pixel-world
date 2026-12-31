@@ -1,4 +1,5 @@
 import {R,cell,pass,pathTo,clamp} from './world.js'
+import {armor} from './arsenal.js'
 import {life,take} from './gear.js'
 
 // Commit the inventory transfer before saving. The bounce is purely visual,
@@ -22,6 +23,12 @@ export function fall(data,reason){
  const spirit={x,y,grave,age:0}
  data.dead=reason||'倒下了'
  let n=0
+ for(const slot of ['body','head']){
+  if(!p.worn?.[slot])continue
+  const {id,...unit}=p.worn[slot];delete p.worn[slot]
+  loot.push({...center,id,ox:x,oy:y,manual:true,n:1,grave,unit,...(armor[id].space?{cargo:[]}:{}),start:data.time,slot:n++})
+ }
+ delete p.hand
  for(const [id,count] of Object.entries(inv)){
   if(count<1)continue
   const angle=2.4*n,px=center.x+Math.cos(angle)*1.5,py=center.y+Math.sin(angle)*1.5

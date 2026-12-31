@@ -1,9 +1,11 @@
 // Each tool retains its own wear through packing, deployment and dropping.
+import {arms} from './arsenal.js'
 export const tools={
+ ...arms,
  axe:{label:'石斧',life:36,cost:{stick:1,flint:1},desc:'点树砍伐。斧刃亮起时再点树，可以重击。'},
  pick:{label:'石镐',life:36,cost:{stick:2,flint:2},desc:'点岩石开采，碎石落地后点一下拾取。'},
  shovel:{label:'铲子',life:48,cost:{stick:2,flint:2},table:true,desc:'先铲地皮，再铲裸土挖沟。可清树桩、拆栈桥。'},
- bench:{label:'工作台',life:24,cost:{wood:4,stone:4,gold:1},desc:'放在空地，靠近它制作进阶物品。可收回搬家。'},
+ bench:{label:'齿轮研究台',life:24,cost:{wood:4,stone:4,gold:1},desc:'一本 · 落地后靠近，研制装备、精炼材料与蒸汽炼金炉。'},
  net:{label:'捕虫网',life:18,cost:{stick:4,silk:2,rope:1},table:true,desc:'点蝴蝶、蜜蜂或萤火虫挥网。捉到才扣耐久。'},
  lantern:{label:'提灯',life:360,cost:{wood:1,firefly:1},desc:'拿在手中照明，驱散夜魇。收起就不消耗灯光。'},
  razor:{label:'剃刀',life:30,cost:{stick:2,flint:2},table:true,desc:'等牛群入睡，靠近牦牛剪毛。三天后绒毛长齐。'},
@@ -12,7 +14,7 @@ export const tools={
  umbrella:{label:'雨伞',life:180,cost:{wood:2,fiber:4,herb:1},table:true,desc:'选中撑伞，挡雨、遮阳。仅在雨中或酷暑消耗耐久。'},
  boat:{label:'木舟',life:20,cost:{wood:8,fiber:4},table:true,desc:'点岸边的水下水，点水面划行，点岸上收船。每次上岸消耗一次耐久。'}
 }
-export const placeable=['bench','lab','sprinkler','trap','cage','campfire','apiary','fire','tent','bed','pot','bridge','lamp']
+export const placeable=['chest','vault','rack','altar','bench','lab','sprinkler','trap','cage','campfire','apiary','fire','tent','bed','pot','bridge','lamp']
 export const life=id=>tools[id]?.life
 export const condition=(d,id)=>d.kit[id]?.[0]?.left??life(id)
 export const usable=(d,id)=>d.inv[id]>0&&(!life(id)||condition(d,id)>0)

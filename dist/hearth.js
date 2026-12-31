@@ -41,7 +41,7 @@ export function worth(data,id){
  const base=fuelValues[id]||0
  return life(id)?Math.ceil(base*condition(data,id)/life(id)):base
 }
-export const structures=['tent','web','apiary','hive','bench','lab','bed','ripe','lamp','pigHouse','hareHouse','fishHouse','trap','cage','deck']
+export const structures=['chest','rack','tent','web','apiary','hive','bench','lab','bed','ripe','lamp','pigHouse','hareHouse','fishHouse','trap','cage','deck']
 export const kindling=t=>treeTypes.includes(t)||structures.includes(t)||['grass','reed','twig','sapling','flower','berry','bush','shoot','stump','fungus'].includes(t)
 export const onFire=o=>!!o?.burn?.lit
 
@@ -103,6 +103,7 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
  function spent(o,silent){
   const {x,y,t}=o,k=key(x,y),g=cell(w,x,y)
   clear(o);removeHost(o)
+  if(o.contents)for(const s of o.contents)data.loot.push({...s,x:o.x,y:o.y,ox:o.x,oy:o.y,start:data.time,slot:0,manual:true})
   delete w.nodes[k]
   if(data.home===k)data.home=null
   const soil=eco.patch(x,y)

@@ -1,4 +1,6 @@
 import {localAnimal,interpolate,housing,homeTips} from './wilds.js'
+import {combatArt,hpBar} from './strike-art.js'
+import {weapons,lampRadius} from './arsenal.js'
 import {drawResident} from './resident-art.js'
 import {makeExposure,exposure,screenRim} from './exposure.js'
 import {wildlife,signs,colony,iris} from './living.js'
@@ -85,6 +87,19 @@ export function createView(canvas,sim,overlay){
   veil.canvas.width=W;veil.canvas.height=H
  }
  function pick(u,v,tool=mode){
+  if(weapons[tool]&&sim.combat){
+   for(const a of w.eco.swarm||[]){
+    if(a.start>sim.data.time)continue
+    const [x,y]=screen(a.x,a.y)
+    if(Math.hypot(u-x-Math.cos(a.seed+t*7)*9,v-y+16-Math.sin(t*9+a.seed)*6)<9)return {x:a.x,y:a.y,t:'guard',foe:a}
+   }
+   for(let i=items.length-1;i>=0;i--){
+    const it=items[i],a=it.animal||it.rabbit?.source
+    if(!a||!sim.combat.alive(a))continue
+    const dy=it.y-v,bat=a.kind==='bat',big=a.kind==='yak'
+    if(Math.abs(it.x-u)<(big?16:11)&&dy>=(bat?10:-3)&&dy<(bat||big?31:a.kind==='rabbit'?15:23))return {x:a.x,y:a.y,t:a.kind,foe:a}
+   }
+  }
   if(tool==='net'||tool==='study'){
    let hit,r=tool==='net'?15:9
    for(const o of insects){
@@ -243,6 +258,7 @@ export function createView(canvas,sim,overlay){
   const toolPath=[]
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
   if(!p.spirit){shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})}
+  if(lampRadius(p))lights.push([px,py-4,Math.round(lampRadius(p)*TILE),null,true])
   if(p.lantern)lights.push([px,py-4,Math.round(2.8*TILE),null,true])
   if(p.torch>0)lights.push([px,py-4,Math.round(1.82*TILE),null,true])
   const pet=sim.data.log.pet
@@ -284,7 +300,7 @@ export function createView(canvas,sim,overlay){
       const j=sim.job
       if(j)toolPath.push({x:x+j.dx,y:y+j.dy-(j.tool==='spade'?2:8),base:y})
      },
-     item:sim.data.inv[mode]?mode:null,chill:state.chill,wince:sim.hurt>.11,
+     strike:sim.combat?.swing,item:sim.data.inv[mode]?mode:null,chill:state.chill,wince:sim.hurt>.11,
      mouth:speech.mouth,point:speech.point,exhale:effects.exhale,onMouth:(u,v)=>{mouth=[x+u,y+v]},
      storm:sky.weather==='storm',reduce,onCover:d=>{cover={x:x+d.x,y:y+d.y,feet:y}}
     })
@@ -304,12 +320,14 @@ export function createView(canvas,sim,overlay){
    }
    if(it.animal){
     c.globalAlpha=it.alpha
-    drawResident(g,x,y,it.animal,it.u,it.left,t,sim.data.time)
+    drawResident(g,x,y,it.animal,it.u,it.left,t,sim.data.time,sim.combat?.pose(it.animal))
+    hpBar(g,x,y,it.animal,focus?.foe===it.animal)
     c.globalAlpha=1;continue
    }
    if(it.rabbit){
     c.globalAlpha=it.alpha??1
     rabbit(g,x,y,it.rabbit,t,sim.data.time)
+    if(it.rabbit.source)hpBar(g,x,y,it.rabbit.source,focus?.foe===it.rabbit.source)
     c.globalAlpha=1
     if(!pet&&mode==='fruit'&&sim.data.inv.fruit&&!it.rabbit.running&&Math.hypot(p.x-it.rabbit.x,p.y-it.rabbit.y)<4){
      const j=y-35
@@ -324,7 +342,7 @@ export function createView(canvas,sim,overlay){
    const kind=o.charred?'charred':o.t==='fire'&&o.fuel<=0?'ashes':o.t
    const art=it.art=sprite(kind,isHearth(kind)?fireLevel(o.fuel)*8+Math.floor(t*10)%8:v,season)
    const dx=big||kind==='rock'||kind==='plug'?recoil(k,big):0
-   const tall=big||structures.includes(o.t)||o.t==='lab'||o.t==='sprinkler'
+   const tall=big||structures.includes(o.t)||o.t==='vault'||o.t==='altar'||o.t==='lab'||o.t==='sprinkler'
    it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(tall?25:10)&&(tall||y-py<14)
    it.split=big?-15:-4
    it.shift=dx
@@ -387,12 +405,13 @@ export function createView(canvas,sim,overlay){
    if(u>=1)caught=null
    else fishIcon(g,Math.round(x+(px-x)*u),Math.round(y+(py-y)*u-42*Math.sin(Math.PI*u)-8*u),caught.fish)
   }
+  if(sim.combat)combatArt(g,sim,screen,reduce)
   flockArt(g,w.eco,sim.data.time,t,screen)
   insects=[];wildlife(g,sim,screen,t,false,reduce,insects)
   if(!sim.dark())daylight(c,W,H,offset,sky)
   atmosphere(g,W,H,sky,t,reduce,offset,sim.data.time,cover)
   const tm=sim.timeOfDay(),dusk=clamp((tm-DUSK+10)/24,0,1)
-  const night=clamp((tm-NIGHT+15)/15,0,1),red=dusk*(1-night)
+  const dawn=clamp((DAY-tm)/9,0,1),night=clamp((tm-NIGHT+15)/15,0,1)*dawn,red=dusk*(1-night)*dawn
   if(dusk>0){
    veil.globalCompositeOperation='source-over';veil.clearRect(0,0,W,H)
    veil.fillStyle='rgba(177,54,29,'+red*.34+')';veil.fillRect(0,0,W,H)
@@ -409,6 +428,13 @@ export function createView(canvas,sim,overlay){
     grad.addColorStop(0,'#000');grad.addColorStop(.65,'#000c');grad.addColorStop(1,'#0000')
     veil.fillStyle=grad;veil.fillRect(x-r,y-r,r*2,r*2)
     if(beam||iso&&hearth)veil.restore()
+   }
+   // A light boundary is measured at the feet. Keep the head, the
+   // weapon and nearby attack windups legible on the lit side of it.
+   if(night>.01&&sim.lit){
+    const hole=veil.createRadialGradient(px,py-19,6,px,py-19,31)
+    hole.addColorStop(0,'#000c');hole.addColorStop(.64,'#0009');hole.addColorStop(1,'#0000')
+    veil.fillStyle=hole;veil.fillRect(px-32,py-51,64,64)
    }
    if(night>.01){
     c.globalCompositeOperation='luminosity'

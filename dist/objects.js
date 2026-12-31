@@ -1,3 +1,4 @@
+import {settlement} from './settlement.js'
 import {outdoorArt} from './frontier-art.js'
 import {blaze} from './flames.js'
 import {homeArt} from './field-art.js'
@@ -123,7 +124,7 @@ export function vegetable(d,x,y,id,stage){
  }
 }
 function draw(d,r,t,v,season){
- if(outdoorArt(d,t)||homeArt(d,t,v))return
+ if(settlement(d,t,v)||outdoorArt(d,t)||homeArt(d,t,v))return
  const {box,dot,line,ellipse,poly}=d
  switch(t){
  case 'pot':pot(d,v);break

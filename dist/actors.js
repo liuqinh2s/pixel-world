@@ -2,6 +2,8 @@ import {rowingPose} from './inlet.js'
 import {drawTraveller,drawTruffle} from './lake-art.js'
 
 export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1,rain={}){
+ const swing=rain.strike
+ if(swing)job={tool:swing.id==='shovel'?'spade':swing.id,progress:swing.progress<.46?swing.progress*.64/.46:.64+(swing.progress-.46)*.36/.54,dx:swing.dx,dy:swing.dy,mode:'fight'}
  const eating=job?.mode==='eat',pouring=job?.mode==='pour',lighting=job?.mode==='torch'
  const arm=!eating&&!pouring&&job?.tool,act=!!arm
  const angling=!job&&fishing,free=!job&&!angling
@@ -9,7 +11,7 @@ export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1,rain={}){
  const offer=!p.aboard&&free&&fed>=0&&fed<.52&&!p.walking
  const face=row?1:eating?0:angling||offer?1:p.face,flip=eating?false:angling?angling.dx<0:p.flip
  return drawTraveller(g,x,y,time,{
-  row,lighting:lighting?job.progress:undefined,item:lighting?'torch':free&&!row&&(!p.aboard||rain.item==='rod')?(p.torch>0&&!rain.item?'torch':rain.item):null,point:rain.point,mouth:rain.mouth,chill:rain.chill,wince:rain.wince,
+  strike:swing,head:p.worn?.head?.id,body:p.worn?.body?.id,row,lighting:lighting?job.progress:undefined,item:lighting?'torch':free&&!row&&(!p.aboard||rain.item==='rod')?(p.torch>0&&!rain.item?'torch':rain.item):null,point:rain.point,mouth:rain.mouth,chill:rain.chill,wince:rain.wince,
   onMouth:rain.onMouth,onTool:rain.onTool,exhale:rain.exhale,reduced:rain.reduce,
   look:p.look,smile:offer,face,flip,walking:free&&!p.aboard&&p.walking,step:p.step*.4,
   angling,offer:offer?fed/.52:undefined,gather:job&&!act&&!eating&&!pouring?job.progress:undefined,

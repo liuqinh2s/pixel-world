@@ -1,3 +1,5 @@
+import {creation,storage} from './fieldbook.js'
+import {stationTier,boxSize,weapons,armor} from './arsenal.js'
 import {openSlot,SlotChanged} from './archive.js'
 import {exchange,bugItem} from './wilds.js'
 import {makeSound} from './sound.js'
@@ -11,7 +13,7 @@ import {wardrobeUI} from './wardrobe.js'
 import {swatch} from './fitting.js'
 import {restoreStyle} from './looks.js'
 import {key,cell,at,pathTo,groundNames,treeTypes,clamp,axes,iso,setProjection} from './world.js'
-import {newGame,DUSK,session,advance,saveData,loadData,clock,name,food,recipes} from './game.js'
+import {newGame,DAY,DUSK,session,advance,saveData,loadData,clock,name,food,recipes} from './game.js'
 import {createView} from './view.js'
 import {icon,pic,gauge} from './icons.js'
 import {showAtlas} from './atlas.js'
@@ -22,7 +24,7 @@ import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('world'),overlay=$('overlay')
 const params=new URL(location.href).searchParams
 const worlds=[
- ['main','主存档',''],['bloom','花野存档','?slot=bloom&seed=731'],
+ ['main','主存档',''],['trail','猎径存档','?slot=trail&seed=731'],['bloom','花野存档','?slot=bloom&seed=731'],
  ['pack','荒野存档','?slot=pack'],['marsh','萤湾存档','?slot=marsh'],
  ['shore','湖畔存档','?slot=shore&seed=731'],['maple','金枫存档','?slot=maple&seed=731',2],
  ['embers','林火存档','?slot=embers&seed=731',1],['winter','初雪存档','?slot=winter',3],['summer','盛夏存档','?slot=summer',1]
@@ -54,6 +56,7 @@ let changedElsewhere=false
 function saveActive(){if(engaged)save()}
 async function save(){
  if(changedElsewhere||badSave||!data)return false
+ data.p.hand=available(data,mode)?mode:'hand'
  lastSave=data.time
  try{
   await archive.write(saveData(data,true));return true
@@ -112,7 +115,7 @@ function init(d){
  talkTime=0;$('speech').hidden=true;pack.toggle(false)
  $('floater').textContent='';$('message').textContent='';gains.clear();gainTime=0;notes=0
  updatePortrait()
- engaged=false;mode=d.p.lantern?'lantern':d.p.umbrella?'umbrella':'hand';dirty=true;stamp='';resize();hud()
+ engaged=false;mode=d.p.lantern?'lantern':d.p.umbrella?'umbrella':d.p.hand&&available(d,d.p.hand)?d.p.hand:'hand';dirty=true;stamp='';resize();hud()
  if(d.dead)death()
  else{game.classList.remove('spirit');$('beyond').hidden=true}
 }
@@ -274,14 +277,14 @@ function manual(){
  '<p>天黑后看不见路。拿火把点自己照明，点树木、草和木建筑引火。清掉一整圈可燃物，包括树桩，防止火势蔓延。夏日烈阳下会反复起火，先用水壶、粪肥或冰块灭火。空手只能拍灭烟点，扣 5 生命。雪球灭火器要加燃料并手动开机。</p>'+
  '<p>雨水会消耗炉火和火把。湿度到 35% 后砍树、开矿可能脱手。靠火能烘干。烧焦的树桩能收木炭。选树种后点空地连种，也可以拖出一排。</p>'+
  '<p>用铲子先铲地皮，再铲裸土挖沟得到土块。也能拖一条线连续开沟。选土块回填，再铺地皮。铲子可以挖掉树桩或回收栈桥。</p>'+
- '<p>做工作台，放到空地，靠近它制作雨伞、钓竿、浇水壶和木舟。绿条表示耐久。选雨伞撑开，拿壶点水面装水，点地浇水。选木舟点水边下水，再点陆地收船。</p>'+
+ '<p>做齿轮研究台，放到空地，靠近它制作雨伞、钓竿、浇水壶和木舟。绿条表示耐久。选雨伞撑开，拿壶点水面装水，点地浇水。选木舟点水边下水，再点陆地收船。</p>'+
  '<p>拿钓竿点水面，鱼漂下沉时按住收线，松手回退，指针留在绿色区。冬天能走上冰面，下竿时自动凿冰。</p>'+
- '<p>在「制作」的「野外」页做捕虫网。晴天点花上的蝴蝶，选中蝴蝶点空地种花。捉四只野蜂，再拿斧头拆巢取蜂巢块。逃离护巢蜂，造蜂箱，周围留花。傍晚取蜜，铲子能搬走蜂箱。</p>'+
+ '<p>在「制作」的「工具」页做捕虫网。晴天点花上的蝴蝶，选中蝴蝶点空地种花。捉四只野蜂，再拿斧头拆巢取蜂巢块。逃离护巢蜂，造蜂箱，周围留花。傍晚取蜜，铲子能搬走蜂箱。</p>'+
  '<p>黄昏去暗处的芦苇边捉萤火虫，做手提灯。提灯拿起就亮，收起后不耗耐久。夜里灯光能挡住林蛛、洞蝠和夜魇。</p>'+
  '<p>拿浆果点猪人房、拿彩贝点鱼人房可以换物。兔人只在黄昏后开门，喜欢蘑菇。采有火鸡的果丛能捡到尾羽，配上牦牛绒可做披肩。</p>'+
  '<p>入夜去草甸，趁牛群熟睡剪毛。捡粪肥给菜圃施肥。小雀飞走时可能留下杂种子，冬天除外。用种子引鸟入陷阱，放进鸟笼，喂生蔬菜换对应的种子。选种子点空菜圃播种。做一本野外手册，查看土壤、树荫和生物习性。</p>'+
  '<p>靠近石灶恢复精神，饱食超过 55 时还能回血。夜魇怕火，点它能消耗 3 精神击退。黄昏后可以进帐篷过夜。</p>'+
- '<p>键盘移动 WASD，数字键选格，空格互动，B 制作，I 背包，M 地图，C 换装，Esc 取消或暂停。</p><div class="row">'+button('返回','back')+'</div>')
+ '<p>点生物攻击，按住右下按钮或 F 连击。未选武器时可以出拳。敌人蓄力时走开，再回身追击。用武器挑动蛛巢可以引出林蛛。</p><p>随身 15 格，帆布背包另加 8 格。背包与护甲占同一个位置，卸下的背包保留扩展格物品。点装备取下，点空位制作。</p><p>键盘移动 WASD，数字键选格，空格互动，B 制作，I 背包，M 地图，C 换装，Esc 取消或暂停。</p><div class="row">'+button('返回','back')+'</div>')
  on('back',pause)
 }
 function newWorld(){
@@ -303,31 +306,17 @@ function cost(o,labels=false){
 function choice(k,title,desc,extra='',dim=false){
  return '<button data-item="'+k+'" class="'+(dim?'dim':'')+'"><span class="art">'+pic(k)+'</span><div>'+title+extra+'<small>'+desc+'</small></div></button>'
 }
-function build(table=sim.benchNear(),tab=table?'advanced':'hand'){
+function showBox(o){
+ storage({sim,o,dialog,on,button,close,refresh:()=>{dirty=true;pack.render()}})
+}
+function build(table=sim.benchNear(),tab=table?'tech':'hand'){
  if(data.p.aboard)return note('先上岸再制作')
- const lists={hand:['axe','pick','torch','bench','study'],advanced:['lab','shovel','can','umbrella','rod','boat','lamp','pot','sprinkler'],camp:['campfire','fire','tent','bed','bridge','logBed','berrySeed'],wild:['net','lantern','razor','trap','cage','apiary','veil','salve','lining','lure'],refine:['rope','board','cut','paper','circuit']}
- const tabs=Object.keys(lists).map((k,i)=>button(['随手做','工作台','营地','野外','精炼'][i],'craft-'+k,k===tab)).join('')
- const cards=lists[tab].map(k=>{
-  const r=recipes[k],ok=sim.plenty(r.cost)&&sim.canLearn(k,table)
-  return choice(k,name(k)+(r.table?'<span class="lifetime">'+(data.p.learned?.includes(k)?'已学会':r.table===2?'精工台':'工作台')+'</span>':'')+(life(k)?'<span class="lifetime">耐久 '+life(k)+(k==='umbrella'||k==='lantern'?' 秒':'')+'</span>':''),r.desc,cost(r.cost,true),!ok)
- }).join('')
- const title=tab==='advanced'?(table?.t==='lab'?'精工台 · 二阶':table?'工作台 · 剩余 '+table.unit.left+' 次':'工作台 · 预览'):'制作'
- dialog(title,'<div class="row craftTabs">'+tabs+'</div>'+(tab==='advanced'&&!table?'<p>首次制作靠近相应的台子。学会后可随身做。点缺料的配方查看来源。</p>':'')+
-  '<div class="choices craftList">'+cards+'</div>'+(table&&tab==='advanced'?'<div class="row">'+button('收起'+name(table.t),'recover')+'</div>':''),'build')
- for(const key in lists)on('craft-'+key,()=>build(table,key))
- if(table&&tab==='advanced')on('recover',()=>{sim.recover(table);close()})
- for(const b of $('content').querySelectorAll('[data-item]'))b.onclick=()=>{
-  const id=b.dataset.item,plan=recipes[id]
-  if(sim.craft(id,table)){
-   if(tab==='refine'){const y=$('content').scrollTop;build(table,tab);$('content').scrollTop=y;pack.render();return}
-   close();setMode(id,true);return
-  }
-  const needs=Object.entries(plan.cost).filter(([k,n])=>n>(data.inv[k]||0)).map(([k,n])=>name(k)+' ×'+(n-(data.inv[k]||0))+(source[k]?'（'+source[k]+'）':''))
-  mix.play('page');b.querySelector('small').textContent=(sim.canLearn(id,table)?'':plan.table===2?'首次靠近精工台。':'首次靠近工作台。')+(needs.length?'还缺 '+needs.join('、'):'')
- }
+ creation({sim,table,tab,dialog,choice,button,cost,on,close,setMode,refresh:()=>{dirty=true;pack.render()}})
 }
 function openBuilding(o){
- if(o.t==='bench'||o.t==='lab')return build(o)
+ if(stationTier[o.t])return build(o)
+ if(boxSize[o.t])return showBox(o)
+ if(o.t==='rack'){sim.recover(o);return}
  if(o.t==='sprinkler')return hearthMenu(o)
  if(o.t==='trap'||o.t==='cage'){
   const cage=o.t==='cage',choices=cage?(o.bird?['veg','tomato','turnip','corn','pumpkin']:['bird']):o.bird||o.bait?[]:['seed']
@@ -413,6 +402,26 @@ const pack=backpack({sound:id=>mix.play(id),state:()=>({data,mode}),coords,size,
   return ok
  }
 })
+$('worn').onclick=e=>{
+ const slot=e.target.closest('[data-gear]')?.dataset.gear
+ if(!slot)return
+ if(slot==='legacy')return showBox(data.p.savedCargo)
+ if(slot==='hand')return mode==='hand'?build(sim.benchNear(),'arms'):setMode('hand')
+ if(!data.p.worn[slot])return build(sim.benchNear(),'suit')
+ sim.unequip(slot);dirty=true;pack.render()
+}
+function strike(manual){
+ if(data.dead||menu||pack.open||sim.fishing)return
+ if(sim.shades.length)return sim.repelNight()
+ if(manual)silence()
+ sim.attack(null,mode,manual)
+}
+$('strike').onpointerdown=e=>{
+ e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)
+ pressed.add('hit');strike(true)
+}
+$('strike').onpointerup=$('strike').onpointercancel=$('strike').onlostpointercapture=()=>pressed.delete('hit')
+$('strike').onclick=e=>{if(!e.detail)strike(true)}
 on('quitFish',()=>setMode('hand'))
 $('pull').onpointerdown=e=>{
  e.preventDefault();reelInput.down(e.pointerId);$('pull').setPointerCapture(e.pointerId);sim.reel(true)
@@ -428,6 +437,10 @@ $('vitals').innerHTML=bars.map(([k,label])=>'<div class="stat" role="img" id="'+
 function setMode(m,crafted=false){
  if(m!=='hand'&&m!=='aimLight'&&!available(data,m))return note('背包里还没有'+name(m))
  silence()
+ if(armor[m]){
+  if(!sim.equip(m))return note('上岸后才能换装')
+  dirty=true;hud();note('穿戴了'+name(m));return
+ }
  if(m!==mode&&!crafted){
   if(m==='umbrella')mix.play('open')
   else if(mode==='umbrella')mix.play('fold')
@@ -436,7 +449,7 @@ function setMode(m,crafted=false){
   else mix.play('select')
  }
  sketch=[];view.preview(sketch);sim.stop();mode=m;data.p.umbrella=m==='umbrella';data.p.lantern=m==='lantern'
- pack.showSelected(m);dirty=true;hud()
+ pack.showSelected(m);dirty=true;hud();if(engaged)save()
 }
 function helpStep(){
  guidePos=null;guideId=null
@@ -544,6 +557,10 @@ function hud(){
  if(!available(data,mode)&&!['hand','aimLight'].includes(mode))mode='hand'
  p.umbrella=mode==='umbrella';p.lantern=mode==='lantern'
  pack.render()
+ const tool=weapons[mode]&&mode!=='hand'?mode:'fist'
+ if($('strike').dataset.tool!==tool){
+  $('strike').dataset.tool=tool;$('strike').innerHTML=pic(tool)+'<small>F</small>'
+ }
  let txt=helpStep()
  $('guide').classList.toggle('pointing',!!guideId&&!pref.reduced)
  $('guide').classList.toggle('fromLeft',guideId==='make'||(guideId?.startsWith('pocket')&&data.slots.indexOf('axe')<pack.count/2))
@@ -568,7 +585,7 @@ function speak(dt){
 function showTooltip(){
  const a=view.focus,tip=$('tip')
  if(menu||data.dead||talkTime||sim.fishing||sim.target||!a||!a.t||mode!=='hand'||sim.dark()&&!sim.eco.bright(a.x,a.y)){if(tip.textContent)tip.textContent='';return}
- const title=a.burn?(a.burn.lit?'着火了 · 浇水灭火':'冒烟 · 空手拍灭 −5 或浇水'):a.charred?'收取木炭':isHearth(a.t)&&!a.drop?name(a.t)+' · '+levels[fireLevel(a.fuel)].title+' '+Math.ceil(a.fuel/burnRate(sim.sky))+' 秒':a.t==='rock'?veinNames[vein(data.w,a.x,a.y)]:a.yak?a.yak.asleep?'牦牛 · 熟睡中':'牦牛 · 入夜后剪毛':a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?'拾取 '+name(a.t):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
+ const title=a.foe?name(a.t)+' · 攻击':a.burn?(a.burn.lit?'着火了 · 浇水灭火':'冒烟 · 空手拍灭 −5 或浇水'):a.charred?'收取木炭':isHearth(a.t)&&!a.drop?name(a.t)+' · '+levels[fireLevel(a.fuel)].title+' '+Math.ceil(a.fuel/burnRate(sim.sky))+' 秒':a.t==='rock'?veinNames[vein(data.w,a.x,a.y)]:a.yak?a.yak.asleep?'牦牛 · 熟睡中':'牦牛 · 入夜后剪毛':a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?'拾取 '+name(a.t)+(a.drop.cargo?.length?' · 内有 '+a.drop.cargo.length+' 格':''):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
  if(tip.textContent!==title)tip.textContent=title
  let [x,y]=toCss(...view.screen(a.x,a.y))
  tip.style.left=clamp(x+16,6,size()[0]-tip.offsetWidth-6)+'px';tip.style.top=clamp(y-44,6,size()[1]-45)+'px'
@@ -576,6 +593,8 @@ function showTooltip(){
 function interact(a){
  const {p,inv}=data
  if(!a)return
+ if(a.foe)return sim.attack(a.foe,mode)
+ if(!a.drop&&(a.t==='rack'||a.t==='web')&&weapons[mode])return sim.order(a.x,a.y,mode)
  if(a.yak)return mode==='razor'?sim.shear(a.yak):note('牦牛 · 入夜睡熟后用剃刀剪毛，粪肥可施肥')
  if(a.burn)return sim.order(a.x,a.y,['ice','manure','can'].includes(mode)?mode:'hand')
  if(mode==='net'&&a.bug)return sim.catchBug(a.bug)
@@ -613,6 +632,8 @@ function action(){
  if(food[mode])return sim.eat(mode)
  if(mode==='torch')return sim.lightTorch()
  if(guidePos&&!guidePos.drop&&mode==='hand'&&!$('finger').hidden&&Math.hypot(guidePos.x-data.p.x,guidePos.y-data.p.y)<3.25)return interact(guidePos)
+ const drop=data.loot.filter(a=>!a.manual&&data.time-a.start>.33&&Math.hypot(a.x-data.p.x,a.y-data.p.y)<2.2).sort((a,b)=>b.start-a.start)[0]
+ if(drop)return sim.collect(drop)
  const o=sim.nearby()
  if(o)interact(o);else note('点选背包里的物品，再点目标')
 }
@@ -645,6 +666,7 @@ window.addEventListener('keydown',e=>{
  }
  if((k===' '||k==='e')&&reelInput.pending(performance.now()))return
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){pressed.add(k);return}
+ if(k==='f'&&!pack.open){pressed.add(k);strike(true);return}
  if(/^[0-9]$/.test(k)&&(+k||10)<=pack.count)return pack.use((+k||10)-1)
  const f=({' ':action,e:action,r:()=>setMode('rod'),q:()=>setMode('shovel'),g:()=>setMode('study'),b:()=>build(),i:()=>pack.toggle(),m:map})[k]
  if(f)f()
@@ -736,8 +758,9 @@ function frame(now){
  const seconds=(now-last)/1000;last=now
  if(!document.hidden&&!menu){
   if(sim.target||sim.job||sim.fishing)engaged=true
+  if((pressed.has('hit')||pressed.has('f'))&&!direction())strike(false)
   const dt=engaged&&!pack.open?advance(sim,seconds,direction(),()=>!!menu):clamp(seconds,0,.05)
-  if(data.p.walking||sim.job||sim.fishing)silence()
+  if(data.p.walking||sim.job||sim.combat.swing||sim.fishing)silence()
   if(!menu&&engaged&&!pack.open)mix.update(sim)
   const point=mode==='hand'&&talkTime>2?(3.6-talkTime)/1.6:undefined
   view.frame(dt,mode,pref.reduced,{...mix.expression(talkTime?3.6-talkTime:undefined),point,onBreath:engaged&&!menu?mix.breath:null})
@@ -748,7 +771,7 @@ function frame(now){
    if(gainTime<=0)$('floater').textContent=''
    else{let [x,y]=toCss(...view.screen(data.p.x,data.p.y));$('floater').style.cssText='left:'+x+'px;top:'+(y-40*size()[1]/canvas.height-21*(1.4-gainTime))+'px;opacity:'+Math.min(1,gainTime*2)}
   }
-  if(data.time-lastSave>7)save()
+  if(data.time-lastSave>7||Math.floor(lastSave/DAY)!==Math.floor(data.time/DAY))save()
  }
  requestAnimationFrame(frame)
 }
@@ -760,7 +783,7 @@ if(!data){
 init(data)
 if(location.hash==='#wardrobe')dress()
 window.addEventListener('hashchange',()=>{if(location.hash==='#wardrobe')dress()})
-if(wildSlot&&!data.started&&!badSave)note('先捡枯枝和碎石，造斧头、石镐和工作台')
+if(wildSlot&&!data.started&&!badSave)note('先捡枯枝和碎石，造斧头、石镐和齿轮研究台')
 if(warn)note(warn)
 if(badSave){
  dialog('存档无法读取','<p>旧档仍保留在浏览器中。刷新可重试，也可以明确选择开始新世界。</p><div class="row">'+button('刷新','retry')+button('新世界','fresh')+'</div>','recovery',true)

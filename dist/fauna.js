@@ -22,16 +22,17 @@ export function animals(data,{sound,msg}){
   }
  }
  e.birds??=[]
- e.swarm??=[]
+ e.swarm??=[];for(const a of e.swarm)a.kind='guard'
  const drop=(o,id,n=1)=>loot.push({manual:true,x:o.x,y:o.y,id,n,ox:o.x,oy:o.y,start:data.time,slot:0,wild:true})
  function graze(now){
+  e.herds=e.herds.filter(a=>!a.leaving||a.until>data.time)
   const taken=new Set(e.herds.map(a=>key(a.x,a.y)))
   let leader
   for(const a of e.herds){
    const lead=!leader||leader.herd!==a.herd
    if(lead)leader=a
    a.asleep=now%DAY>=148
-   if(a.asleep||dist(a,p)>28||a.stop>now||now%3)continue
+   if(a.leaving||a.wait>data.time||a.asleep||dist(a,p)>28||a.stop>now||now%3)continue
    const r=hash(a.x,a.y,now+w.seed+a.seed*50)
    if(lead&&r<.36)a.turn=Math.floor(r*23)%8
    const dir=dirs[leader.turn??Math.floor(leader.seed)%8]
@@ -87,7 +88,7 @@ export function animals(data,{sound,msg}){
  }
  function upset(o,n){
   if(e.swarm.length)return
-  for(let i=0;i<n;i++)e.swarm.push({...point(o),start:data.time+i*.23,until:data.time+10+i*.4,seed:i*2.4})
+  for(let i=0;i<n;i++)e.swarm.push({kind:'guard',...point(o),start:data.time+i*.23,until:data.time+10+i*.4,seed:i*2.4})
   sound('buzz');msg('护巢蜂追来了 · 跑远甩开它们！')
  }
  function chase(dt){

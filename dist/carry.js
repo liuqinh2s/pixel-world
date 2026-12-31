@@ -9,7 +9,7 @@ const heads={
  study:[-3,-6,'..kkkkkkk/.kgfffgkak/kgffhhfkak/kgfwhhfkak/kgfffffkak/kgfffggkwk/kgfggkkhwk/kkkwhhhkk/.kkkkkk'],
  torch:[-3,-5,'..kkk/.khhok/khottok/koaamak/kmttaak/.khhok/.kmmmk/..kkk']
 }
-export const canCarry=id=>handTool(id)||Object.hasOwn(heads,id)||id==='can'||id==='rod'
+export const canCarry=id=>handTool(id)||['club','sling','spear','bow','thorn','sabre','ember'].includes(id)||Object.hasOwn(heads,id)||id==='can'||id==='rod'
 export function carry(stamp,put,f,id,time,lit=false){
  const [x,y]=f.hand,sway=f.swing||0
  const line=(a,b,u,v,col)=>{

@@ -8,6 +8,10 @@ const palette={
  r:'af3040',s:'eb4330',f:'ff8350',i:'99bdc9',u:'52617b',d:'30334c',v:'7585a0',z:'443139'
 }
 const shapes={
+ chest:'..kkkkkkk/.kyaayyyak/koyyyyoaook/kbbwwwoabbk/kyooiioooyk/kabbbbbboak/.kkkkkkkkk',
+ vault:'.kkkkkkkkkk/.kiuuuvviuk/kiiyyyyyiiik/kuoooioooouk/kuukkckkuukk/kioobwooboik/kubbbibbbbuk/.kkkkkkkkkk',
+ altar:'.....kk/....kwik/...kiiwik/..k.kwik.k/..kikukkik/...kiiik/.kkduuudkk/kiivvvvvviik/.kkkkkkkkkk',
+ rack:'....kkk/..kkoyokk/.kyysyyyak/kkyswssaykk/.kaaysyyok/..kkkykkk/....kok/...kokok/..kok.kok',
  oak:'....kkk/...khllkk/..khhlmlk/.klhlmmlkk/khllmmlmlk/klmllmlmmmk/kmmgmmmgmgk/.kggmgmgkk/..kkbokkk/....bok/....kbk/...kbbbk',
  maple:'.....k/....kfk/....kyfk/..kkfyakk/..kffyfak/.kfyfaafsk/kfaafsafssk/.ksassssrk/.kssrsrrrk/..krkkbkk/....kbok/.....kbk/....kbbk',
  birch:'...kkk/..khhlk/..khlmk/.khlmlmk/klmlggmk/.klmgmk/.kggmgk/..kkwk/...kwik/...kzk/...kwk/...kik/...kwk',
@@ -55,7 +59,7 @@ Object.assign(shapes,{
  fishHouse:'..kjkjjk./...kkk.../..kitjk../.kitttjk./ktppppptk/.kaakcyk./.kokdkok./.kkkkkkk./..k...k..'
 })
 const memo=new Map()
-export const landmarks=['pigHouse','hareHouse','fishHouse','cave','plug','apiary','lab','campfire','sprinkler','trap','cage','bench','fire','tent','pot','lamp','bed','ripe']
+export const landmarks=['altar','vault','chest','rack','pigHouse','hareHouse','fishHouse','cave','plug','apiary','lab','campfire','sprinkler','trap','cage','bench','fire','tent','pot','lamp','bed','ripe']
 export const markTypes=Object.keys(shapes)
 export function mapSymbol(type){
  if(memo.has(type))return memo.get(type)

@@ -82,6 +82,9 @@ test('one seed, no cheats: workbench, rod, can, umbrella and boat from gathering
  for(const [x,y] of [[-2,-1],[3,-1],[4,1],[1,-3]]){
   act(x,y,'axe');run(2);s.collect(d.loot.find(o=>o.id==='wood'));run(3)
  }
+ // The old route filled all 15 slots. Leave the spare seedlings at camp.
+ assert.equal(s.craft('bench'),false)
+ for(const id of ['daisy','reedRoot','wing'])assert.ok(s.discard(id,0,0))
  assert.ok(s.craft('bench'))
  act(1,0,'bench')
  const b=at(d.w,1,0)

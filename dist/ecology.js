@@ -1,5 +1,6 @@
+import {lampRadius} from './arsenal.js'
 import {fireRadius} from './hearth.js'
-import {residents,interpolate,hostile} from './wilds.js'
+import {residents} from './wilds.js'
 // Ecology uses the game clock and integer cells, so sleep, pause, save and projection
 // changes do not cause a separate world to appear under the camera.
 import {at,cell,pass,put,key,xy,hash,clamp,treeTypes,dirs,R} from './world.js'
@@ -45,6 +46,7 @@ export function nature(data,lights,event){
   return !g||g===8&&(!cut||cut.water>0)
  }
  function bright(x,y,portable=true){
+  if(portable&&lampRadius(p)>Math.hypot(p.x-x,p.y-y))return true
   if(portable&&p.lantern&&Math.hypot(p.x-x,p.y-y)<2.8)return true
   if(portable&&p.torch>0&&Math.hypot(p.x-x,p.y-y)<1.82)return true
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
@@ -329,17 +331,5 @@ export function nature(data,lights,event){
   flow(sky,n);soilTick(sky,n);flora(sky,n,now)
   if(now%2===0)fauna(sky,now)
  }
- function danger(){
-  if(p.aboard)return
-  for(const a of e.visitors){
-   if(!hostile.includes(a.kind)||a.leaving)continue
-   const [x,y]=interpolate(a,data.time),arm=a.kind==='arm'
-   if((arm?cell(w,p.x,p.y)!==4:bright(p.x,p.y))||Math.hypot(x-p.x,y-p.y)>(arm?1.38:1.05)){
-    delete a.warn;continue
-   }
-   if(!a.warn)a.warn=data.time
-   else if(data.time-a.warn>(arm?.92:.65)){delete a.warn;return a}
-  }
- }
- return {danger,rescue,cut,fill,patch,survey,bright,water,update,fish,digIce,fishWater,cropsAt}
+ return {rescue,cut,fill,patch,survey,bright,water,update,fish,digIce,fishWater,cropsAt}
 }

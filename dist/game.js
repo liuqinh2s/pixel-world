@@ -1,3 +1,6 @@
+import {warfare} from './combat.js'
+import {weapons,extra,provisions,newNames,labelMap,stationTier,armor} from './arsenal.js'
+import {inventory,migratePack,fits,ground,organize} from './packs.js'
 import {fall,drift} from './afterlife.js'
 import {animals} from './fauna.js'
 import {materials,plans,vein,veinNames} from './materials.js'
@@ -14,14 +17,14 @@ import {tools,placeable,life,usable,take,wear,storeItem,syncKit} from './gear.js
 export {DAY}
 export const DUSK=121,NIGHT=152,ARCHIVE=5,FALL=1.32
 export const titles={
- ...materials,...wildNames,...roots,...Object.fromEntries(Object.entries(tools).map(([id,a])=>[id,a.label])),cube:'土块',study:'野外手册',channel:'挖沟',pour:'浇灌',fill:'回填',shoot:'新芽',fungus:'菌菇',aimLight:'遮光板',
+ ...newNames,...labelMap,...materials,...wildNames,...roots,...Object.fromEntries(Object.entries(tools).map(([id,a])=>[id,a.label])),cube:'土块',study:'野外手册',channel:'挖沟',pour:'浇灌',fill:'回填',shoot:'新芽',fungus:'菌菇',aimLight:'遮光板',
  ...catchNames,rabbit:'野兔',fish:'鲜鱼',...seedNames,...Object.fromEntries(Object.entries({...crops,...dishes}).map(([k,d])=>[k,d.name])),
  pot:'烹饪锅',sapling:'幼树',oak:'橡树',maple:'枫树',pine:'冷杉',birch:'白桦',rock:'岩石',grass:'草丛',reed:'芦苇',stone:'碎石',twig:'枯枝',
  berry:'浆果',bush:'浆果丛',mush:'蘑菇',flower:'雏菊',stump:'树桩',fire:'石灶',tent:'帐篷',lamp:'萤灯',bed:'菜圃',ripe:'胡萝卜',bridge:'栈桥',
  charcoal:'木炭',wood:'木材',fiber:'干草',fruit:'浆果',veg:'胡萝卜',meal:'烤杂蔬',herb:'花瓣',torch:'火把'
 }
 export const recipes={
- ...tools,...wildPlans,...plans,
+ ...tools,...wildPlans,...plans,...extra,
  study:{cost:{fiber:2},desc:'拿在手里，点地面或生物，查看环境与习性。'},
  fire:{cost:{wood:2,stone:12},desc:'石圈隔火，燃尽能重燃。雨天烧得快，可添柴、烤食物。'},
  tent:{table:2,cost:{stick:4,rope:3,silk:6},desc:'设为重生点。黄昏以后睡到次日清晨。'},
@@ -34,7 +37,7 @@ export const recipes={
  berrySeed:{cost:{fruit:2},desc:'种在林地或草甸，养成浆果丛。'}
 }
 const drops={berry:['fruit',3],mush:['mush',2],flower:['herb',2],grass:['fiber',3],reed:['rush',3],twig:['stick',3],rock:['stone',4],stone:['stone',2],ripe:['veg',3],stump:['wood',1]}
-export const food={honey:[11,4,1],perch:[17,3,1],carp:[22,4,1],moonfish:[17,3,19],fruit:[15,0,1],veg:[24,5,0],mush:[12,0,-6],meal:[27,6,3],herb:[0,3,12],tomato:[15,2,1],corn:[19,2,0],pumpkin:[23,3,0],turnip:[17,3,1],
+export const food={...provisions,honey:[11,4,1],perch:[17,3,1],carp:[22,4,1],moonfish:[17,3,19],fruit:[15,0,1],veg:[24,5,0],mush:[12,0,-6],meal:[27,6,3],herb:[0,3,12],tomato:[15,2,1],corn:[19,2,0],pumpkin:[23,3,0],turnip:[17,3,1],
  ...Object.fromEntries(Object.entries(dishes).map(([k,d])=>[k,d.effect]))}
 export const name=id=>id.startsWith('sod')?(id==='sod4'?'湿地草皮':groundNames[+id.at(-1)]+'地皮'):titles[id]||id
 const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -67,7 +70,7 @@ function changes(w){
  return nodes
 }
 export function newGame(seed,firstSeason=0){
- const w=remember(generate(seed)),p={look:{...baseLook},closet:readCloset(),wet:0,warm:0,cool:0,umbrella:false,aboard:false,water:0,heat:50,x:0,y:0,hp:100,hunger:76,mind:92,torch:0,face:0,step:0,flip:false,walking:false}
+ const w=remember(generate(seed)),p={worn:{},look:{...baseLook,bag:0},closet:readCloset(),wet:0,warm:0,cool:0,umbrella:false,aboard:false,water:0,heat:50,x:0,y:0,hp:100,hunger:76,mind:92,torch:0,face:0,step:0,flip:false,walking:false}
  w.eco=freshNature(firstSeason)
  reveal(w,p)
  return {w,p,firstSeason,log:newLog(),loot:[],falls:[],inv:{},kit:Object.fromEntries(Object.keys(tools).map(id=>[id,[]])),slots:[],time:0,started:false,dead:false,guide:0,stats:{eaten:0,fires:0,digs:0,laid:0},home:null}
@@ -144,7 +147,7 @@ export function loadData(str){
  }
  const d={p,log,inv,kit:o.kit||{},slots:o.slots||[],time,started,dead,guide,stats,home,w,firstSeason:o.firstSeason,loot:o.loot,falls:o.falls}
  p.aboard=!!(p.aboard&&inv.boat&&afloat(w,p.x,p.y))
- syncKit(d)
+ syncKit(d);migratePack(d)
  if(!dead&&!p.aboard&&!cell(w,p.x,p.y)&&!pass(w,p.x,p.y))throw Error('off map')
  return d
 }
@@ -154,12 +157,13 @@ function playable(w,x,y){
 }
 export function session(data,event=()=>{}){
  const {w,p,inv,stats,loot,falls}=data
- syncKit(data)
+ syncKit(data);migratePack(data)
  let sky=climate(data),lastPeriod=Math.floor(data.time/PERIOD),weatherAlert=false
  let fishing=null,repel=0,route=[],target=null,job=null,hurt=0,grace=0,dim=0,lastSecond=Math.floor(data.time),shades=[],reason=''
  let furrow=[]
  const lights=Object.values(w.nodes).filter(o=>isHearth(o.t)||o.t==='lamp')
  const fx=(type,detail={})=>event(type,detail),msg=text=>fx('note',{text}),sound=id=>fx('sound',{id})
+ const bags=inventory(data,{msg,fx,sound,stop,name})
  const eco=nature(data,lights,(kind,o)=>{
   if(kind==='bank'){stop();petRoute=[];reveal(w,p);msg('春冰消融，已回到岸边')}
   else fx(kind,o)
@@ -167,6 +171,17 @@ export function session(data,event=()=>{}){
  for(const o of lights)if(isHearth(o.t))o.fuel=clamp(o.fuel||0,0,maxFuel(o))
  const burning=vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit})
  const fauna=animals(data,{sound,msg})
+ const combat=warfare(data,{fx,msg,sound,eco,scatter,damage,stop,walk,injure(power,source){
+  if(grace>0)return 0
+  const n=bags.absorb(power)
+  p.hp-=n;hurt=.38;grace=.20;reason=source+'袭击'
+  sound('ouch');fx('burst',{...p,t:'repel'})
+  return n
+ }})
+ function attack(a,id,manual=true){
+  if(fishing||job?.mode==='eat')return false
+  return combat.attack(a,id,manual)
+ }
  if(data.dead&&!p.spirit)p.spirit={x:p.x,y:p.y,age:3}
  const fireNearby=()=>lights.some(f=>fireRadius(f)>near(f,p))
  function fireVolume(){
@@ -190,12 +205,13 @@ export function session(data,event=()=>{}){
  const timeOfDay=()=>data.time%DAY,day=()=>1+Math.floor(data.time/DAY),dark=()=>timeOfDay()>=NIGHT
  const plenty=cost=>Object.keys(cost).every(k=>(inv[k]||0)>=cost[k])
  function pay(cost){for(let k in cost)inv[k]-=cost[k]}
- function give(id,n=1,unit){storeItem(data,id,n,unit);fx('gain',{id,n})}
+ const give=bags.stow
  function edit(x,y,v){
   const k=key(x,y);w.tiles[k]=v;w.edits[k]=v;fx('terrain',{x,y})
  }
- function stop(){furrow=[];route=[];target=null;job=null;fishing=null;p.walking=false}
+ function stop(){combat.cancel();furrow=[];route=[];target=null;job=null;fishing=null;p.walking=false}
  function damage(id,n=1){
+  if(weapons[id])fx('condition',{id})
   if(wear(data,id,n)){sound('break');sound('uhOh');msg(name(id)+'用坏了');fx('broken',{id})}
  }
  function benchNear(){
@@ -204,8 +220,8 @@ export function session(data,event=()=>{}){
   for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
    const o=at(w,x+i,y+j)
    if(!o||o.burn||near(p,o)>3)continue
-   if(o.t==='lab')return o
-   if(o.t==='bench'&&o.unit.left>0)found=o
+   if(o.t==='altar')return o
+   if(o.t==='lab'||o.t==='bench'&&o.unit.left>0&&!found)found=o
   }
   return found
  }
@@ -214,18 +230,19 @@ export function session(data,event=()=>{}){
   if(!plan)return false
   if(!plan.table||p.learned?.includes(id))return true
   return !!table&&!table.burn&&at(w,table.x,table.y)===table&&near(p,table)<=3&&
-   (table.t==='lab'||plan.table!==2&&table.t==='bench'&&table.unit.left>0)
+   (stationTier[table.t]>=Number(plan.table)&&(table.t!=='bench'||table.unit.left>0))
  }
  function craft(id,table=benchNear()){
   const plan=recipes[id]
   if(!plan||data.dead||p.aboard||!plenty(plan.cost)||!canLearn(id,table))return false
-  stop();data.started=true;pay(plan.cost);give(id)
+  if(!fits(data,id,plan)){msg('背包已满 · 先腾出一格');return false}
+  stop();data.started=true;pay(plan.cost);give(id,plan.qty||1)
   const first=plan.table&&!p.learned?.includes(id)
   if(first){
    ;(p.learned??=[]).push(id);p.mind=full(p.mind+12)
    msg('学会制作'+name(id)+' · 下次可随身做')
    if(table.t==='bench'&&!--table.unit.left){
-    delete w.nodes[key(table.x,table.y)];msg('工作台用坏了，最后一件也做好了')
+    delete w.nodes[key(table.x,table.y)];msg('齿轮研究台用坏了，最后一件也做好了')
    }
   }
   stats.made=(stats.made||0)+1
@@ -310,11 +327,11 @@ export function session(data,event=()=>{}){
   inv[id]--;p.hunger=full(p.hunger+a);p.hp=full(p.hp+b);p.mind=full(p.mind+d);stats.eaten++
   if(dish?.warm){p.warm=dish.warm;p.cool=0;p.heat=full(p.heat+20)}
   if(dish?.cool){p.cool=dish.cool;p.warm=0;p.heat=full(p.heat-20)}
-  fx('burst',{...p,t:'bite'});msg(name(id)+'  '+(a?'饱食 +'+a:'精神 +'+d)+(d<0?'  精神 '+d:''));fx('save')
+  fx('burst',{...p,t:'bite'});msg(name(id)+'  '+[a,b,d].map((n,i)=>n?['饱食','生命','精神'][i]+' '+(n>0?'+':'')+n:'').filter(Boolean).join('  '));fx('save')
  }
  function cook(src){
-  if(!['mush',...species,'veg','fruit','tomato','turnip','corn','pumpkin'].includes(src)||!inv[src])return msg('选中食材再点石灶')
-  inv[src]--;give('meal');sound('roast');fx('save')
+  if(!['meat','mush',...species,'veg','fruit','tomato','turnip','corn','pumpkin'].includes(src)||!inv[src])return msg('选中食材再点石灶')
+  inv[src]--;give(src==='meat'?'roast':'meal');sound('roast');fx('save')
  }
  function fuel(o,id='wood'){
   if(data.dead||p.aboard||(!isHearth(o?.t)&&o?.t!=='sprinkler')||at(w,o.x,o.y)!==o||near(p,o)>1.57)return
@@ -341,6 +358,7 @@ export function session(data,event=()=>{}){
   if(!inv[id]||!['salve','lining','lure','veil'].includes(id)||data.dead)return
   if(id==='salve'&&p.hp>=100)return msg('生命已满')
   if(id==='lure'&&(!inv.rod||p.bait))return msg(p.bait?'钓竿上还有饵':'先做一根钓竿')
+  if(id==='veil'&&p.worn.head)return msg('先在背包摘下帽子')
   if(id==='veil'&&p.veil)return msg('已经戴着蜂帽')
   if(id==='lining'&&p.wrap>0)return msg('披肩还暖着')
   stop();data.started=true;inv[id]--
@@ -351,6 +369,7 @@ export function session(data,event=()=>{}){
   sound(id==='lure'?'snap':'weave');sound('relief');fx('burst',{...p,t:'collect'});fx('resetMode');fx('save')
  }
  function skipNight(until=day()*DAY+.01){
+  combat.reset()
   const sleepStart=data.time
   while(data.time<until){
    const step=Math.min(1,until-data.time)
@@ -380,12 +399,13 @@ export function session(data,event=()=>{}){
  function recover(o){
   const t=o.t==='ripe'?'bed':o.t;if(!recipes[t]||o!==at(w,o.x,o.y))return
   if(o.burn||t==='campfire'||data.dead)return
+  if(o.contents?.length)return msg('先取出箱里的物品')
   if(o.bird||o.bait)return msg('先取出小雀或诱饵')
   if(o.dish)return msg('请先取走锅里的料理')
   if(o.crop)return msg('请先收获作物')
   if(t==='bench')give('bench',1,o.unit)
   else if(t==='sprinkler'){burning.machines.delete(o);give('sprinkler')}
-  else for(let [k,n] of Object.entries(o.paid||legacyCost[t]||recipes[t].cost))inv[k]=(inv[k]||0)+n
+  else for(let [k,n] of Object.entries(o.paid||legacyCost[t]||recipes[t].cost))give(k,n)
   delete w.nodes[key(o.x,o.y)];if(data.home===key(o.x,o.y))data.home=null
   if(lights.includes(o))lights.splice(lights.indexOf(o),1)
   sound('recover');msg('已收回'+name(t)+(t==='bench'?'':'材料'));fx('save')
@@ -562,6 +582,18 @@ export function session(data,event=()=>{}){
   if(job?.x===x&&job?.y===y&&job.mode===mode&&accent())return
   stop();data.started=true
   const o=at(w,x,y),t=o?.t,g=cell(w,x,y)
+  if(t==='web'&&!o.burn&&mode!=='hand'&&weapons[mode]&&usable(data,mode)){
+   if(o.rest>data.time)return msg('巢里暂时没有动静')
+   const existing=w.eco.visitors.find(a=>!a.leaving&&a.kind==='webSpider'&&a.home.x===x&&a.home.y===y)
+   if(existing)return attack(existing,mode)
+   if(near(p,o)>11)return msg('走近些再挑动蛛巢')
+   o.awakeUntil=data.time+35
+   const spider={kind:'webSpider',x,y,home:{x,y},since:data.time,resident:true,wait:data.time+.35,seed:hash(x,y,w.seed)*12}
+   w.eco.visitors.push(spider);sound('pounce');msg('蛛巢惊动了 · 按住攻击，移动可躲避')
+   return attack(spider,mode)
+  }
+  if(t==='rack'&&mode!=='shovel'&&mode!=='study'&&!o.burn)return attack(o,mode)
+  if(t==='rack'&&mode==='shovel')mode='hand'
   if(mode==='rod'&&!g)return cast({x,y})
   if(p.aboard)return navigate(x,y)
   if(!o?.burn&&mode!=='torch'&&!((o?.burn||treeTypes.includes(t))&&['can','pour'].includes(mode))&&(treeTypes.includes(t)||t==='rock'||t==='plug')){
@@ -649,9 +681,11 @@ export function session(data,event=()=>{}){
    burning.ignite(o||put(w,x,y,'deck'));fx('save');return
   }
   if(mode==='axe'||mode==='pick'){
-   if(p.wet>=35){
+   if(p.wet>=35&&!(p.gripUntil>data.time)){
     p.swings=(p.swings||0)+1
-    if(hash(p.swings,w.seed,17)<.12+(p.wet-35)*.005&&discard(mode,x,y)){
+    if(hash(p.swings,w.seed,17)<.10+(p.wet-35)*.002){
+     p.gripUntil=data.time+25
+     if(!discard(mode,x,y))return
      sound('slip');msg('手太湿，'+name(mode)+'滑落了！');return
     }
    }
@@ -742,6 +776,7 @@ export function session(data,event=()=>{}){
    else{
     const b=put(w,x,y,mode)
     if(mode==='bench')b.unit=unit
+    if(['vault','chest'].includes(mode))b.contents=[]
     if(legacyCost[mode])b.paid={...recipes[mode].cost}
     if(mode==='sprinkler'){b.fuel=0;b.off=true;burning.machines.add(b)}
     if(isHearth(mode)){b.fuel=mode==='fire'?105:70;stats.fires++;fx('burst',{...b,t:'ignite'});sound('ignite')}
@@ -905,14 +940,15 @@ export function session(data,event=()=>{}){
  function pickup(a){
   stop()
   if(!loot.includes(a)||near(p,a)>1.82)return
-  for(let i=loot.length-1;i>=0;i--){
-   const b=loot[i]
+  let full=false,any=false
+  for(const b of [...loot].sort((u,v)=>Number(!!v.cargo)-Number(!!u.cargo))){
    if(b!==a&&!(a.grave&&b.grave===a.grave)&&(b.manual||a.manual||b.start!==a.start||b.ox!==a.ox||b.oy!==a.oy))continue
-   loot.splice(i,1)
-   if(b.units)for(const unit of b.units)give(b.id,1,unit)
-   else give(b.id,b.n||1,b.unit)
+   if(!bags.acquire(b)){full=true;continue}
+   any=true
    fx('burst',{...b,t:'collect'})
   }
+  if(full)msg('背包满了，没拿走的仍在原处')
+  if(!any){fx('save');return}
   if(!a.manual)stats.picked=(stats.picked||0)+1
   sound(a.id==='stone'?'takeStone':a.id==='wood'||a.id==='charcoal'?'takeWood':'pickup');fx('save')
  }
@@ -971,6 +1007,7 @@ export function session(data,event=()=>{}){
  }
  function walk(dx,dy,dt,auto){
   let v=p.aboard?5:3.9*(!w.eco.ice&&!cell(w,p.x,p.y)?.65:cell(w,p.x,p.y)===4?.79:1),l=Math.hypot(dx,dy)||1
+  if(!p.aboard&&p.worn.body?.id==='hauler')v*=.91
   const [u,vv]=project(dx,dy)
   if(u!==0)p.flip=u<0
   p.face=Math.abs(u)>Math.abs(vv)*.9?1:vv<0?2:0
@@ -1014,6 +1051,7 @@ export function session(data,event=()=>{}){
   p.walking=false
   repel=Math.max(0,repel-dt)
   if(input&&(input[0]||input[1])){stop();walk(...input,dt,false)}
+  else if(combat.chasing)combat.player(dt)
   else if(fishing)fishStep(dt)
   else if(job){
    job.progress+=dt/job.length*(job.perfect?1.5:1)
@@ -1066,6 +1104,7 @@ export function session(data,event=()=>{}){
    else if(target.action)start()
    else stop()
   }
+  if(combat.swing)combat.player(dt)
   if(p.torch>0&&p.torch<=dt*burnRate(sky)){sound('fireOut');fx('torchOut')}
   p.torch=Math.max(0,p.torch-dt*burnRate(sky))
   if(p.lantern){
@@ -1082,7 +1121,9 @@ export function session(data,event=()=>{}){
    const host=at(w,p.x+x,p.y+y)
    if(!host?.burn?.lit&&(host?.t==='tent'||treeTypes.includes(host?.t)))shelter=true
   }
-  const warm=p.torch>0||p.wrap>0||fireNearby()
+  const hat=armor[p.worn.head?.id]
+  if(hat?.light&&timeOfDay()>=DUSK||hat?.winter&&sky.cold)bags.wearDown('head',dt)
+  const warm=p.torch>0||p.wrap>0||hat?.winter||fireNearby()
   const soaked=p.wet||0
   p.wet=full(soaked+dt*((sky.wet&&!shelter?(sky.weather==='storm'?4:2.7):-.85)-(fireNearby()?5.2:p.torch?1.4:0)))
   if(soaked<35&&p.wet>=35)msg('衣物湿透 · 容易滑手，靠近火堆烘干')
@@ -1106,19 +1147,12 @@ export function session(data,event=()=>{}){
   if(fauna.chase(dt)&&grace<=0){
    grace=1.15
    if(p.veil>0){p.veil--;sound('snap');if(!p.veil)msg('蜂帽破了！')}
-   else{p.hp-=10;hurt=.38;reason='护巢蜂蜇伤';sound('ouch')}
+   else{p.hp-=bags.absorb(10);hurt=.38;reason='护巢蜂蜇伤';sound('ouch')}
   }
   if(grace<=0&&burning.danger()){
    p.hp-=5;hurt=.38;grace=1.2;reason='灼伤';sound('ouch');msg('离火远一点！')
   }
-  if(grace<=0){
-   const enemy=eco.danger()
-   if(enemy){
-    p.hp-=enemy.kind==='arm'?11:6;reason=wildNames[enemy.kind]+'袭击'
-    hurt=.38;grace=2.8;fx('burst',{...p,t:'repel'});sound('ouch')
-    msg(enemy.kind==='arm'?'泥沼触手 · 快离开冒泡的泥地':wildNames[enemy.kind]+'怕光，快点灯')
-   }
-  }
+  combat.tick()
   if(dim<1)shades=[]
   if(dim>3&&shades.length<(p.mind<42?2:1)){
    const a=hash(day(),shades.length,w.seed)*6.28
@@ -1133,7 +1167,10 @@ export function session(data,event=()=>{}){
     s.x=p.x+2;s.y=p.y-2
    }
   }
-  if(p.hp<=0){stop();fall(data,reason);sound('collapse');fx('death');fx('save')}
+  if(p.hp<=0&&p.worn.body?.id==='ward'){
+   delete p.worn.body;p.hp=35;grace=2.5;sound('rebirth');msg('护心衣碎裂 · 生命恢复至 35');fx('save')
+  }
+  if(p.hp<=0){combat.reset();stop();fall(data,reason);sound('collapse');fx('death');fx('save')}
  }
  function revive(){
   if(!data.dead)return
@@ -1144,7 +1181,7 @@ export function session(data,event=()=>{}){
   p.x=found[0];p.y=found[1];p.hunger=61;p.hp=85;p.mind=76;p.torch=0;p.aboard=false;p.umbrella=false;p.lantern=false
   skipNight();data.dead=false;delete p.spirit;hurt=0;grace=3;stop();reveal(w,p);sound('rebirth');fx('return');fx('save')
  }
- return {data,eco,shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
+ return {data,eco,combat,attack,...bags,fits:id=>fits(data,id,recipes[id]),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
   get job(){return job},get target(){return target},get shades(){return shades},get lit(){return litHere()},get hurt(){return hurt},
   get byFire(){return fireNearby()},get fireVolume(){return fireVolume()}}
 }

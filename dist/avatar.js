@@ -1,3 +1,5 @@
+import {handStrike} from './strike-art.js'
+import {wearLayer} from './outfit-art.js'
 import {implement,handTool} from './implements.js'
 import {carry} from './carry.js'
 import {heads,straw,brimFace,hood,shirts,backs,packs} from './thread.js'
@@ -21,6 +23,11 @@ const crop=[
 // Small hand-held food needs its own silhouettes. A scaled bag icon
 // would cover both hands or lose its outline between the fingers.
 const produce={
+ meat:['...kkk./..kwawk/.kwaask/kaaask./kssskk./.kkwk../..kk...','f07970'],
+ darkMeat:['..k..k./.kakak./kaaaask/kwassak/kaasssk/.kkask./...kk..','925185'],
+ roast:['...kkk./..kwOsk/.kOaask/kOaask./kasskk./.kkwk../..kk...','c5602e'],
+ poultice:['...kk../.kkkgk./.kgGkk./.kkwwk./kwarrwk/kwrrrwk/.kkkkk.','aff295'],
+ flask:['..kkk../..kOk../..kwk../.kwaak./kwaaaak/kaasssk/.kkkkk.','e64451'],
  honey:['.kkkkk./.kwwwk./.kaaak./kwayyak/kwaaook/kaaaaak/.kkkkk.','ffb326'],
  fruit:['.kk.kk./.kGkgk./..kgk../.kkakk./kwOarok/kaaorsk/.kkrsk./..kkk..','ee2639'],
  veg:['...kk.k/..kgkGk/..kGgk./.kkak../.kwaak./.kOak../.kak.../..k....','fa6c1b'],
@@ -85,6 +92,7 @@ const ramp=(ids,colors)=>Object.fromEntries([...ids].map((c,i)=>[c,colors[i]]))
 // Paint from the feet up. The hand is part of its cel; the prop painter
 // receives the matching grip in actor space, never a second arm.
 export function figure(paint,v=baseLook,pose={},time=0,propPainter){
+ if(pose.body||pose.head)v={...v,hat:pose.head?0:v.hat,bag:pose.body?0:v.bag}
  const f=frameFor(pose,time)
  const {face,side,back,tx,ty,hx,hy,near,far,hips,phase,meal,level,shoulder}=f
  const {flip=false,smile=false}=pose,dir=flip?-1:1
@@ -116,7 +124,8 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  const hand=(which,base,pal,reverse=false)=>stamp((reverse?-base:base)+which.x,level+which.y,which.rows,pal,reverse)
  const bag={...art,...ramp('ldoa',pack),m:pack[0],j:pack[3],L:'477644',A:'91b74a',V:'ef634d',Y:'ffc54e'}
  const prop=()=>{
-  if(f.prop==='carry'&&handTool(pose.item)||f.prop==='tool'&&propPainter&&pose.tool!=='hammer')implement(put,f,pose,skin,sleeve)
+  if(pose.strike&&!['axe','pick','shovel'].includes(pose.strike.id)||f.prop==='carry'&&['club','sling','spear','bow','thorn','sabre','ember'].includes(pose.item))handStrike(put,f,pose,pose.strike?.id||pose.item)
+  else if(f.prop==='carry'&&handTool(pose.item)||f.prop==='tool'&&propPainter&&pose.tool!=='hammer')implement(put,f,pose,skin,sleeve)
   else if(f.prop==='carry')carry(stamp,put,f,pose.item,pose.reduced?0:time,pose.glow)
   else if(f.prop==='can')watering(stamp,put,pose,f)
   else if(f.prop&&propPainter)propPainter(f,dir)
@@ -130,9 +139,11 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  if(side)hand(far,tx+4,shade)
  else if(back)hand(far,tx-5,shade,true)
  if(back)hand(near,shoulder,shade)
+ wearLayer(put,f,pose.body,pose.head,'back')
  if(v.bag&&side)stamp(tx-7,-13+ty,packs[v.bag][1],bag)
  const shirt=back&&backs[v.shirt]||shirts[v.shirt][+side]
  stamp(tx-(side?4:v.shirt===1?6:5),-14+ty,shirt,fabric)
+ wearLayer(put,f,pose.body,pose.head,'chest')
  const bracing=f.prop==='tool'&&propPainter&&pose.tool!=='hammer'&&(pose.tool==='spade'||phase>0&&phase<10)||f.prop==='carry'&&pose.item==='shovel'
  if(!side&&!back&&meal<0&&!bracing)hand(far,tx-5,sleeve,true)
  if(v.bag&&back)stamp(tx-4,-13+ty,packs[v.bag][0],bag)
@@ -254,5 +265,6 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
   if(f.prop!=='umbrella')prop()
   hand(near,shoulder,sleeve)
  }
+ wearLayer(put,f,pose.body,pose.head,'hat')
  return f
 }

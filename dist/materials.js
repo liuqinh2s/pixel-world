@@ -2,15 +2,15 @@ import {hash,cell} from './world.js'
 
 export const materials={
  stick:'树枝',flint:'燧石',rush:'芦苇秆',gold:'金块',board:'木板',rope:'绳子',cut:'石砖',paper:'莎草纸',circuit:'电子元件',
- gear:'齿轮',ice:'冰块',comb:'蜂巢块',sprinkler:'雪球灭火器',lab:'精工台',campfire:'营火',
+ gear:'齿轮',ice:'冰块',comb:'蜂巢块',sprinkler:'雪球灭火器',lab:'蒸汽炼金炉',campfire:'营火',
  seed:'杂种子',bird:'小雀',trap:'捕鸟陷阱',cage:'鸟笼',manure:'粪肥',deck:'栈桥',veil:'蜂帽'
 }
 export const plans={
  rope:{cost:{fiber:3},table:true,desc:'搓紧三把干草，给捕虫网、帐篷和蜂帽扎结。'},
- board:{cost:{wood:4},table:true,desc:'锯四根木材，制成蜂箱或精工台的板件。'},
+ board:{cost:{wood:4},table:true,desc:'锯四根木材，制成蜂箱或蒸汽炼金炉的板件。'},
  cut:{cost:{stone:3},table:true,desc:'三份碎石切成一块石砖。'},
  paper:{cost:{rush:4},table:true,desc:'压制芦苇秆，糊鸟笼用。'},
- circuit:{cost:{gold:2,cut:1},table:true,desc:'用在精工台和雪球灭火器里。'},
+ circuit:{cost:{gold:2,cut:1},table:true,desc:'用在蒸汽炼金炉和雪球灭火器里。'},
  lab:{cost:{board:4,cut:2,circuit:2},table:true,desc:'解锁二阶配方。造过一次的物品，以后可随身制作。'},
  sprinkler:{cost:{gear:2,ice:15,circuit:2},table:2,desc:'开启后向四格内的烟点和明火投雪球。消耗燃料，可关机。'},
  campfire:{cost:{fiber:3,wood:2},desc:'临时照明。燃尽消失，添柴过多会点着旁边的东西！'},

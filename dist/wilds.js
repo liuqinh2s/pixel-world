@@ -6,7 +6,7 @@ export const wildNames={
  mudVent:'泥沼气孔',plug:'裂隙岩',cave:'蝠洞',pigHouse:'猪人房',hareHouse:'兔人房',fishHouse:'鱼人房',
  shellBed:'潮贝滩',bee:'蜜蜂',butterfly:'蝴蝶',firefly:'萤火虫',flies:'萤火虫',silk:'蛛丝',wool:'牦牛绒',
  shell:'彩贝',feather:'火鸡尾羽',honey:'蜂蜜',salve:'蜂蜜绷带',lining:'绒羽披肩',lure:'贝壳鱼饵',
- webSpider:'林蛛',mole:'鼹鼠',yak:'牦牛',turkey:'火鸡',pig:'猪人',hare:'兔人',fin:'鱼人',arm:'泥沼触手',bat:'洞蝠'
+ rabbit:'野兔',guard:'护巢蜂',webSpider:'林蛛',mole:'鼹鼠',yak:'牦牛',turkey:'火鸡',pig:'猪人',hare:'兔人',fin:'鱼人',arm:'泥沼触手',bat:'洞蝠'
 }
 export const wildPlans={
  apiary:{table:2,cost:{board:2,bee:4,comb:1},desc:'四格内留花，蜜蜂酿蜜并给菜圃授粉。黄昏后采蜜安全。'},
@@ -22,7 +22,7 @@ export const homeTips={
  burrow:'白天野兔在洞边吃草，拿浆果或胡萝卜可以喂它。',
  hive:'先用网捉四只野蜂，再用斧头拆巢取蜂巢块。小心护巢蜂！',apiary:'四格内种花，附近的菜圃也能受益。用铲子可以搬回背包。',
  pond:'青蛙在水边捕蜗牛和飞蛾。冬天池面结冰。',
- web:'白天趁林蛛回巢，轻轻抽出蛛丝。入夜或下雨别靠太近。',
+ web:'白天趁林蛛回巢，轻轻抽出蛛丝。拿武器点巢会引出林蛛，雨天和黄昏尤其危险。',
  moleHole:'鼹鼠会把地下的碎石拱出来。过一阵再来捡。',
  mudVent:'冒泡后触手会钻出泥地。看到泥泡就退开。',plug:'用石镐敲开裂隙岩，露出洞口。',cave:'黄昏后洞蝠飞出，点亮灯火可以避开它们。白天来捡碎石。',
  pigHouse:'白天用两份浆果换三份木材。',hareHouse:'黄昏后用一份蘑菇换两份胡萝卜种子。',fishHouse:'白天用一枚彩贝换一条花鲈。',
@@ -32,7 +32,7 @@ export const resident={burrow:'rabbit',hive:'bee',apiary:'bee',web:'webSpider',m
 export const hostile=['webSpider','arm','bat']
 export const gardenProducts={web:'silk',moleHole:'stone',shellBed:'shell',cave:'stone',apiary:'honey'}
 export function hasProduct(o,now,sky){
- if(o.t==='web'&&(now%DAY>=121||sky?.wet)||o.t==='cave'&&now%DAY>=121)return false
+ if(o.t==='web'&&(now%DAY>=121||sky?.wet||o.awakeUntil>now)||o.t==='cave'&&now%DAY>=121)return false
  if(o.t==='apiary')return o.honey>0
  return !!gardenProducts[o.t]&&!(o.again>now)
 }
@@ -63,7 +63,7 @@ export function residents(data,all,sky,now,bright){
   kind==='rabbit'&&(dusk||data.log.pet?.den===key(o.x,o.y))||
   kind==='turkey'&&(dusk||sky.cold||cell(w,o.x,o.y)!==3)||
   kind==='arm'&&cell(w,o.x,o.y)!==4||
-  kind==='frog'&&sky.cold||kind==='bat'&&!dusk||kind==='webSpider'&&!dusk&&!sky.wet||
+  kind==='frog'&&sky.cold||kind==='bat'&&!dusk||kind==='webSpider'&&!dusk&&!sky.wet&&!(o.awakeUntil>now)||
   housing.includes(o.t)&&!awake(o.t,dusk)
  function goal(a,o,secs){
   a.from=point(a);a.x=o.x;a.y=o.y;a.move=now;a.stop=now+secs
@@ -73,7 +73,7 @@ export function residents(data,all,sky,now,bright){
   if(!o||resident[o.t]!==kind||paused(o,kind)||!near(h,p,22)){
    a.leaving=now;a.until=now+2;return
   }
-  if(now<a.wait)return
+  if(now<a.wait||a.warn)return
   const r=hash(h.x,h.y,w.seed+now),turn=Math.floor(r*8)
   a.wait=now+2
   if(kind==='bee'||kind==='butterfly'){
