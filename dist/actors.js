@@ -1,5 +1,6 @@
 import {rowingPose} from './inlet.js'
-import {drawTraveller,drawTruffle} from './lake-art.js'
+import {drawTraveller} from './lake-art.js'
+import {meadowRabbit} from './meadow-fauna.js'
 
 export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1,rain={}){
  const swing=rain.strike
@@ -24,11 +25,10 @@ export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1,rain={}){
 }
 export function rabbit(g,x,y,b,tm,clock){
  const age=clock-b.since,found=clock-b.found
- const nibble=!b.running&&(age>.46&&age<1.03||Math.sin(tm*1.89+b.seed)>.94)
- drawTruffle(g,x,y,tm,b.left,b.hop||0,nibble,!!b.friend)
+ meadowRabbit(g,x,y,b,tm,clock)
  const h=found>=0&&found<.86?found:age-.5
  if(b.friend&&h>=0&&h<.86){
-  g.grid(x-3,y-22-Math.round(8*h),['.rr.rr.','rwwrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...'],{r:'#f8444d',w:'#ffebbf'})
+  g.grid(x-3,y-(b.running?25:23)-Math.round(8*h),['.rr.rr.','rwwrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...'],{r:'#f8444d',w:'#ffebbf'})
  }
 }
 export function spectre({line,ellipse,box},x,y,t){

@@ -79,9 +79,9 @@ function number(g,x,y,n,col){
 }
 export function hpBar(g,x,y,a,focus){
  const spec=beasts[a.kind]
- if(!spec||a.leaving||!focus&&!a.warn&&(!a.hp||a.hp>=spec[0]))return
- y-=({hare:44,pig:35,fin:35,webSpider:21,arm:38,bat:35,yak:28,turkey:25})[a.kind]||20
- g.box(x-10,y,21,4,'#2b1c30');g.box(x-9,y+1,Math.max(1,Math.round(19*(a.hp??spec[0])/spec[0])),2,a.warn?'#ffc340':'#f06151')
+ if(!spec||a.leaving||!focus&&!a.warn&&(!a.hp||a.hp>=(a.maxHp||spec[0])))return
+ y-=({badger:a.elder?37:32,hare:44,pig:35,fin:35,webSpider:21,arm:38,bat:35,yak:28,turkey:25})[a.kind]||20
+ g.box(x-10,y,21,4,'#2b1c30');g.box(x-9,y+1,Math.max(1,Math.round(19*(a.hp??spec[0])/(a.maxHp||spec[0]))),2,a.warn?'#ffc340':'#f06151')
  if(a.warn){
   g.box(x-1,y-9,3,8,'#2b1c30');g.box(x,y-8,1,4,'#ffdc65');g.dot(x,y-3,'#ff914e')
  }
@@ -131,6 +131,12 @@ function ring(g,screen,x,y,r,u,outer,inner){
 export function bogSignals(g,sim,screen,reduce){
  const t=sim.data.time
  for(const [a,s] of sim.combat.tells){
+  if(a.kind==='badger'){
+   const f=(t-s.start)/beasts.badger[3]
+   if(f<1)ring(g,screen,s.x,s.y,.92,f,'#e16831','#ffda69')
+   else if(a.stun>t)ring(g,screen,a.x,a.y,.65,(a.stun-t)/beasts.badger[4],'#295e6e','#61ffea')
+   continue
+  }
   const wind=beasts.arm[3],elapsed=t-s.start,second=elapsed>wind+.125
   const f=elapsed-wind-(second?.25:0),progress=clamp(1+f/(second?.125:wind),0,1)
   const [x,y]=screen(s.x,s.y)

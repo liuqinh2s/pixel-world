@@ -1,12 +1,8 @@
 import {localAnimal,hasProduct,interpolate} from './wilds.js'
 import {hash,key,clamp,iso,project} from './world.js'
 import {ripples} from './harbor.js'
+import {wickMoth,amberSnail,harvestBee,flowerWing,reedFrog,snowPlume} from './meadow-fauna.js'
 const ink='#31253c',cream='#fff5ce'
-const frog={k:'#203637',g:'#509051',l:'#a6d840',w:'#ffe6a8',b:'#305d4b',f:'#e98c63',c:'#fff8c6'}
-const frogRest=['...kk..kk...','..kclkkclk..','..klkllklk..','.kgllllllgk.','.kflgggglfk.','kggwwwwwwggk','klgbwwwwbglk','.kkgk..kgkk.','..kk....kk..']
-const frogHop=['....kk..kk...','...kllkkllk..','..kglkllklk..','..kflgggglfk.','..kgwwwwwwgk.','..kglwwwwlgk.','.kgbgkkkkbgk.','kgkk.k..k.kkg','kk..........k']
-const helix=['......k.k','..kkk.k.k','..kackkbk','.kakokgck','.kokagggk','kggwwwwwk','.kkkkkkk.']
-const bee={k:'#442536',b:'#b57047',a:'#fd9d35',o:'#783c39',c:'#fff3a7',g:'#c99b5a',w:'#f6df8e'}
 const dew={p:'#493678',r:'#8965d7',l:'#caa3ff',w:'#fff1dd',s:'#f8a5eb'}
 const leap=['......ppp....','...pprrrpp..r','..prllllrrprl','.prwlllllrrrl','.pwpswwwsrrrl','..pwwwwrpp..r','....pppp.....']
 export function signs(g,w,i,j,x,y,sky,tm){
@@ -98,49 +94,20 @@ function swimmer(g,x,y,t,salt){
   for(let i=-2;i<=2;i++)box(x-4+i*(f-.6)*12,y-(1-f)*22+Math.abs(i),1,2,'#c4fcff')
  }
 }
-// The shoulders stay fixed on the breast. Separate wing shapes open during approach.
-function egret(g,x,y,a,now,t,u){
- const leave=a.leaving?clamp((now-a.leaving)/3,0,1):0,land=a.leaving?0:clamp(1-(now-a.since)/4,0,1),flight=leave+land
- const {box,ellipse,line,poly,dot}=g
- const white='#fff9dd',blue='#b8dae0',leg='#4b4360'
- x+=Math.round(145*land*land-118*leave*leave)
- ellipse(x,y+1,10,2,'#30566068')
- if(!flight)ripples(g,x,y+1,t%1,9,'#a6ece0')
- y-=Math.round(flight*74)
- const p=now-a.meal,dip=p>=0&&p<1?Math.sin(p*3.14159):0
- const step=u<1?Math.round(2*Math.sin(u*12)):0
- const hx=x-7-Math.round(dip*4),hy=y-20+Math.round(dip*18)+Math.round(Math.sin(t*1.1))
- for(let i of [-1,1]){
-  const foot=x+i*2+Math.round(12*flight)
-  line(x+i*2,y-10,foot,y-1-i*step,leg)
-  box(foot-2,y-i*step,3,1,'#ebad49')
- }
- poly([x-7,y-9,x-4,y-15,x+1,y-15,x+12,y-9,x+7,y-9,x+8,y-7,x-2,y-6],blue,leg)
- ellipse(x,y-11,6,3,white);box(x-5,y-10,9,1,blue)
- if(flight){
-  const flap=[-5,-10,-14,-11,-5,1,6,3][Math.floor(t*9)%8]
-  poly([x-4,y-12,x+2,y-13+flap,x+12,y-11+flap,x+9,y-9+flap,x+5,y-9+flap*.45,x+3,y-11],white,blue)
- }
- line(x-5,y-11,hx+2,hy+1,leg,4);line(x-4,y-11,hx+3,hy+1,white,2)
- ellipse(hx,hy,4,3,leg);ellipse(hx,hy,3,2,white)
- line(hx+2,hy-1,hx+6,hy,white)
- box(hx-9,hy+1,6,1,'#ba6c37');box(hx-8,hy,5,1,'#ffba36')
- dot(hx-2,hy,ink)
- if(p>1&&p<2.2)box(hx-6,hy,2,4,'#73c6e2')
-}
 // Draw the grounded visitors before the night tint. Only luminous insects and fish cross it.
 export function wildlife(g,sim,screen,tm,emissive,reduced,spots=[]){
- const {w,time}=sim.data,{c,box,line,ellipse,dot,grid}=g
+ const {w,time}=sim.data,{c,box,ellipse,dot}=g
  for(const a of w.eco.visitors){
   if(localAnimal(a.kind))continue
   if((a.kind==='flies'||a.kind==='moth')!==emissive)continue
   const [tx,ty,u]=interpolate(a,time),salt=hash(a.home.x,a.home.y,161)
   let [x,y]=screen(tx,ty)
-  if(x<-65||y<-58||x>c.canvas.width+62||y>c.canvas.height+65)continue
+  const margin=a.kind==='egret'?160:0
+  if(x<-65-margin||y<-58||x>c.canvas.width+62+margin||y>c.canvas.height+65+margin)continue
   const leaving=a.leaving?clamp((time-a.leaving)/(a.until-a.leaving),0,1):0
   const t=(reduced?0:tm)+salt*12
   c.globalAlpha=(1-leaving)*clamp((time-a.since)*1.8+.25,0,1)
-  if(a.kind==='egret')egret(g,x,y,a,time,t,u)
+  if(a.kind==='egret')snowPlume(g,x,y,a,time,t,u)
   else if(a.kind==='flies'){
    const {x:wx,y:wy}=a.food,[fx,fy]=screen(wx,wy)
    if(sim.eco.fish(wx,wy,sim.sky)&&!sim.fishing)swimmer(g,fx,fy,t,salt)
@@ -154,31 +121,25 @@ export function wildlife(g,sim,screen,tm,emissive,reduced,spots=[]){
     if(i%3===0)box(fx+Math.cos(f)*7,fy+i-5,2,1,'#fff99997')
    }
   }else if(a.kind==='frog'){
-   const z=4*u*(1-u),h=Math.round(z*9)
-   ellipse(x,y,6,2,'#1b3b406b')
-   if(a.meal&&time-a.meal<.34)line(x,y-h-3,x+(1-u)*9,y-1,'#ff9982',2)
-   grid(x-6,y-h-8,h>1?frogHop:frogRest,frog)
-   if(!w.tiles[key(a.x,a.y)]&&u===1)ripples(g,x,y+1,t%1,8,'#c7ffde')
+   reedFrog(g,x,y,a,time,t,u,!w.tiles[key(a.x,a.y)]&&u===1)
   }else if(a.kind==='snail'){
-   grid(x+Math.sin(t*.7)*4+1,y-5,helix,bee)
+   amberSnail(g,x+Math.sin(t*.7)*4+1,y,t)
   }else if(a.kind==='moth'){
    for(let i=0;i<3;i++){
     const r=t*(2+i*.25)+i*5,xx=x+4+Math.sin(r)*11,yy=y-17+Math.cos(r*1.7)*7
-    box(xx-1,yy,3,1,'#b7846b');box(xx-2,yy-1,Math.sin(t*18)>0?4:2,1,cream)
+    wickMoth(g,xx,yy,t+i*.19)
    }
   }else if(a.kind==='bee'||a.kind==='butterfly'){
    const ax=x+Math.sin(t*3.1)*5,ay=y-13+Math.cos(t*2.7)*3-6*Math.sin(Math.PI*u)-leaving*15
    ellipse(ax,y,3,1,'#352c3944')
    if(!a.leaving)spots.push({x:ax,y:ay,bug:a})
-   if(a.kind==='butterfly'){
-    const open=Math.sin(t*15)>-.25
-    grid(ax-(open?6:3),ay-5,open?['.kkk.....kkk.','kwwck.k.kcwwk','kcllck.kcllck','kcllvvkvvllck','.kcvvvkvvvck.','..kkkkkkkkk..','..ksvvkvvsk..','..kwsk.kswk..','...kk...kk...']:['..kkk..','.kwcck.','.kclvk.','..kvvk.','.kkvkk.','..ksk..','..ksk..','...k...'],{k:ink,w:'#fffaeb',c:'#92f4ef',l:'#50c1eb',v:'#7a73d4',s:'#ff90b6'})
-    c.globalAlpha=1;continue
+   const dx=a.from&&u<1?project(a.x-a.from.x,a.y-a.from.y)[0]:0
+   const left=dx?dx<0:Math.cos(t*3.1)<0
+   if(a.kind==='butterfly')flowerWing(g,ax,ay,t,left)
+   else{
+    harvestBee(g,ax,ay,t,left,a.nectar)
+    if(a.from&&u<1&&a.nectar)for(let i=0;i<4;i++)dot(ax-(left?-1:1)*(4-i),ay+2+((t*7+i*3)%9),'#ffe779')
    }
-   box(ax-2,ay-1,6,3,ink);box(ax-1,ay-2,4,5,ink);box(ax-1,ay-1,2,3,'#ffbc24');box(ax+2,ay-1,1,2,'#ffe46a')
-   dot(ax+3,ay-1,cream)
-   if(Math.sin(t*30)>0){box(ax-3,ay-4,3,2,'#e4fbff');box(ax+1,ay-4,2,2,'#fff2cf')}else box(ax-4,ay-2,4,1,cream)
-   if(a.from&&u<1)for(let i=0;i<4;i++)dot(ax-4+i,ay+2+((t*7+i*3)%9),'#ffe779')
   }
   c.globalAlpha=1
  }

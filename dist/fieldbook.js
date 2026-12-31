@@ -39,7 +39,7 @@ const $=id=>document.getElementById(id)
 const missing=(d,id)=>Object.entries(recipes[id].cost).filter(([k,n])=>(d.inv[k]||0)<n)
 const iconName=id=>pic(id)+name(id)
 const benches=['','bench','lab','altar']
-export function creation({sim,table,tab,dialog,choice,button,cost,on,close,setMode,refresh}){
+export function creation({sim,table,tab,watch,dialog,choice,button,cost,on,close,setMode,refresh}){
  const d=sim.data
  let selected='',offset=0
  const haveTier=()=>stationTier[table?.t]||0
@@ -49,7 +49,9 @@ export function creation({sim,table,tab,dialog,choice,button,cost,on,close,setMo
   const badge=d.p.learned?.includes(id)?'已掌握':levels[n]
   const header=name(id)+(r.qty?' ×'+r.qty:'')+'<span class="lifetime">'+badge+'</span>'+
    (w?'<span class="lifetime">伤害 '+w[0]+'</span>':'')+(life(id)&&!armor[id]?.space?'<span class="lifetime">耐久 '+life(id)+'</span>':'')
-  let html=choice(id,header+(batch?'<span class="lifetime">可连做</span>':''),r.desc,cost(r.cost,true),!ok&&!batch)
+  const raw=Object.entries(shortageFor(id,d.inv))
+  const bill=!ok&&Object.keys(r.cost).some(k=>recipes[k])&&raw.length?'<span class="bill">基础材料还差 '+raw.map(([k,n])=>name(k)+' ×'+n).join('、')+'</span>':''
+  let html=choice(id,header+(batch?'<span class="lifetime">可连做</span>':''),r.desc,cost(r.cost,true)+bill,!ok&&!batch)
   if(selected!==id)return html
   const needs=missing(d,id),lock=!sim.canLearn(id,table)
   const shortage=needs.map(([k,n])=>'<div class="part">'+iconName(k)+'　缺 '+(n-(d.inv[k]||0))+'<small>'+origin(k)+'</small></div>').join('')
@@ -61,8 +63,7 @@ export function creation({sim,table,tab,dialog,choice,button,cost,on,close,setMo
    }
   }
   collect(id)
-  const raw=Object.entries(shortageFor(id,d.inv))
-  const gather=parts.length&&raw.length?'<div class="gather">还要采集'+raw.map(([k,n])=>'<span title="'+origin(k)+'">'+iconName(k)+' ×'+n+'</span>').join('')+'</div>':''
+  const gather=parts.length&&raw.length?'<div class="gather">'+raw.map(([k,n])=>'<span title="'+origin(k)+'">'+iconName(k)+' ×'+n+'</span>').join('')+'</div>':''
   const prospect=gather&&raw.some(([k])=>k==='gold')?'<small>敲金矿，或在猪人房用齿轮换金。湖岸铲两次，拿 2 碎石点通水的沟也能淘金。</small>':''
   const actions=parts.map(k=>{
    const make=can(k),what=!sim.canLearn(k,table)?'需'+levels[tier(k)]:sim.plenty(recipes[k].cost)?'包已满':'缺料'
@@ -78,8 +79,9 @@ export function creation({sim,table,tab,dialog,choice,button,cost,on,close,setMo
   const summary=tech?'<div class="research"><div>'+benches.slice(1).map((k,i)=>'<span class="'+(rank>i?'lit':'')+'">'+pic(k)+levels[i+1]+'</span>').join('<i>›</i>')+'</div>在对应或更高阶机器旁首次制作，精神 +12。学会后可随身做。</div>':''
   const station=table&&tech?'<div class="row">'+button(table.t==='bench'?'收起研究台 · 还可研制 '+table.unit.left+' 次':'拆除并收回材料','recover')+'</div>':''
   dialog((rank?tierNames[rank]:'制作')+'　'+used(d.inv)+' / '+capacity(d)+' 格',
-   '<div class="row craftTabs">'+tabs+'</div>'+summary+station+'<div class="choices craftList">'+shelf[tab][1].map(card).join('')+'</div>','build')
+   '<div class="row craftTabs">'+tabs+'</div>'+summary+(tech&&watch?'<div class="row">'+button('兽踪与机芯 · 装配专长','researchCore')+'</div>':'')+station+'<div class="choices craftList">'+shelf[tab][1].map(card).join('')+'</div>','build')
   for(const k in shelf)on('craft-'+k,()=>{tab=k;selected='';offset=0;render()})
+  if(tech&&watch)on('researchCore',watch)
   if(station)on('recover',()=>{sim.recover(table);close()})
   const content=$('content')
   content.scrollTop=offset

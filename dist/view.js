@@ -3,6 +3,7 @@ import {ruin} from './relief.js'
 import {drawSieve,hasPan,radius,starGlow} from './tide.js'
 import {combatArt,hpBar,bogSignals} from './strike-art.js'
 import {weapons,lampRadius} from './arsenal.js'
+import {badger} from './badger-art.js'
 import {drawResident} from './resident-art.js'
 import {makeExposure,exposure,screenRim} from './exposure.js'
 import {wildlife,signs,colony,iris} from './living.js'
@@ -98,7 +99,7 @@ export function createView(canvas,sim,overlay){
    for(let i=items.length-1;i>=0;i--){
     const it=items[i],a=it.animal||it.rabbit?.source
     if(!a||!sim.combat.alive(a))continue
-    const dy=it.y-v,bat=a.kind==='bat',big=a.kind==='yak'
+    const dy=it.y-v,bat=a.kind==='bat',big=a.kind==='yak'||a.kind==='badger'
     if(Math.abs(it.x-u)<(big?16:11)&&dy>=(bat?10:-3)&&dy<(bat||big?31:a.kind==='rabbit'?15:23))return {x:a.x,y:a.y,t:a.kind,foe:a}
    }
   }
@@ -111,8 +112,9 @@ export function createView(canvas,sim,overlay){
    if(hit)return {...hit.bug.home,bug:hit.bug,t:hit.bug.kind}
   }
   if(['study','hand','fruit','shell','mush','razor'].includes(tool)){
-   const it=items.find(it=>it.animal&&!it.animal.leaving&&Math.abs(it.x-u)<(it.animal.kind==='yak'?14:9)&&Math.abs(it.y-(it.animal.kind==='bat'?20:9)-v)<10)
+   const it=items.find(it=>it.animal&&!it.animal.leaving&&Math.abs(it.x-u)<(['yak','badger'].includes(it.animal.kind)?16:9)&&Math.abs(it.y-(it.animal.kind==='bat'?20:9)-v)<10)
    if(it){
+    if(it.animal.kind==='badger')return {...it.animal,foe:it.animal,t:'badger'}
     if(it.animal.kind==='yak')return {...it.animal,yak:it.animal,t:'yak'}
     const o=at(w,it.animal.home.x,it.animal.home.y)
     if(o&&(tool==='study'||tool==='hand'||housing.includes(o.t)))return o
@@ -277,7 +279,19 @@ export function createView(canvas,sim,overlay){
    shadow(g,x,y,'rabbit');objects.push({x,y,rabbit:pet});visibleHarvest.push({x,y:y-8,base:y+1})
   }
   animals=[]
-  for(const a of [...w.eco.visitors,...w.eco.herds]){
+  for(const b of sim.watch?.r.bait||[]){
+   const [x,y]=screen(b.x,b.y)
+   g.ellipse(x,y,9,3,'#30213988')
+   g.box(x-6,y-5,13,6,'#392232')
+   g.box(x-5,y-4,11,4,'#b16b39')
+   for(const i of [-4,0,4]){
+    const j=y-6+(i?1:-1)
+    g.box(x+i-2,j-2,5,5,'#4d2234');g.box(x+i-1,j-1,3,3,b.id==='fruit'?'#ec395b':'#ed8563')
+    g.box(x+i-1,j-1,1,1,'#fff5ba')
+   }
+   g.box(x-6,y-3,13,1,'#ffcb74')
+  }
+  for(const a of [...w.eco.visitors,...w.eco.herds,...(sim.watch?.pack||[])]){
    if(!localAnimal(a.kind))continue
    const [wx,wy,u]=interpolate(a,sim.data.time),[x,y]=screen(wx,wy)
    if(x< -28||y< -12||x>W+28||y>H+36)continue
@@ -291,6 +305,7 @@ export function createView(canvas,sim,overlay){
     if(a.kind!=='arm')shadow(g,x,y,a.kind)
     objects.push({x,y,animal:a,u,left,alpha})
    }
+   if(a.kind==='badger')for(const dx of [-11,0,11])visibleHarvest.push({x:x+dx,y:y-17,base:y+1})
    if(Math.hypot(wx-p.x,wy-p.y)<4.6)visibleHarvest.push({x,y:y-9,base:y+1})
   }
   objects.sort((a,b)=>(a.underfoot?py-1:a.y)-(b.underfoot?py-1:b.y)||a.x-b.x);items=objects
@@ -330,7 +345,8 @@ export function createView(canvas,sim,overlay){
    }
    if(it.animal){
     c.globalAlpha=it.alpha
-    drawResident(g,x,y,it.animal,it.u,it.left,t,sim.data.time,sim.combat?.pose(it.animal))
+    const renderAnimal=it.animal.kind==='badger'?badger:drawResident
+    renderAnimal(g,x,y,it.animal,it.u,it.left,t,sim.data.time,sim.combat?.pose(it.animal))
     hpBar(g,x,y,it.animal,focus?.foe===it.animal)
     c.globalAlpha=1;continue
    }
@@ -372,6 +388,23 @@ export function createView(canvas,sim,overlay){
    if(o.t==='pot')kettle(g,x,y,o,t,sim.data.time)
    if(['bed','ripe'].includes(o.t))farm(g,x,y,o,sky)
    if(!it.fade)colony(g,o,x,y,sim.data.time,sky)
+   if(o.t==='tent'&&o.torn&&!it.fade){
+    g.grid(x-11,y-23,['....k.','...kw.','..kk..','...kk.','..kkw.','.kk...','kw....'],{k:'#362039',w:'#ffb25f'})
+    g.line(x-14,y-6,x-7,y-4,'#452437',2)
+   }
+   if(o.t==='bed'&&o.raided&&o.growth<.75){
+    for(const i of [-6,0,7]){
+     g.line(x+i-2,y+3,x+i,y-1,'#502c37',2)
+     g.dot(x+i,y-1,'#ffc879')
+    }
+   }
+   const post=sim.watch?.r.post
+   if(post&&post.x===o.x&&post.y===o.y&&sim.watch.covers(o)&&!it.fade){
+    for(let i=0;i<3;i++){
+     g.box(x-7+5*i,y-3,5,5,'#282036')
+     g.box(x-6+5*i,y-2,3,3,i<sim.watch.r.charges?'#76f6ea':'#675361')
+    }
+   }
    if(o.wild&&big&&!it.fade&&sim.data.time-o.born>DAY*8){
     g.box(x-3,y-6,4,3,'#415032');g.box(x-2,y-7,2,2,'#88944a')
     g.box(x+2,y-10,3,1,'#cc8c54');g.box(x+3,y-11,2,1,'#ffe4af')

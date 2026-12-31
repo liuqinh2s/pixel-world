@@ -3,7 +3,7 @@
 const ink='#291e32'
 const ramp=(keys,colours)=>Object.fromEntries(colours.split(' ').map((c,i)=>[keys[i],'#'+c]))
 const fur={k:ink,...ramp('dbaoyW','513038 813f35 ba6445 ee8a3a ffca52 fff8d7')}
-const hide={...fur,...ramp('vrsptlL','6b3441 a34b4a d9705b f69a73 ffc699 ffddba fff0be'),
+const hide={...fur,w:'#fffce5',...ramp('ABHN','eaffec 88b7bb 57708c 344156'),...ramp('vrsptlL','6b3441 a34b4a d9705b f69a73 ffc699 ffddba fff0be'),
  ...ramp('jJfF','203948 276565 3a9983 85d293')}
 const milk={...fur,...ramp('hngwz','73556b ab8793 d0bcb0 f2e1c1 fff7db'),
  ...ramp('uUmlC','163541 1d5655 24846a 64b653 c6e46b'),...ramp('Rrpi','934052 d96763 f59381 ffb39d')}
@@ -17,96 +17,128 @@ function cels(g,x,y,dir,palette){
  return (sprite,dx,dy)=>g.grid(x+(dir>0?dx:1-dx-sprite[0].length),y+dy,sprite,palette,dir<0)
 }
 
-// A charcoal burner's stout leather apron, brass catches and patinated scarf.
+// Brass ear cuff, green work scarf, apron and a metal-faced mallet.
 const boar={
  face:sheet([
-  '........kk.kk',
-  '..kk...kavkavk...kk',
-  '.ktpkkkattpppskkktpk',
-  'ktltppstllttttppsspkk',
-  'kptsspttLLLLttttppsvk',
-  '.ksrvptttttltttttpprk',
-  '.ksrrspttttttttpprrsk',
-  '..kvvpspttkvptttppvkk',
-  '..ksspppptWkptttptkkk',
-  '.krssptsptkkpptvvvvvvvk',
-  '.krpspssptpptvrtllllttpk',
-  '.krspssssppppvppvvpprvpk',
-  '..krspssppkWkvspkkpskkpk',
-  '...kvrspppkWWvrsssssssvk',
-  '....kvrrssrllrvvvvvvvvk',
-  '......kkvvrrrrrrvvvvk',
-  '........kkkkkkkkkkk'
+  '..........kk.k..kkk',
+  '....kkkkkkkokkkkkptk',
+  '...krspttLLLLttpsstpk',
+  '..kspttLLLllllttppsvk',
+  '..kpttLllttttttttppvk',
+  '.ksppptttdsptttppdvk',
+  '.kpsppttttddptttdspk',
+  '.krptttttkkkpttttkkk',
+  'krspttttpkwkpttttkwk',
+  'krspttttpkkkpttttvkvkk',
+  'krsspppttptpttvvvllllvk',
+  'krsspsssptpttvtLLtttlltk',
+  '.krsspppkWkttvspvvspssvk',
+  '..krrsskWLkpvsskkptpkkvk',
+  '...kvrrrklLkvsskkpspkkvk',
+  '....kkvrrrvssrvvvvvvvk',
+  '......kkvvvvvvvvvkkk',
+  '........kkkkkkkkk'
  ].join('/')),
- body:sheet([
-  '.....kkkkkkkkkk',
-  '...kjJJJffFffJjk',
-  '..kjfFFFFfffffJjk',
-  '.kvjJffJJJJJffFfJk',
-  '.kbadvjjJJjjjkkbadk',
-  'kbaoydkbbkkkkdaykbk',
-  'kdbyadbaaaaaabdabbdk',
-  'kdvvdbbaaaaaaayabbdk',
-  'kdbbdbaaaayaaaabbbdk',
-  'kddbbdbabbbbbbbbbddk',
-  'kdddddbdddkodykdddk',
-  '.kkdddddddkoyykddkk',
-  '...kkbbbbddddddkk',
-  '.....kkkkkkkkkk'
+ ear:sheet('..kkk/.klttkk/klLLlttkk/kttsptttpk/kpsvrrptpk/.krvrrspk/.ksvrsrpk/..kvyWyk/...kaokk/....kk'),
+ // Eyes follow the same contour when closed, including on the far cheek.
+ shut:sheet('ttttt...tttk/ttttt...tttk/pvddv...dvkk/ttttt'),
+ bib:sheet([
+  '....kkkkkkkkk',
+  '..kkkltssssptkk',
+  '.kjJffFFffffJJjk',
+  '.kaoyJffffJJJdok',
+  'kdoykkkJJJJjkaayk',
+  'kbbdaoyyyyyyaabbyk',
+  'kddbyyoooaooaaabbk',
+  'kdbboaaaabbbbaabdk',
+  'kdbbbaakddddddakdk',
+  '.kbdbbadkoyykdbdk',
+  '.kdddddkkoyakdddk',
+  '..kdbaabbkkbbbdk',
+  '...kdbbbaabbbdk',
+  '....kkkkkkkkkk'
  ].join('/')),
- ear:sheet('..kkk/.ktptkk/kLttlpsk/ktsspttk/kpsrvsptk/.ksrvsspkk/.kvrrsvk/..kvvvk/...kk'),
- sash:sheet('kk.........kk/kJffJJJJJJJJk/.kjJFFfffffJk/..kjJJffffJk/...kkjjJJyyk/.......kJyyk/.......kjJk/.......kkk'),
- heel:sheet('kkkkkk/kbaabdk/kbbbddk/kddddbk/kkbbvbk/kddkkdk/kkkkkkk'),
- stride:sheet('..kkkk/.kbaabk/.kdvvbdk/..kddvbk/..kdbabdk/..kkddkkk'),
- fist:sheet('..kkk/.ktypkk/ktllptk/ktppsrvk/kpsrssvk/ksvrrrvk/.kvbbbvk/.kdyaydk/.kddbbdk/..kkkdk/....kk'),
- punch:sheet('..kkk.kkkk/.kspskdkbbkk/kltppskdybdk/ktpssrkdbkkk/.ksrrrkdddk/..kvvkkkkk'),
- tail:sheet('.kkkk/ksppvk/kpkkvkk/kpkpvspk/.ksvkpk/..kk.k')
+ scarf:sheet('kk....kkkk/kkJJJJJjJJJJJjjk/.kJfFFffffffJJk/..kjJJfffffJJk/...kjjJJJJyyk/......kjjjyyk/..........kk'),
+ heel:sheet('..kkk/.kbbadk/.kbbbbk/.kssssk/kddavddk/kbddkbbk/kkk.kkk'),
+ stride:sheet('.kkkk/.kbsbk/..kdddk/.kbbdadk/kbddkkdk/kkdk..k'),
+ sleeve:sheet('...kkkk/..kttpvk/.kpLtppk/.kptssrvk/.kpsrrrvk/kddyooadk/kdbbaabk/.kdddbk/..kkk'),
+ glove:sheet('.kkkk/kloyyk/ktpppsk/kpsrrvk/.kvvvk/..kkk'),
+ cuff:sheet('..kkk...kk/.kttppkkyok/ktLptspyabk/kpppssbbddk/.kssrvdddk/..kkkkkkk'),
+ tail:sheet('.kkkk/ksplpk/kpkkvkk/kpkpvspk/.ksvkpk/..kk.k'),
+ hammer:sheet('.kkk.kkk/kAAAkAAAk/kBBllBBHk/kBHHokHHk/kHNNkNNHk/.kkk.kkk'),
+ impact:sheet('.kkkkk/kAlllHk/kBBllHk/kBNNHNk/.kkokkk/kAlllHk/kBBllHk/kBHHHNk/.kkkkk')
+}
+// The edges of the shaft are one native pixel all along the swing.
+function shaft(g,x,y,d,p,x0,y0,x1,y1){
+ const size=Math.max(1,Math.abs(x1-x0),Math.abs(y1-y0))
+ for(const edge of [1,0])for(let i=0;i<=size;i++){
+  const X=x+d*Math.round(x0+(x1-x0)*i/size)
+  const Y=y+Math.round(y0+(y1-y0)*i/size)
+  g.box(X-edge,Y-edge,1+2*edge,1+2*edge,edge?p.k:p.o)
+ }
 }
 const pigGait=[[0,0,0],[2,0,-1],[3,-1,-1],[1,-2,0],[-1,-1,-1],[-3,0,-1],[-3,0,0],[-1,0,0]]
 function pig(g,x,y,d,w){
- const put=cels(g,x,y,d,w.shock?glaze(hide):hide)
+ const p=w.shock?glaze(hide):hide,put=cels(g,x,y,d,p)
  const [step,rise,dy]=pigGait[w.i],far=pigGait[(w.i+4)%8]
  const X=w.surge-w.brace*2-w.recoil*3,Y=w.arc+dy+w.brace*2-w.recoil
- const shoulder=X+w.reach*3
- put(far[1]?boar.stride:boar.heel,1+(w.moving?far[0]:0)+w.surge,-7+(w.moving?far[1]:0)+w.arc)
+ const hx=X-w.reach,hy=Y-w.idle+w.reach
+ const pant=w.idle&&!w.brace?1:0
+ put(w.moving&&far[1]?boar.stride:boar.heel,2+(w.moving?far[0]:0)+w.surge,-6+(w.moving?far[1]:0)+w.arc)
  put(rise?boar.stride:boar.heel,-7+step+w.surge,-6+rise+w.arc)
- put(boar.tail,-14+X,-12+Y-w.idle)
- put(boar.fist,6+X,-15+Y+Math.sign(step))
- put(boar.body,-10+X,-17+Y)
- put(boar.face,-10+shoulder,-30+Y-w.idle+w.reach)
- put(boar.ear,-12+shoulder-w.twist,-31+Y-w.idle+w.reach+w.twist)
- put(boar.sash,-7+X,-17+Y)
- if(w.blink) {
-  g.box(x+d*shoulder-(d<0?1:0),y-23+Y-w.idle+w.reach,2,3,hide.t)
-  g.box(x+d*shoulder-(d<0?1:0),y-21+Y-w.idle+w.reach,2,1,hide.v)
- }
- if(w.reach)put(boar.punch,3+X,-13+Y)
- else put(boar.fist,-11+X-step-w.brace*2,-15+Y-Math.abs(step)/2-w.brace*2)
+ put(boar.tail,-15+X,-12+Y-pant)
+ put(boar.sleeve,5+X,-14+Y+Math.sign(step))
+ put(boar.bib,-9+X,-17+Y)
+ put(boar.face,-10+hx,-30+hy)
+ put(boar.ear,-12+hx-w.twist,-30+hy+w.twist)
+ if(w.blink)put(boar.shut,hx-2,hy-23)
+ put(boar.scarf,-11+X,-16+Y)
+ // The hand moves ahead of the hammer. Let the head travel in an arc
+ // overhead, then return it below the elbow during recovery.
+ const wind=w.wind?smooth(clamp(w.p*3)):0
+ const follow=w.strike?w.p:w.recover?w.thrust:0
+ const sweep=Math.sin(w.thrust*Math.PI)
+ const handX=X-6-step+Math.round(14*w.thrust-4*wind*(1-w.thrust))
+ const handY=Y-8-Math.round(wind*8*(1-w.thrust)+w.thrust-3*follow+(w.wind?4:2)*sweep)-(Math.abs(step)>1?1:0)
+ const angle=w.recover?(2*Math.PI-2.55)*(1-w.thrust)+.23*follow:(-2.55+.5*wind)*(1-w.thrust)+.23*follow
+ const reach=10-2*w.thrust
+ const mx=handX+Math.round(reach*Math.cos(angle)),my=handY+Math.round(reach*Math.sin(angle))
+ if(handX<X+1)put(boar.sleeve,handX-5,handY-7)
+ else put(boar.cuff,handX-10,handY-3)
+ shaft(g,x,y,d,p,handX-Math.round(4*Math.cos(angle)),handY-Math.round(4*Math.sin(angle)),mx,my)
+ const broad=mx-handX>=6
+ put(broad?boar.impact:boar.hammer,mx-(broad?3:4),my-(broad?4:3))
+ put(boar.glove,handX-3,handY-3)
 }
 
 // Cream hare. Ears trail behind the leading foot on each bound; the entire
 // haunch folds underneath the cloak and the forepaws tuck up on landing.
 const rabbitfolk={
  back:sheet('..kk/.kwwk/.kzpk/.kwpk/kzipk/kwppk/kgrik/kgrpk/kgrwk/kngk/.kk'),
- ear:sheet('.kk/kwzk/kzgwk/kwipk/kwipk/kwppk/.kwprk/.kwipk/..kwnk/..kggk/...kk'),
+ ear:sheet('.kkk/kwzwk/kzzzwk/kwiiwk/kwipwk/kwppwk/kwppwk/.kwprwk/.kwipwk/..kwrwk/..kgnwk/...kngk/....kk'),
+ flick:sheet('..kkk/.kzzwkk/kwwkgzwk/kwk.kwpwk/.k..kwipk/....kwppk/....kgrpk/.....knwk/.....kngk/......kk'),
  fold:sheet('kk/kzkk/kwzwkk/.kwipkk/..kgipwk/...khpgk/....kgnk/.....kk'),
  swept:sheet('kkk/kwzk/.kgwkk/..kziwkk/...kwpzkk/....kgrpnk/.....khggk/......kkkk'),
  face:sheet([
   '....kkk...kkk',
   '...kgwwkkkwwwkk',
-  '..kngwwzzzzzzwwk',
-  '..kgwwzzzzzzzzzwk',
-  '.kngwzzzzzzzzzzwwk',
-  '.kgwwzzzzzzzwwzzwk',
-  '..kwwzzzzukkzzzzkk',
-  '.kgwwzzzwkWkzzzzkk',
-  'kngwgwwwwkUkzzwwwkk',
-  '.kggwwwipwwwzzzkirk',
-  '.knwzzgwwzzzzzWwkk',
-  '..khgwwzzzzwwwzwwk',
-  '....knggggggwwggk',
-  '......khkkkkkkkk'
+  '..kgwwzzzzzzzzwk',
+  '..kgwzzzzwwzzzzwk',
+  '.kgwzzzzzzzwgzzwwk',
+  '.kgwzzzzzzzzzzzzwk',
+  '..kwwzzzzuukzzzzuk',
+  '.kgwzzzzzkzkuzzzkk',
+  'kggwwwwzzkUkuzzzkkk',
+  'kwgwwwwipukkzzzkirk',
+  '.kgwwziipwzzzzzwkk',
+  '..kngwwzzzzzzwkzk',
+  '...kngwwwwzzzggk',
+  '.....knggggggkk',
+  '......kkkkkkk'
  ].join('/')),
+ closed:sheet('zzzzz...zk/zzzzz...zk/zukkuzzukkk/.wwwz'),
+ harvest:sheet('....kk..kk/...kClkklk/kk.kClklmk/kClkllmUk/.kUmlmUk/..koyok/.koyyook/kayyoook/krooaook/kroooak/.kraok/..kkk'),
+ basket:sheet('.kkkkkkk/kayyayyak/kbbaaaabk/kaoyyoabk/.kbaabbk/.kyayabk/..kbbbk/...kkk'),
  collar:sheet('kUu........k/kmlmUUuuuuUUk/kUlClllllmUuk/.kummlmmmUooyk/.kUUmUUUuoWyk/kUlUu.kkkbyk/kumuk....kk/kuuk/kk'),
  coat:sheet([
   '.....kkkkkkkk',
@@ -136,54 +168,57 @@ const bounds=[[0,0,0],[1,2,0],[2,0,1],[1,-3,2],[0,-5,2],[-1,-4,1],[-1,-2,1],[0,0
 function hare(g,x,y,d,w){
  const put=cels(g,x,y,d,w.shock?glaze(milk):milk)
  const [shift,lift,fold]=bounds[w.i]
- const X=w.surge-w.recoil*2+w.reach,Y=w.arc+lift+2*w.brace
+ const X=w.surge-w.recoil*2+w.reach,Y=w.arc+lift+2*w.brace-2*w.reach
  const Z=X+shift-3*w.reach, head=Y-w.idle+w.brace
- if(w.reach)put(rabbitfolk.kick,X+1,Y-10)
+ if(w.reach)put(rabbitfolk.kick,X-2+Math.round(4*w.thrust),Y-12)
  else put(rabbitfolk.far,X+1+fold,-9+Math.min(w.arc,Y-fold))
- put(rabbitfolk.tail,X-10,-10+Y-w.idle)
+ put(rabbitfolk.tail,X-13,-9+Y-w.idle)
  put(rabbitfolk.coat,X-9,Y-17)
- if(w.reach)put(rabbitfolk.kick,X-4,Y-9)
+ if(w.reach)put(rabbitfolk.kick,X-5+Math.round(3*w.thrust),Y-7)
  else put(fold?rabbitfolk.spring:rabbitfolk.near,X-7-fold,Math.min(Y,w.arc)-10)
- put(rabbitfolk.foot,X+5,Y-12-fold)
+ put(rabbitfolk.foot,X+5-2*w.reach,Y-12-fold-2*w.reach)
  const low=w.brace||w.reach||w.recoil||fold>1
  put(low?rabbitfolk.fold:rabbitfolk.back,Z+(low?-3:1),head+(low?-32:-35))
- put(low||fold?rabbitfolk.swept:w.twist?rabbitfolk.fold:rabbitfolk.ear,Z+(low||fold||w.twist?-10:-7),head+(low||fold||w.twist?-32:-37))
- put(rabbitfolk.face,Z-8,head-27)
- if(w.blink){
-  g.box(x+d*Z+(d>0?1:-3),y+head-21,3,3,milk.z)
-  g.box(x+d*Z+(d>0?1:-3),y+head-19,3,1,milk.u)
- }
+ put(low||fold?rabbitfolk.swept:w.twist?rabbitfolk.flick:rabbitfolk.ear,
+     Z+(low||fold||w.twist?-10:-8),head+(low||fold?-32:w.twist?-35:-39))
+ put(rabbitfolk.face,Z-8,head-28)
+ if(w.blink)put(rabbitfolk.closed,Z,head-22)
  put(rabbitfolk.collar,X-8,Y-16)
+ const swing=Math.sign(shift)
+ put(rabbitfolk.harvest,X-15-swing,Y-22-w.idle)
+ put(rabbitfolk.basket,X-15-swing,Y-12)
  put(fold?rabbitfolk.fore:rabbitfolk.foot,X-3+w.reach*2,Y-11-fold-2*w.reach)
 }
 
-// A stooped reed-diver. The near flipper is used to brace against the mud
-// while the tail lashes in the opposite direction to each step.
+// The divers use two-pronged fishing gigs. Fins flare and the gig drops
+// from its vertical carry to waist height before a jab.
 const mudfin={
  crest:sheet([
-  '...kkk.....kk',
-  '...kORkk..kORk...kk',
-  '....krOOkkrORRkkkRk',
-  '..kkkXrORROrrOOORk',
-  '.kORRXrRrrXrRRXrk',
-  '..kXrXrrXxxXXXXk',
-  '...kxXxxkkkkkkk',
-  '....kkk'
+  '......kk',
+  '..kk..kOkk...kk',
+  '..kRkkkORRkkkOk..kk',
+  '...kORRrXXrrOOkkkOk',
+  'kkkXrRRORXROOROOOk',
+  'kORRRrXRRrRrrrXrk',
+  '.kXrrXrrXxxXXXXk',
+  '..kxXxxkkkkkkk',
+  '...kkk'
  ].join('/')),
+ swept:sheet('...kkkk/kkkORRRkkk....kkk/kOORXXrRRRkkkkRROk/.kXrRROOrXORRRrrk/..kkXXrXxxXXXXkk/.....kkkkkkkkk'),
  head:sheet([
   '.....kkkkkkkkk',
   '...kkgtteeettckk',
-  '..kgtezztctettek',
-  '.kgcteeetgkkkkktkk',
+  '..kgtezzeeztettek',
+  '.kgczeetegkkkkktkk',
   '.kgcttctgkyWWWykctk',
   'kbgcttttkyyykkOykcgk',
-  'kbgcgcctkOOkWkkOkcgk',
-  '.kbgggctkrOkkkkOkcgk',
+  'kbgetcctkOOkWkkOkcgk',
+  '.kbgtegtkrOkkkvOkcgk',
   '.kbgccgtgkROOOOktekkk',
   '..kbcttctgkkkkktkteek',
   '..kbgcctteezeezzeeeek',
-  '...kbgezzekkkykkykkk',
-  '....kbteeetttzeeetgk',
+  '...kbgteekkkykkkykkk',
+  '....kbteeetzyzeeytgk',
   '......kkggccccgggkk',
   '........kkkkkkkkk'
  ].join('/')),
@@ -193,23 +228,42 @@ const mudfin={
  foot:sheet('.kkk/kgtck/kctgk/.kgtk/.kgtkk.k/.kgtttkek/kgccetcck/kcttkgctk/kk..k.kk'),
  hand:sheet('..kkk/.kteek/ktetck/kctcggk/kggccbk/.kbctgk/..kgttk/..kgtekkk/.kgteetetk/..kcckgckk/...kk.kk'),
  fin:sheet('k...kk/kRkkOk/kROORk/.krROk/.kXrtckkkk/..kgctttttkk/..kbgccccggk/...kkgggggbk/.....kkkkkk'),
+ pouch:sheet('..kkkkk/.kyoooak/kyWWyOok/kaxooxak/kaWWyoak/.kaaaxk/..kkkk'),
+ elbow:sheet('..kkkk/kkcttekk.kk/kgtccgctkttk/kgcttccctcgk/.kkgccccggk/...kkkkkkk'),
+ grip:sheet('.kkk/kztekk/kctegk/kbgcgk/.kgck/..kk'),
+ points:sheet('kk...kk/kWk.kWk/kzk.kzk/kek.kek/.kekek/.kgygk/..kyk/..kok/..kyk/..kXkk/...kRrk/....kk'),
+ barbs:sheet('...kkkkk/..kgezzWk/..kygkkk/koyokk/..kygkkk/..kgezzWk/...kkkkk'),
  fist:sheet('...kkk.kk.k/.kktttkttkkk/kgteettctetk/kgccttkgctk/.kkkggckkkk/....kkk')
 }
 const wade=[[0,0,0],[2,-1,1],[3,-2,0],[3,0,-1],[1,0,0],[-1,0,1],[-3,0,0],[-2,0,-1]]
 function fin(g,x,y,d,w){
- const put=cels(g,x,y,d,w.shock?glaze(lake):lake)
+ const p=w.shock?glaze(lake):lake,put=cels(g,x,y,d,p)
  const [stride,rise,bounce]=wade[w.i],X=w.surge-w.recoil*3,Y=w.arc+bounce+w.brace
- const head=X+w.reach*3-w.brace,chin=Y-w.idle-w.brace
+ const head=X+w.reach*2-2*w.brace,chin=Y-w.idle-w.brace
+ const tilt=w.wind?smooth(clamp((w.p-.13)*3)):w.strike?1:w.recover?1-smooth(clamp((w.p-.4)*3)):0
+ const lower=tilt>.24
+ const wrist=X+Math.round(14+tilt*(10*w.thrust-19)),palm=Y-(lower?8:9)-Math.sign(stride)
+ if(!lower){
+  put(mudfin.elbow,X+3,palm-2)
+  shaft(g,x,y,d,p,wrist-1,palm+7,wrist+3,palm-9)
+  put(mudfin.points,wrist,palm-17)
+ }
  put(mudfin.foot,X+1-stride,-9+w.arc+(w.moving?wade[(w.i+4)%8][1]:0))
  put(mudfin.fin,X-16,Y-14-Math.sign(stride)*2+w.idle)
  put(mudfin.rump,X-9,Y-17)
  put(mudfin.foot,X-7+stride,-8+rise+w.arc)
- put(mudfin.crest,head-6,chin-30-w.twist)
+ put(lower?mudfin.swept:mudfin.crest,head-(lower?8:6),chin-(lower?28:31)-w.twist)
  put(mudfin.head,head-6,chin-25)
  if(w.blink)put(mudfin.shut,head+2,chin-22)
  put(mudfin.gill,head-8,chin-23+w.twist)
- if(w.reach)put(mudfin.fist,X+4,Y-11)
- else put(mudfin.hand,X-6-stride,Y-12-2*w.brace)
+ put(mudfin.pouch,X-10,Y-11)
+ if(lower){
+  if(wrist>=X+1)put(mudfin.fist,wrist-9,Y-11)
+  const slant=Math.round(8*(1-tilt))
+  shaft(g,x,y,d,p,wrist-11,palm+1+slant,wrist+7,palm-slant)
+  put(mudfin.barbs,wrist+6,palm-3-slant)
+ }else put(mudfin.hand,X-4-stride,Y-12)
+ put(mudfin.grip,wrist-2,palm-2)
 }
 
 const flashes=new WeakMap()
@@ -242,26 +296,210 @@ function pose(a,t,u,state){
   recoil:recoil&&p<.74?1:0,shock:recoil&&p<.38,idle:!active&&!moving&&Math.cos(time*3.4)>.5?1:0,
   twist:Math.sin(time*4)>.9?1:0,blink:dead||recoil||!active&&time%3.7<.12}
 }
-const pal={k:'#2f2033',s:'#513039',b:'#814839',m:'#b2683b',h:'#d2864d',a:'#f2b76a',y:'#ffda74',w:'#fff3ce',
- p:'#f6a280',q:'#d96a65',r:'#c3373a',l:'#acd9c7',t:'#459fa1',g:'#216070',u:'#7470aa',v:'#543e77',d:'#393251'}
-const cel=rows=>rows.split('/')
-const bull=cel([
- '......kkkkkkkkk.........','...kkkbmmmmmmmbkkk......','..kbmmmmhhmhhhhmmmkk....',
- '.kbmhhmmmhhhaahhhhmkk...','.kbhmmmmmmhhhhhhmmhmkk..','kbmmmmbbmmmhmmmhmmmmmkk.',
- 'kbmmmbmmmmbmmmbmmmmbmmk.','kbbbmbmmbmbmbmmbmmbmbbk.','kmbbbmbmbbbmbbmbmbbmbbk.',
- 'kbbbsbbsmbbbbbbsbbbbsbk.','kbbbsbbsbbbsbbsbbssbssk.','ksbbsbsbsbbssbssbssbssk.',
- 'kssbssbsssbssbssbssssk..','.kskssssksssskssksksk...','..k.kkkskkksk.kk.k.k....',
- '.......k...k............'].join('/'))
-const horns=cel([
- '.kk.............kk.','kwk...kkkkkk...kwk.','kwakkkmhhhhmkkkawk.','kawwmhaahhhhmmwwak.',
- '.kaahhmmhmmhhhmak..','..kkmbhhbhmbmhkk...','...kbbmbbmbbbbsk...','...ksbbskbsksbsk...',
- '...ksbswksbkwssk...','....ksbsbbbbssk....','....ksskkpppppkk...','.....kkphhaahhhk...',
- '......khskhhkshk...','......kphhhhhhmk...','.......kkmmmmkk....','.........kkkk......'].join('/'))
-const heads={
- turkey:cel('.....kk.kk..../....krqkrqk.../..kkkrqqrkk.../.kttttttttk.../.ktlllllttkk../.kgtlwwkttaykk/.kgtlwkktyyyak/..kgtltkkakk../..kggttkrk..../..kggttkqrk.../.kgtgttkrrk.../.kgtgttkkk....'),
- mole:cel('....kkkkkkk...../..kkdbbddddkk.../.kdbbdduudddkk../kddvdddddkwkdk../kddvdddddkkkdkkk/kdddddggbbppppqk/.ksksssbhaapqqk./..kwwkkkskkwwk../..kkk......kk...')
+// A shaggy yak carries its weight on the front pair. The sheared flank has
+// its own outline so the silhouette changes even in moonlight.
+const wool={k:ink,...ramp('dsbmhoy','402634 623238 884738 ac5f35 cf8040 eda552 ffc872'),
+ ...ramp('qprlt','935052 b96b5b dc8361 efa274 f9bf8a'),
+ ...ramp('vawW','987269 c89c6c f4d798 fff7d4')}
+const herd={
+ coat:sheet([
+  '.........kkkkkkkkk',
+  '......kkkmhoohmhhmkkk',
+  '....kkmhooyyyohhhoohhkk',
+  '...kmhhoohhohmmhhoohmhk',
+  '..kmhhmmhhmhhbmhhhhmmhmk',
+  '.kmhmbmmmhbmmbmmhmbmmmmk',
+  '.kmbbmhmbmbbbbmmbbmmhmbmk',
+  'kmbshmmmbsbmbbmmsbmmbbbmk',
+  'kmbsbmmbsbmmmbmbsbbmbsbbk',
+  'kmbsbbmbsbmbbsmbsbmbbsbbk',
+  'kbssbbbsbbbbssbbssbbbssbk',
+  'kbsdbbssbbbsdsbbssbbbsdsk',
+  'kssdsssdsssbdsssbdsssddsk',
+  '.ksdssddkssddsssdssddkdsk',
+  '.kdkkssk.kddksddkdksk.ksk',
+  '..k..kk...dk.kdk.k.k...k',
+  '..........k...k'
+ ].join('/')),
+ shorn:sheet([
+  '.........kkkkkkkkk',
+  '......kkkhhmmhmhmmkk',
+  '....kkmhmmltttllpbhmkk',
+  '...kmhblttllrrrllrrbbmk',
+  '..kmbplllrrrrrrrrrrrpbbk',
+  '.kmbprrrrrrrrrrrprrrrpsk',
+  '.kbprrprrrrprrrrrrprppbk',
+  'kbbprrrrprrrrprpppppqqsk',
+  'kbspprrrrppppppppppqqqsk',
+  'kbsqpppppppppqqqqqqqqsdk',
+  'kbsqqqqqqqqqqqqssssssdk',
+  '.ksddssssssssssdddddkk',
+  '..kkkddddddddddkkkkk',
+  '.....kkkkkkkkkk'
+ ].join('/')),
+ tuft:sheet('...kkk/.kkhmk/kohhmbk/khmmmbk/kmbbbsk/ksbsddk/.ksdkk/..kk'),
+ leg:sheet('..kkk/.kbbsk/.kbbsk/kmbbbsk/kbbssk/kssddk/.ksddk/.kvkkk/kkdkkdk'),
+ step:sheet('..kkkk/.kmmbk/.kmmbk/.kbbsdk/ksssdk/ksdkk/kvsdk/kdkk/.k'),
+ folded:sheet('..kkkkk/.kbmmbbk/kvsbbssk/kkddsdkk/..kkkkk'),
+ ear:sheet('kkk/koyhkk/.khrrbk/..kbsdk/...kkk'),
+ skull:sheet([
+  '.......kkk',
+  '....kkkyoykkk',
+  '..kkhoyyhhhhohk',
+  '.khoyyohmmhoohmk',
+  'khoohmhmmmbhmmmk',
+  'khmmmbmbbsbmbbmk',
+  'kmbbbsbsbssbbssk',
+  '.kbsdsbsddsbddsk',
+  'kssskwkdbbskwkdk',
+  'kssdkkkdbbskkkdk',
+  'ksbsdssdbmmbssdsk',
+  'kssdssbmhyyhbsdsk',
+  '.ksdkbmhhoohmbdk',
+  '.kdskdbmhhhmssk',
+  '..kk.kdssssdkk',
+  '......kkkkkk'
+ ].join('/')),
+ shut:sheet('ssssd..ssssk/dkkkd..dkkkd'),
+ horn:sheet('kk/kWk/kWk/kWwk/kWWwkk/.kwwwak/..kaavk/...kkk'),
+ far:sheet('....kk/...kWk/...kWk/..kwWk/.kwwak/kwawk/kavk/.kk'),
+ lower:sheet('..........kk/.......kkkWk/....kkkWWWk/..kkwWWwwk/.kawwawkk/kvaavkk/.kkkk'),
+ nose:sheet('...kkkkkkk/.kkwttttltkk/ktlrrlllrrltk/krkkslplskkrk/kpkksrrrskkpk/.kqprrrrppqk/..kkqqqqqkk/....kkkkk'),
+ lip:sheet('.kkkkkkk/kdslrrsdk/.kdsppsk/..kkkkk'),
+ puff:sheet('..w/.wWw/www/.w'),
+ z:sheet('WWWW/..W/.W/WWWW'),zz:sheet('www/.w/www')
 }
-const fan=cel('....kk.kk.kk..../..kkaykaykaykk../.kyyrrbrbrbyyak./.krbbbsbsbbbrk../kyybsbsksbsbsyk./krrbsbskbsbbrak./.kbbssksskbbbk../..kkbmmhmmkkk.../..kbmhhhhhhmbk../..kbmbmhhmmmbk../...kbbmbmmmbsk../....kbsbbbssk.../.....kkkkkkk....')
+const hooves=[[0,0],[2,-1],[3,-2],[3,0],[0,0],[-2,0],[-3,0],[-2,-1]]
+function yak(g,x,y,d,w,a,now){
+ const p=w.shock?glaze(wool):wool
+ const rest=w.dead||a.asleep&&!w.wind&&!w.strike&&!w.recover&&!w.recoil
+ const lowered=w.brace||w.reach
+ const drop=rest?(w.dead?Math.round(smooth(w.p)*4):4):0
+ const X=w.surge-3*w.brace-3*w.recoil
+ const Y=w.arc+drop
+ const put=cels(g,x+d*X,y+Y,d,p)
+ const bob=w.moving?Math.max(-1,hooves[w.i][1]):0
+ const swish=Math.round(Math.sin(3.4*w.time)*1.5)
+ const tx=-15+(w.brace?-2:0),ty=-14+swish
+ for(let i=-8;i>=tx;i--)g.box(x+d*(X+i)-1,y+Y+Math.round(-16+bob+(ty+16-bob)*(i+8)/(tx+8)),3,2,p.k)
+ put(herd.tuft,tx-4,ty-1)
+ for(const [foot,i] of [[-5,3],[9,1],[-11,0],[2,6]]){
+  const [step,rise]=hooves[w.moving?(w.i+i)%8:0]
+  if(rest)put(herd.folded,foot-3,-8)
+  else put(rise?herd.step:herd.leg,foot-3+step+(w.brace&&foot>0?2:0),rise-8)
+ }
+ put(a.shorn>now?herd.shorn:herd.coat,-15,-20+bob)
+ const chew=!rest&&!w.moving&&!lowered&&w.time%4.3<1
+ const hx=1+(w.reach?4:w.brace?1:0),hy=-22+bob+2*Number(lowered)+w.idle-w.recoil
+ if(!lowered)put(herd.far,hx+12,hy-1)
+ put(herd.ear,hx-4,hy+6+w.twist)
+ put(herd.skull,hx,hy)
+ if(rest||w.blink)put(herd.shut,hx+3,hy+8)
+ put(herd.horn,hx-3,hy-1+2*Number(lowered))
+ if(lowered)put(herd.lower,hx+11,hy+5)
+ const snout=hy+10+Number(chew)
+ if(chew)put(herd.lip,hx+5,snout+5+Math.round(Math.sin(w.time*13)))
+ put(herd.nose,hx+3,snout)
+ if(w.brace){
+  const f=(w.p*3)%1
+  for(const side of [0,1])put(herd.puff,hx+5+side*8+Math.round(f*4),snout+3-Math.round(5*f))
+ }
+ if(rest&&!w.dead){
+  g.grid(x+8*d-2,y+Y-29+w.idle,herd.z,p)
+  g.grid(x+14*d-1,y+Y-32-w.idle,herd.zz,p)
+ }
+}
+
+// The tail folds up for running. A peck starts at the neck and the tail
+// tips up for balance as the beak nears the ground.
+const plumes={...fur,...ramp('prRx','ff9f75 e4483d a3263c 682138'),...ramp('vsgte','31314c 234559 22777e 36b8b3 99e8c5')}
+const bird={
+ fan:sheet([
+  '.......kkk',
+  '....kkkWyyk.kkk',
+  '...kWykyoakkyyok',
+  '..kyoakRRRkaook',
+  '..kRRRkxxRkRRRk',
+  '.kkbxbkdbxkxbkk',
+  'kWyoabkdbdkaok',
+  'kyoRbbbkdkkbkk',
+  'kRRxxdbkdkdbkk',
+  '.kxbkdbdkdbkk',
+  '..kbkddbkddk',
+  '..kkbbddkdkk',
+  '...kkddddkk',
+  '.....kkkk'
+ ].join('/')),
+ furled:sheet('.kkk/kyyok/korrxkk/kRaxdbbkk/.kRRxdbbbkk/..koxxdbbbk/..kRRxxddk/...kxdbbk/....kkkk'),
+ breast:sheet('....kkkkkkkk/...kgggggtttk/..kbvvsggtttk/.kbbaavssgggk/kbaaoobvvssgk/kbaaaabvssvgk/kbbbbbdvvvsk/.kbdddddvvk/..kkddddvk/....kkkkk'),
+ wing:sheet('...kkkkkk/..koyyoook/.koaaaaaabk/kooaobaaabk/kbaabaaabdk/.kbabbbbdk/..kbdddk/...kkkk'),
+ flap:sheet('kk.kk/kokkak/kyoaabkk/kaoaaabkk/koabaaoabk/.kbaabbabk/.kbabbbbdk/..kbbdssk/...kkdddk/.....kkk'),
+ head:sheet('...kk.kk/..kprkrRk/..krRrrRk/.kkRxxRkk/kgeeetteek/kttteWkktk/kgtttkkktkkk/ksgttggkyWyyk/kssgttgkoook/.ksgtgkRkk/.ksgtkprk/.ksggkrrk/..kvskRxk/...kk.kk'),
+ peck:sheet('.kkkkk/ksgtgtk.kk/.ksggttkprk/..ksgttekrRk/..kgteetkRxk/...ktttggkxk/...kgWkggkRk/....kkkkvk/....koyk/.....kyk/......k'),
+ blink:sheet('teett/tkkkt'),
+ leg:sheet('.kkk/.kok/.kak/.kok/kyoak/kkkkk'),
+ step:sheet('..kk/.kok/kkak/koyk/kak/kk')
+}
+const scurry=[[0,0],[1,0],[2,-1],[2,-3],[0,-3],[-1,-2],[-2,0],[-2,0]]
+function turkey(g,x,y,d,w){
+ const put=cels(g,x-2*w.recoil*d,y,d,w.shock?glaze(plumes):plumes)
+ const bend=!w.moving&&!w.recoil&&!w.dead&&w.time%4.8
+ const peck=bend>1.5&&bend<2.5
+ const dip=peck&&bend*3%1>.43?1:0
+ const hop=w.moving&&w.i%4>1?1:0
+ const Y=w.dead?3:dip-hop-2*w.recoil
+ for(const [at,j] of [[1,4],[-4,0]]){
+  const [shift,rise]=scurry[w.moving?(w.i+j)%8:0]
+  if(!w.dead)put(rise?bird.step:bird.leg,at+shift,-5+rise-hop-2*w.recoil)
+ }
+ put(w.moving||w.dead?bird.furled:bird.fan,-14,Y-(w.moving||w.dead?14:19)-dip-w.twist)
+ put(bird.breast,-7,Y-14)
+ if(peck)put(bird.peck,1,Y-12+dip)
+ else {
+  const nx=-1+(w.moving||w.dead?3:0),ny=Y-20+w.idle+(w.dead?4:w.moving?2:0)
+  put(bird.head,nx,ny)
+  if(w.blink)put(bird.blink,nx+4,ny+5)
+ }
+ const up=w.recoil||w.moving&&w.i%4<2
+ put(up?bird.flap:bird.wing,-10,Y-(up?16:13))
+}
+
+// A rosy snout, long pale claws and a little spoil thrown behind the back
+// paw distinguish a digging mole from the nearby stones.
+const velvet={k:ink,...ramp('dsghm','342841 463761 645689 9281ad bba5bc'),
+ ...ramp('vrptW','8d414b d16a60 f2987e fcc899 fff4d7'),...ramp('baoy','69363b 925032 c7813d f3bb68')}
+const digger={
+ coat:sheet('.......kkkkk/....kkkghmhgkk/...kghhhggggsgk/..kghggggsssggk/.kggsgggsssgsssk/kgsdsgsssdsssgsk/kgsdsgsdddddssdk/ksssdssdddddssk/.kdddsdddddddk/..kkkddddddkk/.....kkkkkk'),
+ face:sheet('...kkkkkk/..kghhgsgk/.kgssggsssk/ksgsskWkdsk/kdssskkksoakk/.kdssdsvtttvk/..kddvppppvk/...kkvvvrvkk/.....kkkkk'),
+ nose:sheet('.kkk/kWppk/krvrk/.kkk'),
+ claw:sheet('.kkk/krrppkk/kvpWWWk/krktktk/.kk.kk'),
+ tail:sheet('kk/krkk/.krpkk/..kkvk/....k'),
+ earth:sheet('..kk/.kyok/kobak/kkbk')
+}
+function mole(g,x,y,d,w){
+ const p=w.shock?glaze(velvet):velvet
+ const put=cels(g,x-2*w.recoil*d,y,d,p)
+ const digging=!w.moving&&!w.recoil&&!w.dead&&w.time%3.9<1.5
+ const phase=w.moving?w.i:Math.floor(w.time*9)%8
+ const scoop=digging&&phase<4?1:0
+ const lift=w.dead?1:w.recoil?-2:w.moving&&phase%4<2?-1:0
+ const push=digging||w.moving?Math.round(2*Math.sin(phase*Math.PI/4)):0
+ put(digger.tail,-13,lift-7+w.twist)
+ put(digger.coat,-10,lift-11+scoop-w.idle)
+ put(digger.face,-3,lift-10+2*scoop)
+ if(w.blink)g.box(x+d*(2-w.recoil*2)+(d<0?-2:0),y+lift-7+2*scoop,3,1,p.g)
+ if(!w.dead)put(digger.nose,5,lift-6+2*scoop+w.twist)
+ if(digging&&phase>2){
+  const i=phase-2
+  put(digger.earth,-6-i,lift-3-Math.round(Math.sin(i*.65)*3))
+  g.dot(x-d*(7+i),y+lift-i,p.b)
+ }
+ if(!w.dead){
+  put(digger.claw,-9-push,lift-4-(push>0?1:0))
+  put(digger.claw,-2+push,lift-4-(push<0?1:0))
+ }
+}
+
 // Combat is sampled from the simulation at the current frame. Its dx/dy
 // are screen pixels to the original target (including when it has dodged).
 export function drawResident(g,x,y,a,u,left,t,now,combat){
@@ -269,17 +507,10 @@ export function drawResident(g,x,y,a,u,left,t,now,combat){
  const state=combat||(fallback?{phase:'wind',progress:clamp((now-a.warn)/.92),dx:left?-24:24,dy:0}:{})
  const w=pose(a,t,u,state)
  if((w.wind||w.strike||w.recover)&&Math.abs(state.dx)>.5)left=state.dx<0
- const {grid,box,ellipse,line,dot}=g,{k,s,b,m,h}=pal
- const sign=left?-1:1,phase=w.time,step=w.moving?Math.round(Math.sin(w.i*Math.PI/4)*2):0
+ const {box}=g,sign=left?-1:1
  if(w.dead&&['pig','hare','fin'].includes(a.kind)){
   if(w.p>.38)return slump(g,x,y,sign,w,a.kind)
   w.brace=w.p>.15?1:0;w.recoil=1;w.shock=w.p<.12
- }
- const bob=step?1:0,breath=w.idle
- const stamp=(rows,dx,dy)=>grid(x+dx*sign-Math.floor(rows[0].length/2),y+dy,rows,w.shock?glaze(pal):pal,left)
- function foot(dx,i,color,width){
-  const xx=x+dx*sign,yy=y+(step*i<0?-2:0)
-  box(xx-width/2+step*i,yy-6,width,7,k);box(xx-width/2+step*i+1,yy-6,width-2,5,color)
  }
  switch(a.kind){
  case 'pig':pig(g,x,y,sign,w);break
@@ -288,45 +519,13 @@ export function drawResident(g,x,y,a,u,left,t,now,combat){
  case 'webSpider':spider(g,x,y,sign,w);break
  case 'bat':bat(g,x,y,sign,w);break
  case 'arm':lash(g,x,y,sign,w,state);break
- case 'yak':{
-  x+=sign*(w.surge-3*w.brace-3*w.recoil)
-  y+=w.arc+(w.dead?Math.round(smooth(w.p)*4):0)
-  const resting=(a.asleep&&!w.wind&&!w.strike&&!w.recover&&!w.recoil)||w.dead
-  if(resting&&a.asleep)y+=4
-  if(!resting)for(const dx of [-10,-5,4,8])foot(dx,dx===-10||dx===4?-1:1,s,5)
-  const tip=x-16*sign,dy=y-10+Math.round(2*Math.sin(phase*3))
-  line(x-8*sign,y-14,tip,dy,k,2);ellipse(tip,dy+2,2,3,k);box(tip-1,dy+1,2,2,m)
-  if(a.shorn>now){
-   ellipse(x-3*sign,y-9,11,6,k);ellipse(x-3*sign,y-9,10,5,'#97614c')
-   box(x-8,y-13,10,2,'#c38a60');box(x-6,y-7,11,3,'#683e39')
-  }else stamp(bull,-3,-19-bob)
-  const hx=8+4*w.reach,hy=-21-bob+breath+3*w.brace+2*w.reach
-  stamp(horns,hx,hy)
-  if(w.brace){
-   const f=(w.p*4)%1
-   for(const side of [-1,1]){
-    ellipse(x+(hx+3*side+f*4)*sign,y-5-4*f,1+Math.floor(f*2),1,'#eedac8')
-   }
-  }
-  if(resting)box(x+7*sign,y-12,4,1,k)
-  if(resting&&!w.dead){
-   grid(x+9*sign,y-28+breath,['wwww','..w.','.w..','wwww'],pal)
-   grid(x+15*sign,y-32-breath,['www','.w.','www'],pal)
-  }
-  break
- }
- case 'mole':stamp(heads.mole,-3*w.recoil,-8-bob-2*w.recoil+(w.dead?Math.round(w.p*3):0));break
- case 'turkey':
-  if(w.dead){
-   stamp(fan,-5,-13);stamp(heads.turkey,5,-12)
-  }else{
-   foot(-2,-1,h,3);foot(3,1,h,3);stamp(fan,-3,-16-bob);stamp(heads.turkey,4-3*w.recoil,-20-bob+breath-2*w.recoil)
-  }
-  break
+ case 'yak':yak(g,x,y,sign,w,a,now);break
+ case 'mole':mole(g,x,y,sign,w);break
+ case 'turkey':turkey(g,x,y,sign,w);break
  }
  if(fallback){
   const h=y-(a.kind==='bat'?37:36)
-  box(x-1,h,3,6,k);box(x,h,1,5,pal.y);box(x-1,h+7,3,2,pal.r)
+  box(x-1,h,3,6,ink);box(x,h,1,5,fur.y);box(x-1,h+7,3,2,plumes.r)
  }
 }
 
@@ -581,21 +780,20 @@ function slump(g,x,y,d,w,kind){
  const bounce=Math.round(-2.2*Math.sin(clamp((w.p-.4)/.36)*Math.PI))
  const put=cels(g,x,y+bounce,d,kind==='pig'?hide:kind==='hare'?milk:lake)
  if(kind==='pig'){
-  put(boar.tail,-17,-8);put(boar.body,-14,-13)
-  put(boar.heel,6,-5);put(boar.sash,-9,-13)
-  put(boar.fist,-14,-9)
+  put(boar.tail,-17,-8);put(boar.bib,-14,-13)
+  put(boar.heel,6,-5);put(boar.scarf,-9,-13)
+  put(boar.sleeve,-14,-9)
   put(boar.face,-6,-16);put(boar.ear,-9,-17)
-  put(boar.punch,-5,-4)
-  g.box(x+d*4-(d<0?1:0),y-9+bounce,2,2,hide.t)
-  g.box(x+d*4-(d<0?1:0),y-7+bounce,2,1,hide.v)
+  put(boar.shut,2,-9)
+  put(boar.glove,-4,-4);put(boar.hammer,-18,-6)
  }
  if(kind==='hare'){
   put(rabbitfolk.tail,-14,-8);put(rabbitfolk.coat,-10,-13)
   put(rabbitfolk.fold,-4,-18);put(rabbitfolk.swept,-10,-18)
   put(rabbitfolk.collar,-12,-12);put(rabbitfolk.face,-3,-14)
   put(rabbitfolk.near,-11,-9);put(rabbitfolk.fling,-4,-3)
-  g.box(x+6*d-(d<0?2:0),y-8+bounce,3,3,milk.z)
-  g.box(x+6*d-(d<0?2:0),y-6+bounce,3,1,milk.u)
+  put(rabbitfolk.closed,5,-8)
+  put(rabbitfolk.harvest,-18,-11);put(rabbitfolk.basket,-17,-7)
  }
  if(kind==='fin'){
   put(mudfin.fin,-19,-12);put(mudfin.rump,-12,-12)

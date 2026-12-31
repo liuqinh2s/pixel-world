@@ -68,7 +68,7 @@ export function looseStacks(d){
  return [...out.values()]
 }
 
-export function trails({sim,mode,pref,toggle,dialog,button,on,close,setMode,note}){
+export function trails({sim,watch,mode,pref,toggle,dialog,button,on,close,setMode,note}){
  const d=sim.data,{p,w,inv,time,stats}=d,{known,land,hints}=landmarks(sim)
  const dist=o=>Math.hypot(o.x-p.x,o.y-p.y)
  const seen=new Set(),links=[],jobs=[],base=[],hunt=[]
@@ -135,12 +135,12 @@ export function trails({sim,mode,pref,toggle,dialog,button,on,close,setMode,note
   }else if(o.burn){
    card(base,'fire'+o.t,o.t,name(t)+'失火',o,sim.rush,'救火')
   }else if(camp.includes(t)){
-   card(base,t,t,o.prism?'星露灯':name(t),o,go(o),t==='sprinkler'?(o.off||!o.fuel?'停机 ':'运行 ')+Math.ceil(o.fuel||0)+' 秒':t==='lamp'?o.off?'熄灭':'亮着':t==='tent'?sim.timeOfDay()<DUSK?'午睡':'过夜':'使用')
+   card(base,t,t,o.prism?'星露灯':name(t),o,go(o),t==='sprinkler'?(o.off||!o.fuel?'停机 ':'运行 ')+Math.ceil(o.fuel||0)+' 秒':t==='lamp'?o.off?'熄灭':'亮着':t==='tent'?sim.watch?.danger()?'守夜':o.torn?'修补':sim.timeOfDay()<DUSK?'午睡':'过夜':'使用')
   }else{
    const id=o.bank?'bank':t,web=t==='web',vent=t==='mudVent',asleep=o.rest>time
    const armed=web&&weapons[mode]&&mode!=='hand',act=armed&&!asleep&&dist(o)<=10
-   const trade=t==='pigHouse'&&inv.gear&&sim.timeOfDay()<DUSK&&!(o.again>time)
-   const task=act?go(o,mode):armed?()=>sim.stalk(o):trade?go(o,'gear'):t==='plug'?go(o,'pick'):!vent&&!o.bank?go(o):()=>{
+   const trade=!(o.again>time)&&(t==='pigHouse'&&inv.gear&&sim.timeOfDay()<DUSK?'gear':t==='hareHouse'&&inv.mush&&sim.timeOfDay()>=DUSK?'mush':'')
+   const task=act?go(o,mode):armed?()=>sim.stalk(o):trade?go(o,trade):t==='plug'?go(o,'pick'):!vent&&!o.bank?go(o):()=>{
     const path=pathTo(w,p,o.x,o.y,true)
     if(!path)return note('水路阻隔，试试栈桥或木舟')
     const step=vent?path.slice().reverse().find(([x,y])=>Math.hypot(o.x-x,o.y-y)>=3&&!at(w,x,y)):path.at(-1)
@@ -151,7 +151,7 @@ export function trails({sim,mode,pref,toggle,dialog,button,on,close,setMode,note
    const rest=asleep?vent&&o.rest-time>60?
     '第'+(Math.floor(o.rest/DAY)+1)+'天 '+clock(o.rest)+' 苏醒':'休眠 '+Math.ceil(o.rest-time)+' 秒':''
    const hint=web&&!armed?ready?'抽丝':o.again>time?'等 '+Math.ceil(o.again-time)+' 秒':'查看':
-    act?'引蛛':armed?rest||'持械靠近':trade?'换金':vent?rest||'留三格':o.bank?rest||'靠近':ready?'可采':'前往'
+    act?'引蛛':armed?rest||'持械靠近':trade?trade==='gear'?'换金':'换种子':vent?rest||'留三格':o.bank?rest||'靠近':ready?'可采':'前往'
    const waiting=web&&!armed?!ready:(vent||armed||o.bank)&&asleep
    card(hunt,id+(waiting?'rest'+(vent?key(o.x,o.y):''):''),artwork[id]||'map',o.bank?'水岸芦苇':name(t),o,task,hint,waiting)
    if(armed&&ready)card(hunt,'silk','silk','空手抽丝',o,go(o),'蛛丝 ×2')
@@ -161,7 +161,7 @@ export function trails({sim,mode,pref,toggle,dialog,button,on,close,setMode,note
   const [x,y]=xy(+k),o={x,y},c=w.eco.cuts[k],ready=c.rinse===0,wash=running(w,c)&&c.rinse==null
   card(base,'pan'+k,'gold',ready?'收金':wash?'淘金':'引水沟',o,go(o,wash&&inv.stone>=2?'stone':'hand'),ready?'收取':w.eco.ice?'封冻':!running(w,c)?'断流':wash?'碎石 ×2':Math.ceil(c.rinse)+' 秒')
  }
- const header='<div class="row pathTabs">'+button('采集','gatherPaths')+button('营地','basePaths')+button('寻踪','huntPaths')+'</div>'
+ const header='<div class="row pathTabs">'+button('采集','gatherPaths')+button('营地','basePaths')+button('寻踪','huntPaths')+(watch?button('兽踪与机芯','watchPaths'):'')+'</div>'
  const pages=[
   [jobs,'可回访探明的矿点，其他物资就近寻找。点选后带上工具走过去。'+button('木石落地就近收取 · '+(pref.gather===false?'关':'开'),'autoGather')],
   [base,'在湖岸铲两次，等沟渠通水后放入两块碎石。沉泥给两岸施肥。活水沟阻挡火星，点击火警可引水扑灭附近的火。'],
@@ -171,9 +171,11 @@ export function trails({sim,mode,pref,toggle,dialog,button,on,close,setMode,note
   const [rows,tip]=pages[i]
   const tally=rows=>'<small class="tally">'+rows.filter(([k])=>stats[k]).map(([k,label])=>'<span>'+label+' '+stats[k]+'</span>').join('')+'</small>'
   const report=tally([['washed','淘金'],['doused','引水灭火'],['snowStops','雪球灭火'],['restored','修缮']])+
-   tally([['arms','击退触手'],['dodges','避开双击'],['ripostes','反击'],['flares','星火']])
+   tally([['arms','击退触手'],['dodges','避开双击'],['ripostes','触手反击'],['flares','星火']])+
+   tally([['badgers','猎獾'],['sidestepRush','闪开扑击'],['denCounters','趁隙反击'],['finishers','猎锋追斩']])
   dialog('行迹　'+used(inv)+' / '+capacity(d)+' 格',header+'<div class="pathGrid">'+rows.join('')+'</div><div class="tracks">'+tip+'</div>'+report,'trails')
   ;['gatherPaths','basePaths','huntPaths'].forEach((id,j)=>{on(id,()=>open(j));document.getElementById(id).classList.toggle('primary',i===j)})
+  if(watch)on('watchPaths',watch)
   if(!i)on('autoGather',toggle)
   for(const b of document.querySelectorAll('[data-trail]'))b.onclick=()=>{close();links[+b.dataset.trail]()}
  }

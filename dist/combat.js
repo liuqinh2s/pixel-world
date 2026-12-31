@@ -6,6 +6,7 @@ import {DAY} from './seasons.js'
 
 // Health, force, reach, anticipation, recovery, stride (tiles/s), spoils.
 export const beasts={
+ badger:[108,18,2.05,.96,1.47,2.25,['meat','hide','fang']],
  webSpider:[60,10,1.08,.54,.92,2.25,['silk','gland','chitin','darkMeat']],
  arm:[185,11,1.65,.92,1.35,0,['barb','barb','darkMeat','chitin']],
  bat:[46,8,1.08,.48,.9,2.75,['fang','darkMeat']],
@@ -20,11 +21,11 @@ export const beasts={
 }
 const point=(a,t)=>{const [x,y]=interpolate(a,t);return {x,y}}
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-const title=a=>wildNames[a.kind]||(a.t==='rack'?'练习草靶':'野兽')
+const title=a=>a.elder?'赤角獾王':wildNames[a.kind]||(a.t==='rack'?'练习草靶':'野兽')
 const hostileTo=(a,b)=>a.kind==='arm'?b.kind!=='arm'&&b.kind!=='bat':
  ['pig','hare','fin','yak'].includes(a.kind)?hostile.includes(b.kind):
  ['webSpider','bat'].includes(a.kind)&&['pig','hare','fin'].includes(b.kind)
-export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
+export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
  const {w,p,stats}=d,e=w.eco
  let chosen=null,swing=null,ready=0,stepAt=0,route=[],lock=null,until=0
  const shots=[],marks=[],tells=new Map(),brains=new WeakMap()
@@ -33,9 +34,9 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
  const now=()=>d.time
  const here=a=>point(a,now())
  function alive(a){
-  return a&&a!==p&&!a.leaving&&a.hp!==0&&(a.t==='rack'?at(w,a.x,a.y)===a:!!beasts[a.kind]&&(e.visitors.includes(a)||e.herds.includes(a)||e.swarm.includes(a)))
+  return a&&a!==p&&!a.leaving&&!a.flee&&a.hp!==0&&(a.t==='rack'?at(w,a.x,a.y)===a:!!beasts[a.kind]&&(e.visitors.includes(a)||e.herds.includes(a)||e.swarm.includes(a)||watch?.pack.includes(a)))
  }
- const nearActors=()=>[...e.visitors,...e.herds,...e.swarm].filter(a=>beasts[a.kind]&&!a.leaving&&a.hp!==0&&gap(a,p)<12&&!(a.start>now()))
+ const nearActors=()=>[...e.visitors,...e.herds,...e.swarm,...(watch?.pack||[])].filter(a=>beasts[a.kind]&&!a.leaving&&a.hp!==0&&(a.kind==='badger'||gap(a,p)<12)&&!(a.start>now()))
  function mark(pt,n,how='hit'){
   marks.push({...pt,n,how,start:now()});if(marks.length>32)marks.shift()
  }
@@ -69,7 +70,8 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
   }
   if(kind==='guard')e.swarm.splice(e.swarm.indexOf(a),1)
   const spot=pass(w,atHit.x,atHit.y)?atHit:p
-  scatter(spot.x,spot.y,beasts[kind][6],0)
+  if(kind==='badger')watch.killed(a)
+  scatter(spot.x,spot.y,a.elder?[...beasts[kind][6],'gear','chitin']:beasts[kind][6],0)
   sound('fell')
   if(lock===a)lock=null
   if(chosen?.a===a)chosen=null
@@ -83,9 +85,16 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
  function hit(a,force,by,melee=false){
   if(!alive(a))return
   const atHit=here(a)
-  const exposed=a.kind==='arm'&&by===p&&brain(a).open>now()&&melee
-  if(exposed){force=Math.round(force*1.5);sound('snap');stats.ripostes=(stats.ripostes||0)+1}
-  mark(atHit,force,exposed?'counter':'hit')
+  const exposed=(a.kind==='arm'||a.kind==='badger')&&by===p&&brain(a).open>now()&&melee
+  if(exposed){
+   const stat=a.kind==='arm'?'ripostes':'denCounters'
+   force=Math.round(force*1.5);sound('snap');stats[stat]=(stats[stat]||0)+1
+  }
+  const first=exposed&&brain(a).usedOpening!==brain(a).open
+  if(first)brain(a).usedOpening=brain(a).open
+  const finisher=melee&&by===p&&a.t!=='rack'&&watch?.combo(first,atHit)
+  if(finisher)force+=finisher
+  mark(atHit,force,exposed||finisher?'counter':'hit')
   if(a.t==='rack'){
    sound('hammer');msg('木靶 · 伤害 '+force);return
   }
@@ -108,7 +117,7 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
   if(auto){
    // An indiscriminate search can pull a player out of a lit camp.
    const radius=Math.max(weapons[weapon][1],3.4)
-   const nearby=b=>gap(here(b),p)<=radius&&(!eco.bright(p.x,p.y)||now()%DAY<152||eco.bright(b.x,b.y)||gap(here(b),p)<=weapons[weapon][1])
+   const nearby=b=>!b.flee&&gap(here(b),p)<=radius&&(!eco.bright(p.x,p.y)||now()%DAY<152||eco.bright(b.x,b.y)||gap(here(b),p)<=weapons[weapon][1])
    const choices=nearActors().filter(b=>nearby(b)&&(b.kind==='guard'||hostile.includes(b.kind)||brain(b).foe===p&&brain(b).angry>now()))
    a=until>now()&&alive(lock)&&nearby(lock)?lock:choices.sort((a,b)=>gap(a,p)-gap(b,p))[0]
    if(!a&&manual)for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
@@ -192,8 +201,15 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
    if(s.hit)s.second=true
    s.hit=true;delete a.warn
    const v=s.victim,b=here(v),from=here(a)
-   const inside=(v===p?!d.dead&&!p.aboard:alive(v))&&gap(s,b)<(k==='arm'?.92:1.04)&&
+   const inside=(v===p?!d.dead&&!p.aboard:alive(v))&&gap(s,b)<(k==='arm'||k==='badger'?.92:1.04)&&
     (s.breach||gap(b,from)<=reach+.12&&(k!=='arm'||v!==p||cell(w,p.x,p.y)===4))
+   if(k==='badger'){
+    s.second=true
+    if(!inside){
+     j.open=s.start+wind+cool;a.stun=j.open
+     if(v===p)stats.sidestepRush=(stats.sidestepRush||0)+1
+    }
+   }
    if(k==='arm'){
     if(inside)s.connected=true
     if(s.second&&v===p&&!d.dead&&!s.connected){
@@ -204,7 +220,7 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
    if(gap(a,p)<7)sound(k==='arm'?'lash':'pounce')
    if(inside){
     if(v===p){
-     const amount=injure(s.breach?8:power,title(a))
+     const amount=injure(s.breach?8:a.elder?26:power,title(a))
      if(k==='arm'&&amount)stats.lashes=(stats.lashes||0)+1
      if(amount)mark(b,amount,'hurt')
     }else hit(v,power,a)
@@ -231,12 +247,13 @@ export function warfare(d,{fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
   // Quiet at the wetland boundary until provoked. A distant projectile
   // wakes a submerged root at the shooter's original position.
   const breach=arm&&victim===p&&provoked&&(dist>reach||cell(w,p.x,p.y)!==4)&&dist<=6.8
+  if(k==='badger')victim=watch.think(a,j)
   if(!victim||arm&&victim===p&&!breach&&cell(w,p.x,p.y)!==4||a.home&&gap(a.home,victim)>7)return
   const b=here(victim),distance=gap(b,pos)
   if(breach||distance<=reach&&clear(pos,b,k==='bat')){
    if(a.from){Object.assign(a,pos);delete a.from}
    a.warn=now();j.attack={start:now(),victim,breach,...b}
-   if(arm)tells.set(a,j.attack)
+   if(arm||k==='badger')tells.set(a,j.attack)
    a.wait=now()+beasts[k][3]+beasts[k][4]
    return
   }

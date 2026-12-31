@@ -1,6 +1,7 @@
 import {ruin,repairs} from './relief.js'
 import {trails} from './paths.js'
 import {panStatus} from './tide.js'
+import {nightWatch,watchStatus} from './watch.js'
 import {creation,storage} from './fieldbook.js'
 import {stationTier,boxSize,weapons,armor} from './arsenal.js'
 import {openSlot,SlotChanged} from './archive.js'
@@ -27,7 +28,7 @@ import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('world'),overlay=$('overlay')
 const params=new URL(location.href).searchParams
 const worlds=[
- ['main','主存档',''],['delta','苇湾存档','?slot=delta&seed=38'],['trail','猎径存档','?slot=trail&seed=731'],['bloom','花野存档','?slot=bloom&seed=731'],
+ ['main','主存档',''],['rime','霜林存档','?slot=rime&seed=38'],['delta','苇湾存档','?slot=delta&seed=38'],['trail','猎径存档','?slot=trail&seed=731'],['bloom','花野存档','?slot=bloom&seed=731'],
  ['pack','荒野存档','?slot=pack'],['marsh','萤湾存档','?slot=marsh'],
  ['shore','湖畔存档','?slot=shore&seed=731'],['maple','金枫存档','?slot=maple&seed=731',2],
  ['embers','林火存档','?slot=embers&seed=731',1],['winter','初雪存档','?slot=winter',3],['summer','盛夏存档','?slot=summer',1]
@@ -40,7 +41,7 @@ const styleKey=STORE+'.wardrobe'
 const newSeed=()=>Math.floor(Math.random()*99999999)+1
 let gains=new Map(),camp,field,sketch=[], landscape=false,orientationChoice=null
 let pref={iso:false,sound:true,voice:true,reduced:false,zoom:1},warn='',badSave=false
-let seed=params.get('seed')||(slotId==='delta'?'38':['main','shore'].includes(slotId)?'':'731')
+let seed=params.get('seed')||(['rime','delta'].includes(slotId)?'38':['main','shore'].includes(slotId)?'':'731')
 let data,sim,view,mode='hand',last=performance.now(),lastSave=0,dirty=true,stamp='',gainTime=0,notes=0,menu='',orient=false
 const pressed=new Set()
 let joy,guideId,guidePos,guideTile,engaged=false,phase='',talkTime=0,talkText='',recentTarget=false
@@ -314,7 +315,7 @@ function showBox(o){
 }
 function build(table=sim.benchNear(),tab=table?'tech':'hand'){
  if(data.p.aboard)return note('先上岸再制作')
- creation({sim,table,tab,dialog,choice,button,cost,on,close,setMode,refresh:()=>{dirty=true;pack.render()}})
+ creation({sim,table,tab,watch:openWatch,dialog,choice,button,cost,on,close,setMode,refresh:()=>{dirty=true;pack.render()}})
 }
 function openBuilding(o){
  if(ruin(o)){
@@ -350,11 +351,12 @@ function openBuilding(o){
  if(o.t==='pot')return camp.kitchen(o)
  if(isHearth(o.t))return hearthMenu(o)
  const tent=o.t==='tent'
- const desc=tent?'黄昏后可睡到清晨，消耗 20 饱食，恢复 35 生命和 55 精神。':'灯光能驱散夜魇。'
- let html='<p>'+desc+'</p><div class="choices">'+(o.t==='lamp'?field.lamps(o):'')+(tent?button(sim.timeOfDay()<DUSK?'睡到黄昏 · 饱食 −15':'睡到天亮 · 饱食 −20','sleep',true):'')+button('收回材料','recover')+'</div>'
+ const nap=sim.timeOfDay()<DUSK,underSiege=sim.watch.danger()
+ const desc=tent?(underSiege?'兽袭结束后才能入睡。可放诱饵，或闪开扑击后反击。':(o.torn?'帐篷破损 · 休息前消耗 3 干草修补。':'')+'夜宿恢复 35 生命和 55 精神。'+(sim.watch.r.next===sim.day()?'今晚有兽袭，备好诱饵或武器。':'')):'灯光能驱散夜魇。'
+ let html='<p>'+desc+'</p><div class="choices">'+(o.t==='lamp'?field.lamps(o):'')+(tent?button(underSiege?'兽踪与机芯 · 准备守夜':(nap?'睡到黄昏':'睡到天亮')+' · 饱食 −'+sim.watch.cost(nap),'sleep',true):'')+button('收回材料','recover')+'</div>'
  dialog(name(o.t),html,'building');on('recover',()=>{sim.recover(o);close()})
  if(o.t==='lamp')field.wire(o)
- if(tent)on('sleep',()=>{if(sim.timeOfDay()<DUSK)sim.nap();else sim.sleep();close();hud()})
+ if(tent)on('sleep',underSiege?openWatch:()=>{if(sim.timeOfDay()<DUSK)sim.nap(o);else sim.sleep(o);close();hud()})
 }
 // Keep each cell anchored while the fire menu is open. Repeated taps on the
 // last piece of grass must not spend the next item or recover the stove.
@@ -407,9 +409,13 @@ function hearthMenu(o,confirm='',items=Object.keys(fuelValues).filter(id=>data.i
   b.onclick=()=>quickFuel(id)?add(id,$('content').scrollTop):hearthMenu(o,id,items,$('content').scrollTop)
  }
 }
+function openWatch(){
+ if(data.dead||sim.fishing)return
+ nightWatch({sim,dialog,button,on,close,build,trailBook,refresh:()=>{engaged=data.started;dirty=true;pack.render();hud()}})
+}
 function trailBook(){
  if(data.p.aboard||data.dead||sim.fishing)return note('先上岸再看行迹')
- trails({sim,mode,pref,toggle:()=>{pref.gather=pref.gather===false;savePref();trailBook()},dialog,button,on,close,setMode,note})
+ trails({sim,watch:openWatch,mode,pref,toggle:()=>{pref.gather=pref.gather===false;savePref();trailBook()},dialog,button,on,close,setMode,note})
 }
 function map(){
  showAtlas(data,iso,coords,dialog,sim.day(),node=>{
@@ -458,7 +464,7 @@ $('pull').onpointerdown=e=>{
 $('pull').onpointercancel=$('pull').onpointerup=$('pull').onlostpointercapture=e=>{
  reelInput.up(e.pointerId,performance.now());sim.reel(false)
 }
-$('pathsBtn').innerHTML=pic('study');on('pathsBtn',trailBook)
+$('pathsBtn').innerHTML=pic('study');on('pathsBtn',trailBook);on('watchBtn',openWatch)
 $('mapBtn').innerHTML=pic('map');$('pauseBtn').innerHTML=pic('pause')
 on('mapBtn',map);on('pauseBtn',pause);on('fullBtn',fullScreen);on('clock',()=>camp.forecast())
 $('finger').src=icon('finger')
@@ -563,7 +569,7 @@ function handleActivity(){
  if(!!sim.target!==recentTarget){recentTarget=!!sim.target;dirty=true}
 }
 function hud(){
- graveUI();handleActivity()
+ graveUI();handleActivity();watchStatus(sim,$('watchBtn'),data.dead||pack.open||!!sim.fishing)
  const alarm=sim.rescue.alarm()
  const shouldHide=!alarm||data.dead||pack.open
  if($('alarm').hidden!==shouldHide){
@@ -704,7 +710,7 @@ window.addEventListener('keydown',e=>{
  if(data.dead&&!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k))return
  if(menu==='wardrobe')return
  if(k==='c')return dress()
- if(menu){if(k==='v'&&menu==='trails'||k==='escape'||k==='m'&&menu==='map'||k==='b'&&menu==='build'||k==='i'&&menu==='bag')close();return}
+ if(menu){if(k==='j'&&menu==='watch'||k==='v'&&menu==='trails'||k==='escape'||k==='m'&&menu==='map'||k==='b'&&menu==='build'||k==='i'&&menu==='bag')close();return}
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
  if(k==='escape'&&pack.open)return pack.toggle(false)
  if(k==='escape')return mode!=='hand'||sim.target||sim.fishing?setMode('hand'):pause()
@@ -718,7 +724,7 @@ window.addEventListener('keydown',e=>{
  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){pressed.add(k);return}
  if(k==='f'&&!pack.open){pressed.add(k);strike(true);return}
  if(/^[0-9]$/.test(k)&&(+k||10)<=pack.count)return pack.use((+k||10)-1)
- const f=({' ':action,e:action,r:()=>setMode('rod'),q:()=>setMode('shovel'),g:()=>setMode('study'),b:()=>build(),i:()=>pack.toggle(),v:trailBook,m:map})[k]
+ const f=({' ':action,e:action,r:()=>setMode('rod'),q:()=>setMode('shovel'),g:()=>setMode('study'),b:()=>build(),i:()=>pack.toggle(),v:trailBook,j:openWatch,m:map})[k]
  if(f)f()
 })
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();pressed.delete(k);if(k===' '||k==='e')sim.reel(false)})

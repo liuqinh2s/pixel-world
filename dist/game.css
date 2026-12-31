@@ -377,3 +377,27 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 #strike.queued::after{content:'反击';position:absolute;left:5px;right:5px;bottom:-4px;background:#153140;color:#91ffec;font-size:13px}
 #game:has(#alarm:not([hidden])) #message{top:max(22%,107px)}
 #alarm{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--north) + 59px);z-index:5;background:#a13f2a;color:#ffe7b3;border:2px solid #ffa95c;font-size:15px;box-shadow:0 2px 0 #411c28;pointer-events:auto}
+#top #watchBtn{width:max-content;height:30px;white-space:nowrap;grid-column:1/-1;display:flex;gap:5px;align-items:center;pointer-events:auto;background:#152433c9;border:1px solid #8e9e7d99;box-shadow:none;color:#f6deaf;font-size:13px;min-height:29px;padding:0 8px 0 3px;margin-top:3px}
+#top #watchBtn[hidden],#top #watchBtn::before{display:none}
+#watchBtn .icon{width:25px;height:25px}
+#top #watchBtn.danger{background:#542331e6;color:#ffda86;border-color:#de8953}
+.watchPanel{font-size:14px;line-height:1.5;color:#e9d9bd}
+.watchPanel small{color:#b1cabe;font-size:12px}
+.scent{background:#152432;border-left:3px solid #de8953;padding:7px 12px}
+.scent>div:first-child,.driveGrid b,.driveTitle,.watchPanel footer span,.cookNow span{display:flex;align-items:center;gap:4px}
+.scent b,.driveGrid b,.driveTitle{color:#ffda86;font-size:16px}
+.scent .row,.watchPanel .row{margin:5px 0}
+.driveTitle{justify-content:space-between;font-weight:bold;margin:10px 0 5px}
+.driveGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.driveGrid section{background:#182c38;padding:6px 8px;border:1px solid #435565;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.driveGrid section.on{border-color:#9fcf8e;background:#1e403c}
+.watchPanel .icon{width:32px;height:32px}
+.watchPanel footer{margin-top:auto;padding-top:3px}
+.watchPanel footer .icon,.cookNow .icon{width:22px;height:22px}
+.driveGrid button{width:100%;font-size:14px;min-height:37px;padding:5px;margin-top:5px}
+.watchPanel button:disabled{opacity:.7;cursor:default}
+.watchPanel .short{color:#ff9982}
+.watchPanel .preview{color:#87d7c8}
+.watchPanel p.provisions{font-size:13px;margin:8px 0}
+@media(max-width:460px){.driveGrid{grid-template-columns:1fr}.driveGrid section{display:grid;grid-template-columns:1fr 110px}.driveGrid section>*{grid-column:1}.driveGrid footer{grid-column:2;grid-row:1/5}}
+.craftList .bill{display:block;font-size:13px;line-height:1.6;color:#ffbb8d}

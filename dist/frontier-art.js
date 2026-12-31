@@ -1,3 +1,4 @@
+import {guardBee} from './meadow-fauna.js'
 import {dark as k,bark as b,slate as s,tan as y} from './pixels.js'
 import {vein} from './materials.js'
 import {clamp} from './world.js'
@@ -144,8 +145,7 @@ export function flockArt(g,e,time,t,screen){
  for(const a of e.swarm){
   if(a.start>time)continue
   const [x,y]=screen(a.x,a.y),i=x+Math.cos(a.seed+t*7)*9,j=y-16+Math.sin(t*9+a.seed)*6
-  box(i-3,j-2,7,5,k);box(i-2,j-1,5,3,yellow);box(i-1,j-1,2,3,k);box(i+2,j-1,1,1,red)
-  line(i,j-2,i+Math.sin(t*30)*4,j-5,w,2)
+  guardBee(g,i,j,t,a.seed)
  }
 }
 const ghost=['.....mmmmmm.....','...mwwwwwwwm....','..mwwwccccccm...','.mwwcccccccccm..','.mwccccccccccm..','mwccccccccccccm.','mwcckkcccckkccm.','mwcckkcccckkccm.','mcccbbccccbbccm.','mcccccppppccccm.','mcsccccccccccsm.','mcssccccccccssm.','.mssccccccccsm..','.msssssccsssm...','..mssssssssm....','..mmssssssm.....','....msssm.......','....msm.........']

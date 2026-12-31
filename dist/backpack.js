@@ -12,6 +12,8 @@ export function hint(id,data){
   const [power,, ,ammo]=weapons[id]
   return '攻击 '+power+(ammo?' · '+(ammo==='mind'?'精神 −3':name(ammo)+' ×'+(data.inv[ammo]||0)):'')+' · 点目标或按 F'
  }
+ const raw=data.log?.dens?.raw
+ if(data.time>=630&&raw?.id===id&&raw.n>=2)return '已吃腻 · 饱食只加 '+Math.floor(food[id][0]/3)+'，换种食物即可恢复'
  const info={
   poultice:'点自己包扎 · 生命 +24',flask:'点自己饮用 · 生命 +70',rack:'点空地摆放 · 用铲子收回',
   seed:'点菜圃试种，或给捕鸟陷阱放饵',bird:'放入鸟笼',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作灭火器',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'精炼成莎草纸',gold:'制作齿轮研究台与电子元件',gear:'白天点猪人房换 2 块金，也可留作灭火器零件',comb:'制作蜂箱',veil:'点自己戴上',razor:'点熟睡的牦牛剪毛',

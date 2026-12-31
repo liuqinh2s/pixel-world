@@ -1,8 +1,26 @@
 # 荒野拾光
 
-[苇湾存档 · 在湖岸安家](https://pixel-world.liuqinh2s.chatgpt.site/?slot=delta&seed=38)　[猎径存档 · 新档狩猎与建家](https://pixel-world.liuqinh2s.chatgpt.site/?slot=trail&seed=731)　[林火存档 · 独立开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=embers&seed=731)　[盛夏存档 · 夏天开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=summer)　[花野存档 · 捕虫与养蜂](https://pixel-world.liuqinh2s.chatgpt.site/?slot=bloom&seed=731)　[初雪存档 · 冬天开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=winter)　[荒野存档 · 从空背包出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=pack)　[萤湾存档](https://pixel-world.liuqinh2s.chatgpt.site/?slot=marsh)　[金枫存档 · 从秋天开始](https://pixel-world.liuqinh2s.chatgpt.site/?slot=maple&seed=731)　[湖畔存档 · 从种子 731 出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=shore&seed=731)　[主存档 · 继续原来的世界](https://pixel-world.liuqinh2s.chatgpt.site/)
+[霜林存档 · 湖畔守夜](https://pixel-world.liuqinh2s.chatgpt.site/?slot=rime&seed=38)　[苇湾存档 · 在湖岸安家](https://pixel-world.liuqinh2s.chatgpt.site/?slot=delta&seed=38)　[猎径存档 · 新档狩猎与建家](https://pixel-world.liuqinh2s.chatgpt.site/?slot=trail&seed=731)　[林火存档 · 独立开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=embers&seed=731)　[盛夏存档 · 夏天开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=summer)　[花野存档 · 捕虫与养蜂](https://pixel-world.liuqinh2s.chatgpt.site/?slot=bloom&seed=731)　[初雪存档 · 冬天开局](https://pixel-world.liuqinh2s.chatgpt.site/?slot=winter)　[荒野存档 · 从空背包出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=pack)　[萤湾存档](https://pixel-world.liuqinh2s.chatgpt.site/?slot=marsh)　[金枫存档 · 从秋天开始](https://pixel-world.liuqinh2s.chatgpt.site/?slot=maple&seed=731)　[湖畔存档 · 从种子 731 出发](https://pixel-world.liuqinh2s.chatgpt.site/?slot=shore&seed=731)　[主存档 · 继续原来的世界](https://pixel-world.liuqinh2s.chatgpt.site/)
 
 这款单人生存沙盒默认使用正交俯视。打开暂停菜单可在同一位置切换 2:1 菱形视角。岛屿由种子生成。草甸、冷杉林、金枫坡、芦苇湿地、碎石岭和沙滩分布在水域之间。角色、树木、地形、水面、光照及图标都由 JavaScript 在 Canvas 上逐像素绘制。音效来源见 [AUDIO.md](AUDIO.md)。
+
+## 霜林守夜
+
+霜林从种子 38 的春天开始，单独保存。原有世界也能用新机芯。旧档第一次载入时，只安排之后的兽袭。按 **J**、点右上角的兽踪提示，或从 **行迹 → 兽踪与机芯**、**制作 → 科技** 进入。
+
+- 第 4 天黄昏起，每隔 3 天有苔角獾来袭。第 7 天起会结伴来，第 10 天有赤角獾王，第 13 天起一群最多 3 头。兽袭结束前不能睡过这一夜。先留出退路，看到橙圈可按空格侧闪，按住 F 反击。獾在有水的沟边会打滑，抓住它停顿的几秒出手。
+- 可提前在脚下放 3 枚浆果或 1 块生肉作饵，每份能引走 21 格内的一头獾。兽袭前可找回诱饵。守营时点预警可赶去拦截。菜圃被啃会损失进度，浇水后可以继续生长。帐篷破损时带 3 份干草去休息，修补和休息一起完成。
+- 从第 4 天开始，连续吃同种生浆果或蘑菇，第三份起只增加三分之一的饱食，换一种食物即可恢复。夏季每次休息多消耗 5 点饱食，冬季多消耗 12 点。冬季每丛只采到一枚浆果，采过的果丛暂停结果，开春再长。
+
+靠近研究台、蒸汽炼金炉或星纹台可分别研究一到三阶机芯。每个角色有一个槽位，每天可装配或换装一次。已学机芯换回免费，原机芯升阶不占换装次数。
+
+| 机芯 | 一阶 | 二阶 | 三阶 |
+| --- | --- | --- | --- |
+| 行灶 | 2 浆果和 1 树枝煮羹，饱食 +39，调温 75 秒 | 生命 +15，免去冬夏额外休息消耗 | 只需 1 果和 1 树枝，调温 210 秒 |
+| 守圃 | 5 格浇灌，每波可震退 1 头 | 7 格浇灌供暖，可震退 2 头 | 范围扩至 10 格，可震退 3 头 |
+| 猎锋 | 4 秒内接续近战，第三击追加 32 伤害 | 破绽首击直接追斩，追斩恢复 9 生命 | 两击追斩，点亮落点 9 秒 |
+
+守圃会绑定装配机器。震退一头消耗一格发条，最多储存三格。机器五格内的通水沟每天清晨补一格。封冻时可在守点附近用 2 燧石和 1 木材上满发条。机器烧坏或拆除后，需要修好或迁到另一台机器。
 
 ## 在苇湾安家
 
