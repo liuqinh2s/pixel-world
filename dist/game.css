@@ -66,7 +66,7 @@ p{margin:6px 0 12px;font-size:16px;font-weight:500;color:#ebead8}
 .choices button.dim .art{box-shadow:0 2px #3c535e}
 #chart{display:block;margin:5px auto 10px;max-width:100%;width:min(380px,calc(90cqh - 206px));aspect-ratio:1;cursor:crosshair;background:#213749;touch-action:none;outline:2px solid #121623;box-shadow:0 0 0 4px #987048}
 #mapTools{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(44px,auto) auto auto;align-items:center;gap:6px;min-width:0}
-#mapReadout{grid-column:1;line-height:1.25;font-size:15px;text-align:center}
+#mapReadout{grid-column:1;line-height:1.35;white-space:pre-line;font-size:15px;text-align:center}
 #mapReadout:has(+button[hidden]),.mapView,#mapLegend{grid-column:1/-1}
 #mapGo{grid-column:2;grid-row:1;padding:6px 12px;line-height:1.2}
 .mapView,#mapLegend,#mapLegend span{display:flex;align-items:center;justify-content:center;gap:8px}

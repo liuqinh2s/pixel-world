@@ -4,6 +4,7 @@ import {newGame,session,saveData,loadData,DAY} from '../dist/game.js'
 import {key,at,put,cell,generate,pass} from '../dist/world.js'
 import {life,condition,storeItem} from '../dist/gear.js'
 import {homeTips,exchange} from '../dist/wilds.js'
+import {destination} from '../dist/atlas.js'
 import {markTypes} from '../dist/marks.js'
 import {openSlot,SlotChanged} from '../dist/archive.js'
 
@@ -236,4 +237,20 @@ test('a v4 delta save gets homes only in free unseen cells, once',()=>{
   else{assert.ok(!a.seen[k]);count++}
  }
  assert.ok(count>0);assert.deepEqual(loadData(saveData(b,true)).w.nodes,b.w.nodes)
+})
+
+test('map shows current harvest, danger and trading window without claiming items',()=>{
+ const {d,w}=setup()
+ const h=put(w,1,0,'hive',{honey:2}),web=put(w,0,1,'web')
+ const shop=put(w,2,0,'pigHouse',{again:10}),pond=put(w,3,0,'pond')
+ const before=saveData(d,true)
+ assert.match(destination(d,h),/可取蜂蜜 ×2/)
+ assert.match(destination(d,shop),/清晨至黄昏.*浆果×2.*木材×3.*10 秒/)
+ assert.match(destination(d,web),/可取蛛丝/)
+ assert.match(destination(d,pond),/青蛙在水边捕虫/)
+ assert.equal(saveData(d,true),before)
+ d.time=153
+ assert.match(destination(d,web),/林蛛出巢/)
+ assert.doesNotMatch(destination(d,shop),/再等/)
+ assert.match(destination(d,put(w,2,1,'hareHouse')),/黄昏至清晨.*蘑菇/)
 })

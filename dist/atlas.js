@@ -1,5 +1,7 @@
+import {exchange,homeTips,awake,gardenProducts,hasProduct} from './wilds.js'
+import {climate} from './seasons.js'
 import {key,xy,cell,pass,groundNames,treeTypes,clamp,R} from './world.js'
-import {name} from './game.js'
+import {name,DAY,DUSK} from './game.js'
 import {paint} from './pixels.js'
 import {landmarks,markTypes,mapSymbol,travellerPin} from './marks.js'
 
@@ -141,6 +143,30 @@ export function fromChart(items,u,v){
  return best
 }
 
+// Map buttons only walk up to the place. Harvest and exchange still require
+// a deliberate action on arrival. Evaluate hints against the paused clock.
+export function destination(data,node){
+ const {t}=node,now=data.time
+ const title=t==='ripe'?name(node.crop||'veg')+'已成熟':name(t)
+ const place=title+' · '+label(data.w,cell(data.w,node.x,node.y))
+ if(!homeTips[t])return place
+ const night=now%DAY>=DUSK
+ let note=''
+ if(exchange[t]){
+  const [id,n,reward,m]=exchange[t]
+  const hours=t==='hareHouse'?'黄昏至清晨':'清晨至黄昏'
+  note=hours+' · '+name(id)+'×'+n+' 换 '+name(reward)+'×'+m
+  if(awake(t,night)&&node.again>now)note+='（再等 '+Math.ceil(node.again-now)+' 秒）'
+ }else if(hasProduct(node,now,climate(data))){
+  const n=node.honey||(t==='moleHole'?2:1)
+  note='可取'+name(gardenProducts[t])+' ×'+n
+ }else if(t==='web'&&(night||climate(data).wet))note='林蛛出巢，带上灯火'
+ else if(t==='cave'&&night)note='洞蝠出没，带上灯火'
+ else if(node.again>now)note='还需 '+Math.ceil(node.again-now)+' 秒'
+ else note=({plug:'用石镐敲开',burrow:'白天带浆果或胡萝卜来',pond:data.w.eco.ice?'池面结冰':'青蛙在水边捕虫',mudVent:'泥地冒泡时退开',hive:'留花等蜂蜜',apiary:'留花等蜂蜜'})[t]
+ return note?place+'\n'+note:place
+}
+
 export function showAtlas(data,iso,coords,dialog,day,go){
  const model=atlasModel(data,iso),pin=travellerPin(data.p.look)
  const legend=model.types.map(k=>'<span><i style="background:'+(!k&&data.w.eco?.ice?'#b5e0ef':biomes[k])+'"></i>'+label(data.w,k)+'</span>').join('')
@@ -163,9 +189,8 @@ export function showAtlas(data,iso,coords,dialog,day,go){
   if(t==='player')return reset('你在这里 · '+label(data.w,cell(data.w,node.x,node.y)))
   if(!t)return go(node)
   selected=node
-  const title=t==='ripe'?name(node.crop||'veg')+'已成熟':name(t)
-  info.textContent=title+' · '+label(data.w,cell(data.w,node.x,node.y))
-  button.textContent=landmarks.includes(t)&&t!=='ripe'?'前往':treeTypes.includes(t)||t==='rock'?'前往':'去采集'
+  info.textContent=destination(data,node)
+  button.textContent='前往'
   button.hidden=false
  }
  function select([u,v]){
