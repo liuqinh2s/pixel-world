@@ -25,6 +25,7 @@ export function restoreNature(d){
  return e
 }
 export function sourceLight(o,x,y,r,shade=o){
+ if(o.burn?.lit)shade={}
  if(shade.off)return false
  const dx=x-o.x,dy=y-o.y
  return dx*dx+dy*dy<r*r&&(!shade.beam||dx*shade.beam[0]+dy*shade.beam[1]>=-.02)
@@ -46,7 +47,11 @@ export function nature(data,lights,event){
  function bright(x,y,portable=true){
   if(portable&&p.lantern&&Math.hypot(p.x-x,p.y-y)<2.8)return true
   if(portable&&p.torch>0&&Math.hypot(p.x-x,p.y-y)<1.82)return true
-  for(const o of lights)if(sourceLight(o,x,y,o.t==='lamp'?2.3:fireRadius(o)))return true
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const pot=at(w,Math.round(x)+i,Math.round(y)+j)
+   if(pot?.t==='pot'&&pot.finish>data.time&&sourceLight(pot,x,y,41/28))return true
+  }
+  for(const o of lights)if(sourceLight(o,x,y,o.t==='lamp'&&!o.burn?.lit?2.3:fireRadius(o)))return true
   return false
  }
  function survey(x,y,sky){
@@ -120,7 +125,10 @@ export function nature(data,lights,event){
  function seasons(sky){
   if(e.ice===sky.cold)return
   e.ice=sky.cold;e.holes={}
-  if(!e.ice){
+  if(!e.ice)rescue()
+  event('terrain')
+ }
+ function rescue(){
    for(const a of [p,log.pet].filter(Boolean)){
     if(pass(w,a.x,a.y))continue
     let best=Infinity,target
@@ -130,8 +138,6 @@ export function nature(data,lights,event){
     }
     if(target){Object.assign(a,target);if(a===p)event('bank')}
    }
-  }
-  event('terrain')
  }
  function cropsAt(o,sky){
   const s=survey(o.x,o.y,sky)
@@ -335,5 +341,5 @@ export function nature(data,lights,event){
    else if(data.time-a.warn>(arm?.92:.65)){delete a.warn;return a}
   }
  }
- return {danger,cut,fill,patch,survey,bright,water,update,fish,digIce,fishWater,cropsAt}
+ return {danger,rescue,cut,fill,patch,survey,bright,water,update,fish,digIce,fishWater,cropsAt}
 }

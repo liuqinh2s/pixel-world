@@ -301,6 +301,15 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 .heatGauge i{flex:1;background:#3a515d}
 .heatGauge .hot{background:#f58339;border-top:2px solid #ffca59}
 .fuels button{font-size:14px}
+.fuels button:disabled{opacity:.51;filter:grayscale(.7);cursor:default}
 .fuels b{font-size:13px}
 #content details{margin:12px 0}
 #content summary{padding:8px;color:#f3dbab;cursor:pointer}
+#game.spirit :is(#top,#foot,#tip,#finger,#message,#floater,#lost){display:none}
+#beyond,#lost{position:absolute;z-index:5;left:50%;transform:translateX(-50%);background:#111725e8;color:#d1fff5;border:1px solid #91ccc0;border-radius:6px;box-shadow:0 3px 0 #172434a0;text-align:center}
+#beyond{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);padding:9px 15px;white-space:nowrap}
+#beyond b{font-size:14px;display:block}
+#ghostHelp{display:block;font-size:12px;color:#acc9db}
+#revive{margin-top:7px;background:#37606d;color:#efffff;border-color:#a8e3d7}
+#lost{top:calc(env(safe-area-inset-top,0px) + 40px);font-size:12px;min-height:26px;padding:4px 8px}
+@media(max-width:410px){.craftTabs button{font-size:12px;padding-inline:1px}.craftTabs{gap:3px}}

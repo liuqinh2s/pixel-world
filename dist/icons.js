@@ -1,3 +1,4 @@
+import {newIcon} from './frontier-art.js'
 import {inventoryArt} from './field-art.js'
 import {surface,paint,border,dark,tan as T,slate as R,greens as G,bark as B} from './pixels.js'
 import {sprite,vegetable} from './objects.js'
@@ -12,7 +13,7 @@ export function inventoryCanvas(id){
  if(cache.has(id))return cache.get(id)
  const c=surface(24,24),{poly,box,line,ellipse,dot,grid}=paint(c),cream='#fff0bf'
  const palette={k:dark,w:'#fff6ce',p:'#ff9391',l:'#ff624a',s:'#cc283b',r:'#801b37',b:'#ae4b51',c:'#fac794',m:'#eb847c'}
- if(!inventoryArt(paint(c),id))switch(id){
+ if(!newIcon(paint(c),id)&&!inventoryArt(paint(c),id))switch(id){
  case 'hp':grid(3,4,['..pppp......pppp..','.plllls....plllls.','plwwllls..plllllls','plwlllllssllllllls','plwlllllllllllllls','plllllllllllllllls','slllllllllllllllss','slllllllllllllllsr','.slllllllllllllsr.','..slllllllllllsr..','...sslllllllssr...','....ssslllsssr....','.....sssssssr.....','......rssssr......','.......rssr.......','........rr........'],palette);break
  case 'mind':grid(3,4,['.....ppp..ppp.....','...ppwwpbpcwppp...','..pcpppmbpppppmp..','.pcpmmppbmpmmppmp.','.ppppbmmbmpbbmppp.','pcmmppppbppppmmpmp','pcmmpmppbmmpmpmmmp','ppppmbmmbmmmpmpppm','mpmpmpppbppmmbmmpm','.mpmbppmbpmpmmpmm.','.bmmmpmmbmpppmmmb.','..bppbppbbpmbppb..','...bmmpmbbmmmmm...','....bbbb..bbmm....','...........bcm....','............bm....'],palette);break
  case 'hunger':line(5,18,11,12,'#f0bb82',3);ellipse(4,17,2,2,cream);ellipse(7,20,2,2,cream);ellipse(14,9,7,7,B[2]);ellipse(13,9,7,6,'#e47629');ellipse(13,7,6,4,'#ffab39');box(8,10,8,3,'#c65922');box(8,8,5,3,'#f9972e');line(9,7,12,4,cream,2);box(14,4,2,1,cream);break
@@ -286,7 +287,7 @@ export function inventoryCanvas(id){
    poly([2,10,12,5,21,10,21,15,12,20,2,15],B[3],dark);poly([2,10,12,5,21,10,12,15],mapColors[+id[3]||1],dark);box(7,8,4,1,cream);box(13,10,3,1,G[1]);box(5,14,3,1,B[4]);break
   }
   const type=id==='herb'?'flower':id,o=sprite(type)
-  const [w,h]=({pot:[35,31],tent:[56,53],lamp:[22,29],fire:[30,28],ashes:[30,20],bed:[44,24],stone:[17,12],grass:[27,21],reed:[26,38],flower:[17,17],mush:[18,15]})[type]||(treeSeeds[id]?[14,15]:[22,22])
+  const [w,h]=({campfire:[29,31],sprinkler:[32,41],lab:[36,43],trap:[27,18],cage:[24,35],pot:[35,31],tent:[56,53],lamp:[22,29],fire:[30,28],ashes:[30,20],bed:[44,24],stone:[17,12],grass:[27,21],reed:[26,38],flower:[17,17],mush:[18,15]})[type]||(treeSeeds[id]?[14,15]:[22,22])
   const a=20/Math.max(w,h)
   c.drawImage(o.img,o.cx-w/2,o.cy-h+(type==='bed'?12:type==='tent'?12:type==='fire'||type==='ashes'||type==='pot'?7:3),w,h,Math.round(12-w*a*.5),Math.round(12-h*a*.5),Math.round(w*a),Math.round(h*a))
  }

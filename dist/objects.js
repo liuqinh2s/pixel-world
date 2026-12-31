@@ -1,3 +1,4 @@
+import {outdoorArt} from './frontier-art.js'
 import {blaze} from './flames.js'
 import {homeArt} from './field-art.js'
 import {surface,paint,border,bark as B,dark,greens as G,pine as P,sage as S,ochre as O,slate as R,tan as T} from './pixels.js'
@@ -122,7 +123,7 @@ export function vegetable(d,x,y,id,stage){
  }
 }
 function draw(d,r,t,v,season){
- if(homeArt(d,t,v))return
+ if(outdoorArt(d,t)||homeArt(d,t,v))return
  const {box,dot,line,ellipse,poly}=d
  switch(t){
  case 'pot':pot(d,v);break
@@ -156,13 +157,13 @@ function draw(d,r,t,v,season){
   line(-3,-6,-2,-9,'#a99b93');line(2,-7,5,-9,'#857983')
   box(-1,-3,1,2,'#ed692a');dot(4,0,'#efa24a');dot(-4,-1,'#aea295')
   break
- case 'fire':case 'ashes':
+ case 'fire':case 'campfire':case 'ashes':
   ellipse(0,0,11,5,B[0])
   // The fire and ash sprites share one stone rim, independent of the flame frame.
   const rim=random(10200)
-  for(let j=0;j<10;j++){let a=j*.628;stone(d,rim,Math.cos(a)*10,Math.sin(a)*5,3,4)}
+  if(t!=='campfire')for(let j=0;j<10;j++){let a=j*.628;stone(d,rim,Math.cos(a)*10,Math.sin(a)*5,3,4)}
   for(let i of [-1,1]){line(-6,i*3,5,-i*4,B[1],3);line(-6,i*3,5,-i*4,B[4]);box(-6,i*3,2,2,T[4])}
-  if(t==='fire')blaze(d,0,0,Math.floor(v/8)||3,v%8)
+  if(t==='fire'||t==='campfire')blaze(d,0,0,Math.floor(v/8)||3,v%8)
   else{ellipse(0,-2,6,2,'#453940');box(-4,-3,6,1,'#8c7c7a');dot(3,-2,'#b5a39a')}
   break
  case 'tent':tent(d);break

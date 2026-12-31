@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newGame,session,saveData,loadData} from '../dist/game.js'
 import {key,at,put} from '../dist/world.js'
-import {capacity,fireLevel,fireRadius,levels,fuelValues,onFire,worth} from '../dist/hearth.js'
+import {capacity,fireLevel,fireRadius,levels,fuelValues,onFire,worth,quickFuel} from '../dist/hearth.js'
 import {organize} from '../dist/backpack.js'
 import {treeSeeds} from '../dist/seasons.js'
 import {actions,makeSound} from '../dist/sound.js'
@@ -111,7 +111,7 @@ test('the last torch still has a usable slot; multiple ignitions, reload, rain a
  assert.equal(newD.inv.charcoal,1);assert.ok(!at(newD.w,-1,0))
  next.run(72);organize(newD);assert.ok(!newD.slots.includes('torch'))
 })
-test('rain and watering put fire out; sunlight cannot ignite wet roots or protected buildings',()=>{
+test('rain and watering put fire out; dry tents are exposed but wet roots resist ignition',()=>{
  const d=yard({torch:1,can:1},0,82.5),o=put(d.w,1,0,'oak')
  const {s,act,run}=play(d)
  act(1,0,'torch');assert.ok(onFire(o));run(1.4)
@@ -132,7 +132,7 @@ test('rain and watering put fire out; sunlight cannot ignite wet roots or protec
  testCase.s.eco.patch(2,0).wet=100
  testCase.run(27);testCase.s.eco.patch(2,0).wet=100
  testCase.run(14)
- assert.equal(at(beach.w,-2,0).burn,undefined);assert.equal(at(beach.w,2,0).burn,undefined)
+ assert.ok(at(beach.w,-2,0).burn?.lit);assert.equal(at(beach.w,2,0).burn,undefined)
 })
 test('summer warning precedes ignition, survives a save, and offers time to water',()=>{
  const d=yard({can:1},1),grass=put(d.w,2,0,'grass')
@@ -213,4 +213,18 @@ test('each layer is inside its bank and the UI can reopen audio after quiet, eve
  mix.play('cutGrass');mix.play('takeWood')
  assert.equal(played.length,8)
  settings.sound=false;mix.play('takeStone');assert.equal(played.length,8)
+})
+test('precious crafting materials need confirmation but still burn at their advertised values',()=>{
+ const precious=['board','comb','paper','silk','rope','wool','feather','lab']
+ const d=yard(Object.fromEntries(precious.map(k=>[k,1])))
+ const f=put(d.w,1,0,'fire',{fuel:0})
+ const {s}=play(d)
+ for(const id of precious){
+  assert.equal(quickFuel(id),false)
+  f.fuel=0
+  assert.ok(s.fuel(f,id))
+  assert.equal(f.fuel,fuelValues[id])
+  assert.equal(d.inv[id],0)
+ }
+ for(const id of ['wood','fiber','stick','rush','charcoal'])assert.ok(quickFuel(id))
 })

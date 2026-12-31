@@ -27,7 +27,7 @@ function setup(time=0,ground=1,seed=731){
 }
 
 test('wild resources and homes follow biome boundaries on seven seeds',()=>{
- const belongs={burrow:[1],hive:[1,3],web:[2],moleHole:[2,5],saltLick:[1],pond:[4],mudVent:[4],plug:[5],pigHouse:[3],hareHouse:[1],fishHouse:[4],shellBed:[6]}
+ const belongs={burrow:[1],hive:[1,3],web:[2],moleHole:[2,5],pond:[4],mudVent:[4],plug:[5],pigHouse:[3],hareHouse:[1],fishHouse:[4],shellBed:[6]}
  for(const seed of [1,2,731,992,153685,201986,967439]){
   const w=generate(seed),counts={}
   let berries=0
@@ -40,6 +40,8 @@ test('wild resources and homes follow biome boundaries on seven seeds',()=>{
    if(o.t==='mudVent')assert.ok(Math.hypot(o.x,o.y)>=16)
    if(o.t.endsWith('House'))assert.ok(pass(w,o.x,o.y+1))
   }
+  assert.ok(w.herdStarts.length&&w.herdStarts.every(a=>cell(w,a.x,a.y)===1))
+  assert.ok(!Object.values(w.nodes).some(o=>o.t==='saltLick'))
   for(const t in belongs)assert.ok(counts[t]>=2,seed+' '+t)
   assert.ok(berries>=36,seed+' '+berries)
   if(seed===731)assert.equal(berries,184)
@@ -50,7 +52,12 @@ test('wild resources and homes follow biome boundaries on seven seeds',()=>{
 test('empty pack to a planted butterfly using the real opening on 731',()=>{
  const {w,d,s,act,run,inv,log}=setup(0,0)
  assert.deepEqual(inv,{})
- act(2,0);act(1,-1);s.craft('net')
+ for(const [x,y] of [[2,0],[1,-1],[0,-2],[3,1],[2,-3],[3,3],[-10,1]])act(x,y)
+ assert.ok(s.craft('axe'));assert.ok(s.craft('pick'))
+ act(0,3,'pick');s.collect(d.loot.find(o=>o.id==='gold'));run(3)
+ act(-2,-1,'axe');run(2);s.collect(d.loot.find(o=>o.id==='wood'));run(3)
+ assert.ok(s.craft('bench'));act(1,0,'bench')
+ assert.ok(s.craft('rope'));s.craft('net')
  assert.equal(inv.net,1,log.at(-1))
  const insect=w.eco.visitors.find(a=>a.kind==='butterfly'&&a.home.x===-2)
  assert.ok(insect);s.catchBug(insect);run(3)
@@ -83,16 +90,18 @@ test('dark reeds give light for a lantern, preserved across reload and off-hand 
 })
 test('bees require actual visits to flowers, then deposit and refill honey',()=>{
  const {w,run,act,inv,find}=setup()
- const h=put(w,1,0,'hive');run(10);assert.ok(find('bee'));assert.ok(!h.honey)
+ const h=put(w,1,0,'apiary');run(10);assert.ok(find('bee'));assert.ok(!h.honey)
  put(w,1,1,'flower');run(7);assert.ok(h.honey>0)
  act(1,0);assert.ok(inv.honey);assert.ok(!h.honey)
  run(7);assert.ok(h.honey>0)
 })
 test('catch a bee, build a new apiary, harvest and move it without duplicates',()=>{
  const {w,s,item,run,act,find,inv}=setup()
- put(w,1,0,'hive');put(w,0,1,'flower');item('net');item('wood',2);item('herb');item('shovel')
+ put(w,1,0,'hive');put(w,0,1,'flower');item('net');item('board',2);item('comb');item('shovel');put(w,1,1,'lab')
  run(2.1);s.catchBug(find('bee'));run(1);assert.equal(inv.bee,1)
- s.craft('apiary');act(-1,0,'apiary');run(11)
+ assert.ok(!s.craft('apiary'))
+ for(let i=0;i<3;i++){run(5);s.catchBug(find('bee'));run(1)}
+ assert.ok(s.craft('apiary'));act(-1,0,'apiary');run(11)
  assert.equal(at(w,-1,0).t,'apiary');assert.ok(at(w,-1,0).honey)
  act(-1,0,'shovel');assert.ok(!at(w,-1,0));assert.equal(inv.apiary,1);assert.ok(inv.honey)
  assert.ok(!find('bee'))
@@ -115,16 +124,19 @@ test('maple berry harvest drops a feather once and the shrub survives',()=>{
  assert.equal(inv.feather,1);assert.equal(inv.fruit,3);assert.equal(at(w,1,0).t,'bush')
  assert.ok(!find('turkey'));act(1,0);assert.equal(inv.feather,1)
 })
-test('yak returns to meadow salt, and the fleece has a cooldown',()=>{
- const {w,run,act,find,inv,d}=setup()
- put(w,1,0,'saltLick');run(2.1);assert.ok(find('yak'))
- act(1,0);act(1,0);assert.equal(inv.wool,1)
- assert.ok(at(w,1,0).again>d.time);w.tiles[key(1,0)]=4;run(3)
- assert.ok(!find('yak'))
+test('social yaks roam the meadow without a home and only sleeping yaks can be shorn',()=>{
+ const {w,run,inv,d,s,item,settle}=setup()
+ const a=w.eco.herds[0]
+ assert.ok(a&&!a.home&&w.eco.herds.filter(m=>m.herd===a.herd).length>=3)
+ item('razor');s.shear(a);assert.ok(!inv.wool)
+ d.time=148;d.p.x=a.x;d.p.y=a.y;run(1.1);assert.ok(a.asleep)
+ s.shear(a);settle();s.shear(a);settle()
+ assert.equal(inv.wool,3);assert.ok(a.shorn>d.time+DAY*2)
+ assert.ok(loadData(saveData(d)).w.eco.herds[0].shorn)
 })
 test('a spider nest is safe in dry daylight but guarded in rain',()=>{
  const {w,run,act,find,inv}=setup(0,2)
- put(w,1,0,'web');run(2.1);assert.ok(!find('webSpider'));act(1,0);assert.equal(inv.silk,1)
+ put(w,1,0,'web');run(2.1);assert.ok(!find('webSpider'));act(1,0);assert.equal(inv.silk,2)
  const rainy=setup(92,2)
  put(rainy.w,1,0,'web');rainy.run(2.1);assert.ok(rainy.s.sky.wet)
  assert.ok(rainy.find('webSpider'));rainy.act(1,0);assert.ok(!rainy.inv.silk)
@@ -244,7 +256,8 @@ test('map shows current harvest, danger and trading window without claiming item
  const h=put(w,1,0,'hive',{honey:2}),web=put(w,0,1,'web')
  const shop=put(w,2,0,'pigHouse',{again:10}),pond=put(w,3,0,'pond')
  const before=saveData(d,true)
- assert.match(destination(d,h),/可取蜂蜜 ×2/)
+ assert.match(destination(d,h),/网捉野蜂/)
+ assert.doesNotMatch(destination(d,h),/可取蜂蜜/)
  assert.match(destination(d,shop),/清晨至黄昏.*浆果×2.*木材×3.*10 秒/)
  assert.match(destination(d,web),/可取蛛丝/)
  assert.match(destination(d,pond),/青蛙在水边捕虫/)

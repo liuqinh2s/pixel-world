@@ -1,4 +1,4 @@
-import {at,key,cell,put,treeTypes,hash} from './world.js'
+import {at,key,cell,put,treeTypes,hash,dirs} from './world.js'
 import {DAY} from './seasons.js'
 import {life,condition} from './gear.js'
 
@@ -19,9 +19,14 @@ export function fireLevel(seconds){
  while(n+1<levels.length&&seconds>=levels[n+1].min)n++
  return n
 }
-export const fireRadius=o=>o?.t==='fire'?levels[fireLevel(o.fuel)].radius:
+export const isHearth=t=>t==='fire'||t==='campfire'
+export const burnRate=sky=>sky.weather==='storm'?2.25:sky.wet?1.5:1
+export const maxFuel=o=>o.t==='campfire'?135:o.t==='sprinkler'?420:capacity
+export const range=4
+export const fireRadius=o=>isHearth(o?.t)?levels[fireLevel(o.fuel)].radius:
  o?.burn?.lit?(treeTypes.includes(o.t)?3.4:1.9):0
 export const fuelValues={
+ stick:24,rush:22,lab:295,rope:60,board:245,paper:65,seed:6,manure:38,comb:30,trap:75,cage:60,razor:16,veil:52,campfire:110,
  wood:105,charcoal:150,fiber:22,reedRoot:14,herb:9,feather:8,silk:12,wool:26,
  acorn:18,cone:32,wing:10,catkin:9,daisy:5,spore:4,berrySeed:16,
  carrotSeed:6,tomatoSeed:5,cornSeed:9,pumpkinSeed:8,turnipSeed:6,
@@ -29,22 +34,26 @@ export const fuelValues={
  study:34,lantern:48,lure:5,lamp:64,apiary:90,lining:52,salve:11,bridge:138,bed:160,tent:220,
  axe:25,pick:28,shovel:38,bench:215,rod:75,can:38,umbrella:76,net:45,boat:250
 }
-// Reusable equipment and finished objects require an explicit choice at
+// Reusable equipment, rare materials and finished objects need confirmation at
 // the hearth. An accidental tap with an axe must never destroy the axe.
-export const quickFuel=id=>!!fuelValues[id]&&!life(id)&&!['torch','study','lure','lamp','apiary','lining','salve','bridge','bed','tent'].includes(id)
+export const quickFuel=id=>!!fuelValues[id]&&!life(id)&&!['torch','study','lure','lamp','apiary','lining','salve','bridge','bed','tent','trap','cage','campfire','veil','lab','comb','board','rope','paper','wool','silk','feather'].includes(id)
 export function worth(data,id){
  const base=fuelValues[id]||0
  return life(id)?Math.ceil(base*condition(data,id)/life(id)):base
 }
-export const kindling=t=>treeTypes.includes(t)||['grass','reed','twig','sapling','flower','berry','bush','shoot','stump'].includes(t)
+export const structures=['tent','web','apiary','hive','bench','lab','bed','ripe','lamp','pigHouse','hareHouse','fishHouse','trap','cage','deck']
+export const kindling=t=>treeTypes.includes(t)||structures.includes(t)||['grass','reed','twig','sapling','flower','berry','bush','shoot','stump','fungus'].includes(t)
 export const onFire=o=>!!o?.burn?.lit
 
-// Keep active fires on the plants themselves. Only the small runtime index
-// needs to be rebuilt when loading an existing world.
-export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost}){
+// The burn, wet soil, machine charge, and any snowball in flight survive a save.
+// Rebuild only the runtime indices. No frame-by-frame scan of the whole island.
+export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
  const {w,p}=data,e=w.eco
- const active=new Set(Object.values(w.nodes).filter(o=>o.burn))
- for(const o of active)if(onFire(o))lights.push(o)
+ const active=new Set(),machines=new Set()
+ for(const o of Object.values(w.nodes)){
+  if(o.t==='sprinkler')machines.add(o)
+  if(o.burn){active.add(o);if(onFire(o)&&!lights.includes(o))lights.push(o)}
+ }
  const distance=o=>Math.hypot(p.x-o.x,p.y-o.y)
  function clear(o){
   active.delete(o)
@@ -55,69 +64,133 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost}){
  function douse(o,silent=false){
   if(!o?.burn)return
   clear(o)
+  if(o.t==='deck')delete w.nodes[key(o.x,o.y)]
+  if(o.t==='lamp')lights.push(o)
   eco.patch(o.x,o.y).wet=100
   if(!silent&&distance(o)<8){
    sound('quench');fx('burst',{x:o.x,y:o.y,t:'water'});msg('火灭了')
   }
  }
+ const dry=o=>o&&!o.burn&&!o.charred&&kindling(o.t)&&(e.soil[key(o.x,o.y)]?.wet||0)<=40
+ function smoke(o,cause,silent){
+  if(!dry(o))return
+  const wait=cause==='sun'?7:3+hash(o.x,o.y,w.seed)*1.5
+  o.burn={lit:false,cause,start:data.time,until:data.time+wait}
+  active.add(o)
+  if(!silent&&distance(o)<9&&data.time>=(e.warning||0)){
+   e.warning=data.time+3;sound('smoke')
+   msg((cause==='sun'?'高温自燃':'火星飞溅')+' · 浇水或空手拍灭烟点')
+  }
+ }
+ function spread(o,silent){
+  for(const [i,j] of dirs){
+   const x=o.x+i,y=o.y+j
+   let target=at(w,x,y)
+   if(!target&&cell(w,x,y)===8&&!(e.soil[key(x,y)]?.wet>40))target=put(w,x,y,'deck')
+   smoke(target,'spread',silent)
+  }
+ }
  function ignite(o,silent=false){
   const {x,y,t}=o
-  o.burn={lit:true,start:data.time,until:data.time+(treeTypes.includes(t)?14:t==='stump'?9:t==='grass'?5:7)}
-  active.add(o);lights.push(o)
+  const duration=treeTypes.includes(t)||structures.includes(t)?14:t==='stump'?9:t==='grass'?5:7
+  o.burn={lit:true,start:data.time,until:data.time+duration,next:data.time+1.8}
+  active.add(o);if(!lights.includes(o))lights.push(o)
   if(!silent&&distance(o)<9){
    fx('burst',{x,y,t:'ignite'});sound('ignite')
-   msg('着火了 · 用浇水壶扑灭')
+   if(!(data.time<e.alarm)){msg('着火了 · 泼水、冰块或粪肥能灭火');e.alarm=data.time+4}
   }
  }
  function spent(o,silent){
   const {x,y,t}=o,k=key(x,y),g=cell(w,x,y)
   clear(o);removeHost(o)
   delete w.nodes[k]
+  if(data.home===k)data.home=null
   const soil=eco.patch(x,y)
   soil.humus=Math.max(soil.humus||0,18)
-  if(treeTypes.includes(t))put(w,x,y,'stump',{tree:t,charred:true})
+  if(t==='deck'){
+   edit(x,y,e.cuts[k]&&!e.cuts[k].water?7:0)
+   if(!cell(w,x,y)&&key(p.x,p.y)===k&&!p.aboard)eco.rescue()
+  }
+  else if(treeTypes.includes(t)||structures.includes(t))put(w,x,y,'stump',{tree:t,charred:true})
   else if(t==='reed'&&g===4)put(w,x,y,'shoot',{kind:'reed',age:-60})
   else if(['grass','twig'].includes(t))e.regrow[k]={x,y,g,t,when:data.time+DAY}
   if(!silent&&distance(o)<8){
    fx('burst',{x,y,t:'cinder'});sound('fireOut')
-   if(treeTypes.includes(t))msg('点焦树桩收取木炭')
+   if(treeTypes.includes(t)||structures.includes(t))msg('地上留下了木炭')
   }
  }
- function step(sky,silent=false){
+ function defend(o,silent){
+  if(at(w,o.x,o.y)!==o){machines.delete(o);return}
+  if(o.shot){
+   if(o.shot.until>data.time)return
+   const {x,y}=o.shot
+   delete o.shot;douse(at(w,x,y),silent)
+   eco.patch(x,y).wet=100
+  }
+  if(o.off||o.fuel<=0||o.reload>data.time)return
+  let first
+  for(const a of active){
+   if(Math.hypot(o.x-a.x,o.y-a.y)>range)continue
+   if([...machines].some(b=>b.shot?.x===a.x&&b.shot?.y===a.y))continue
+   if(!first||a.burn.until<first.burn.until)first=a
+  }
+  if(!first)return
+  o.shot={x:first.x,y:first.y,start:data.time,until:data.time+.52}
+  o.reload=data.time+1.25
+  if(!silent&&distance(o)<9)sound('swoosh')
+ }
+ function step(sky,silent=false,dt=0){
+  for(const m of machines){
+   if(!m.off&&m.fuel>0){
+    m.fuel=Math.max(0,m.fuel-dt)
+    if(!m.fuel&&!silent&&distance(m)<9)msg('灭火器没燃料了！')
+   }
+   defend(m,silent)
+  }
   for(const o of active){
    if(at(w,o.x,o.y)!==o){clear(o);continue}
-   if(sky.wet||sky.snow||(!o.burn.lit&&!sky.hot))douse(o,silent)
-   else if(data.time>=o.burn.until){
-    if(o.burn.lit)spent(o,silent)
+   const b=o.burn
+   if(sky.wet||sky.snow||(!b.lit&&b.cause==='sun'&&!sky.hot))douse(o,silent)
+   else if(data.time>=b.until){
+    if(b.lit)spent(o,silent)
     else ignite(o,silent)
+   }else if(b.lit&&data.time>=(b.next??b.start+1.8)){
+    b.next=data.time+4;spread(o,silent)
+   }
+  }
+  for(let i=lights.length-1;i>=0;i--){
+   const f=lights[i]
+   if(!isHearth(f.t))continue
+   const before=f.fuel
+   f.fuel=Math.max(0,f.fuel-dt*burnRate(sky))
+   if(f.t==='campfire'&&f.fuel>=100&&!sky.wet&&!sky.snow&&!(f.spark>data.time)){
+    spread(f,silent);f.spark=data.time+4
+   }
+   if(!f.fuel){
+    if(before&&!silent&&distance(f)<6)sound('fireOut')
+    if(f.t==='campfire'){lights.splice(i,1);delete w.nodes[key(f.x,f.y)]}
    }
   }
  }
  function sun(sky,dt,sleeping){
-  // Only the sun can start a new fire. Never silently ignite a distant
-  // garden or start a new fire while a day is being skipped in a tent.
   if(sleeping||!sky.hot||sky.wet){e.sunTime=0;return}
-  const day=Math.floor(data.time/DAY)
-  if(e.fireDay===day)return
   e.sunTime=(e.sunTime||0)+dt
-  if(e.sunTime<32||active.size)return
-  let choice,best=-1
-  for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+  if(e.sunTime<32)return
+  e.sunTime=0
+  let choice,best=-Infinity
+  for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++){
    const x=Math.round(p.x)+i,y=Math.round(p.y)+j,o=at(w,x,y)
-   if(!o||!(treeTypes.includes(o.t)||o.t==='grass'||o.t==='twig')||o.planted!=null||distance(o)<1.6||distance(o)>4.6)continue
+   if(!dry(o)||distance(o)>5)continue
    const s=eco.survey(x,y,sky)
    if(s.wetland||s.moist>=40||s.shore||s.shade>.6)continue
-   const score=hash(x,y,w.seed+day)+(o.t==='grass'?.65:0)-s.moist/60
+   const score=hash(x,y,w.seed+Math.floor(data.time))+(o.t==='grass'?.35:0)-s.moist/60
    if(score>best){best=score;choice=o}
   }
-  if(!choice)return
-  choice.burn={lit:false,start:data.time,until:data.time+7}
-  active.add(choice);e.fireDay=day
-  sound('smoke');msg('草木冒烟了 · 赶快浇水')
+  if(choice)smoke(choice,'sun',false)
  }
  function danger(){
   for(const o of active)if(onFire(o)&&distance(o)<.84)return true
   return false
  }
- return {ignite,douse,step,sun,danger}
+ return {ignite,douse,step,sun,danger,machines}
 }

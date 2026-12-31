@@ -8,6 +8,15 @@ const variants={axe:4,ore:2,dig:2,grass:3,path:3,snow:3,wade:2,board:3,pluck:2,r
 // trim in seconds, length, delay, playback ratio]. Schedule the grip and
 // release on one clock, even on a slow frame. Never use timers across saves.
 export const actions={
+ collapse:[['swoosh',.55,.03,.47,0,.74],['drop',.69,.05,.72,.35,.67],['pulse',.54,0,.47,.59,.71]],
+ spill:[['fold',.5,.12,.43,0,1.3],['board',.46,0,.2,.23],['ore',.35,.04,.48,.36,1.16],['drop',.41,.04,.36,.53,1.38]],
+ ghost:[['thaw',.37,.12,1.32,0,.67],['crystal',.34,0,.35,.16,.58],['bell',.25,.015,.57,.38,.71]],
+ rebirth:[['bell',.43,.02,.56],['thaw',.27,.08,.84,.1,1.28]],
+ nightWarn:[['creak',.45,.11,.91,0,.57],['pulse',.55,0,.44,.45,.89]],
+ slip:[['wade',.45,0,.23],['snap',.42,.05,.28,.15,.88]],
+ wings:[['fold',.21,.15,.28,0,1.55],['swoosh',.15,.1,.27,.09,1.45],['bird',.17,.04,.75,.15,1.2]],
+ buzz:[['reel',.41,.1,.65,0,1.6],['reel',.37,.09,.83,.32,1.92]],
+ shear:[['snap',.4,.051,.18,0,1.38],['fold',.48,.06,.31,.11],['snap',.46,.045,.16,.23,1.18]],
  craftTool:[['hammer',.56,.086,.22],['ore0',.32,0,.31,.105,1.34],['snap',.48,.054,.19,.235]],
  craftBench:[['hammer',.55,.085,.68],['equip',.42,.05,.3,.64]],
  assemble:[['bench',.58,.031,.25],['snap',.48,.05,.19,.16,.9]],

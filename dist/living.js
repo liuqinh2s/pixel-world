@@ -48,10 +48,9 @@ export function signs(g,w,i,j,x,y,sky,tm){
 export function colony(g,o,x,y,time,sky){
  const {box,line,dot,ellipse}=g
  if(hasProduct(o,time,sky)){
-  if(o.t==='hive'||o.t==='apiary'){
+  if(o.t==='apiary'){
    box(x+2,y-8,2,4,'#ffb525');ellipse(x+3,y-4,2,2,ink);ellipse(x+3,y-4,1,2,'#ffab19');dot(x+3,y-5,cream)
   }
-  if(o.t==='saltLick')for(let i=-2;i<3;i++)ellipse(x+2*i,y-9-(i&1),2,2,i%2?'#ddba96':cream)
   if(o.t==='moleHole'||o.t==='cave'){ellipse(x+6,y,3,2,ink);ellipse(x+6,y-1,2,1,'#9697ae');box(x+5,y-2,2,1,cream)}
   if((time+o.x*13+o.y*8+3000)%3<.65){box(x+6,y-13,5,1,cream);box(x+8,y-15,1,5,cream)}
  }

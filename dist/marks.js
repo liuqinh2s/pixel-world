@@ -40,18 +40,22 @@ Object.assign(shapes,{
  apiary:'...kkk.../..khlmk../.khllmgk./kgggggggk/.kcyyyak./.kbooobk./.kykkkak./.kkkkkkk./..k...k..',
  web:'k...k...k/kk.kwk.kk/.kwiiiwk./.kiwkwik./kwikdkiwk/.kiwrwik./.kwiiiwk./kk.kwk.kk/k...k...k',
  moleHole:'...kkk.../..kiwok../.kvobbbk./kaokkkobk/kbkdddkbk/.koaaook./..kkkkk..',
- saltLick:'...kkk.../..kiwwk../.kiwwivk./.kwivvvk./kviiiuuvk/kuuvvuuvk/.kkkkkkk.',
+ sprinkler:'....kkk/..kiwwk/..kivkk/.kiwwik/kiikkvik/kwkcykik/kikkkiik/.kivvik./.kk..kk.',
  pond:'..k...krk/.kmkkkrwk/kkltjjltk/kitjittik/kttiiittk/.kkkkkkk.',
  mudVent:'..krk..k./..kk..krk/...kkk.k./.kvuvuvk./kurdddrvk/kudduddvk/.kvvvvuk./..kkkkk..',
  plug:'...kkk.../..kwiuk../.kiiukvk./.kvuvvvk./kvukkkvuk/kuukvvvuk/kukuuuudk/.kkkkkkk.',
  cave:'...kkk.../..kwiuk../.kiivvuk./.kukkkuk./kvkdddkuk/kukdddkuk/kkdddddkk/.kkkkkkk.',
+ lab:'..kkk.../.kyyyk../.kyiky.k/.kyyykkk/kaaaaayk/kokyykok/kkkoookk/kk....kk',
+ campfire:'....kk./...kfk./.kkfykk/kfycyfk/.kfffrk/kbbkkbbk',
+ cage:'...kkk.../..kyyyk../.kykykyk./kykykykyk/kykykykyk/koaaaaaok/.kkkkkkk.',
+ trap:'...kkk../..koook./.kok.kok/kkkkkkkk/kyaaaayk/.kkkkkk.',
  shellBed:'..kk.kk../.kwwkfck./kfwfwfwfk/kffrfrffk/.krfrfrk./..krfrk../..kaoak../...kkk...',
  pigHouse:'....kk.../...krsk../..kfrrsk./.kfaaafsk/kssoooosk/.kaakcyk./.kokdkok./.kokdkok./.kkkkkkk.',
  hareHouse:'..kk.kk../..kwkwk../..kwkwk../.klyyyak./klyyyyylk/.kaaoaok./.kokdkok./.kokdkok./.kkkkkkk.',
  fishHouse:'..kjkjjk./...kkk.../..kitjk../.kitttjk./ktppppptk/.kaakcyk./.kokdkok./.kkkkkkk./..k...k..'
 })
 const memo=new Map()
-export const landmarks=['pigHouse','hareHouse','fishHouse','cave','plug','apiary','bench','fire','tent','pot','lamp','bed','ripe']
+export const landmarks=['pigHouse','hareHouse','fishHouse','cave','plug','apiary','lab','campfire','sprinkler','trap','cage','bench','fire','tent','pot','lamp','bed','ripe']
 export const markTypes=Object.keys(shapes)
 export function mapSymbol(type){
  if(memo.has(type))return memo.get(type)

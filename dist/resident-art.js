@@ -36,10 +36,21 @@ export function drawResident(g,x,y,a,u,left,t,now){
  }
  switch(a.kind){
  case 'yak':{
-  for(const dx of [-10,-5,4,8])foot(dx,dx===-10||dx===4?-1:1,s,5)
+  if(a.asleep)y+=4
+  else for(const dx of [-10,-5,4,8])foot(dx,dx===-10||dx===4?-1:1,s,5)
   const tip=x-16*sign,dy=y-10+Math.round(2*Math.sin(phase*3))
   line(x-8*sign,y-14,tip,dy,k,2);ellipse(tip,dy+2,2,3,k);box(tip-1,dy+1,2,2,m)
-  stamp(bull,-3,-19-bob);stamp(horns,8,-21-bob+breath);break
+  if(a.shorn>now){
+   ellipse(x-3*sign,y-9,11,6,k);ellipse(x-3*sign,y-9,10,5,'#97614c')
+   box(x-8,y-13,10,2,'#c38a60');box(x-6,y-7,11,3,'#683e39')
+  }else stamp(bull,-3,-19-bob)
+  stamp(horns,8,-21-bob+breath)
+  if(a.asleep){
+   box(x+7*sign,y-12,4,1,k)
+   grid(x+9*sign,y-28+breath,['wwww','..w.','.w..','wwww'],pal)
+   grid(x+15*sign,y-32-breath,['www','.w.','www'],pal)
+  }
+  break
  }
  case 'pig':case 'fin':case 'hare':{
   const coat=a.kind==='pig'?m:a.kind==='fin'?pal.g:pal.t

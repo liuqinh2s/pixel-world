@@ -20,14 +20,18 @@ export function climate(data,when=data.time){
 }
 
 export const crops={
- veg:{name:'胡萝卜',seed:'carrotSeed',time:74,likes:[0,2],yield:3,source:'割草'},
- tomato:{name:'番茄',seed:'tomatoSeed',time:90,likes:[0,1],yield:4,source:'摘浆果'},
- corn:{name:'玉米',seed:'cornSeed',time:112,likes:[1,2],yield:4,source:'割芦苇'},
- pumpkin:{name:'南瓜',seed:'pumpkinSeed',time:128,likes:[2],yield:3,source:'采雏菊'},
- turnip:{name:'雪萝卜',seed:'turnipSeed',time:82,likes:[3,0],yield:3,source:'采蘑菇'}
+ veg:{name:'胡萝卜',seed:'carrotSeed',time:74,likes:[0,2],yield:3,source:'用杂种子试种或喂笼中鸟'},
+ tomato:{name:'番茄',seed:'tomatoSeed',time:90,likes:[0,1],yield:4,source:'用杂种子试种或喂笼中鸟'},
+ corn:{name:'玉米',seed:'cornSeed',time:112,likes:[1,2],yield:4,source:'用杂种子试种或喂笼中鸟'},
+ pumpkin:{name:'南瓜',seed:'pumpkinSeed',time:128,likes:[2],yield:3,source:'用杂种子试种或喂笼中鸟'},
+ turnip:{name:'雪萝卜',seed:'turnipSeed',time:82,likes:[3,0],yield:3,source:'用杂种子试种或喂笼中鸟'}
+}
+// The field panel and inventory use the same harvest, including pollination.
+export function harvestFor(bed){
+ const crop=crops[bed.crop],bonus=bed.pollinated?1:0
+ return {count:crop.yield+bonus,seeds:bonus}
 }
 export const treeSeeds={acorn:'oak',cone:'pine',wing:'maple',catkin:'birch'}
-export const foundSeeds={grass:'carrotSeed',berry:'tomatoSeed',reed:'cornSeed',flower:'pumpkinSeed',mush:'turnipSeed'}
 export const seedNames={acorn:'橡实',cone:'杉果',wing:'枫翅果',catkin:'桦树种'}
 for(const c of Object.values(crops))seedNames[c.seed]=c.name+'种子'
 export const ingredients=['perch','carp','moonfish','fruit','mush','herb',...Object.keys(crops)]

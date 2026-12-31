@@ -113,15 +113,14 @@ export function homeArt(d,t,v){
  case 'mudVent':
   ellipse(0,0,10,4,'#633c64');ellipse(-1,-1,8,3,'#96647a');ellipse(1,-1,5,2,K)
   ellipse(-6,-4,2,2,'#bf7392');dot(-7,-5,cream);box(4,1,5,1,'#e49390');break
- case 'saltLick':case 'plug':case 'cave':{
-  const salt=t==='saltLick',cave=t==='cave',b=salt?-13:-17
-  poly([-12,0,-9,b+6,-4,b,5,b+2,10,-8,12,0,5,2,-6,2],salt?'#ab7967':S[2])
-  poly([-11,-2,-8,b+6,-4,b,4,b+2,1,-6,-5,0],salt?'#cea18b':S[3])
-  poly([-9,b+7,-4,b,5,b+2,1,b+5],salt?'#edc9a6':S[4]);line(-7,b+4,-4,b+1,S[5])
+ case 'plug':case 'cave':{
+  const cave=t==='cave',b=-17
+  poly([-12,0,-9,b+6,-4,b,5,b+2,10,-8,12,0,5,2,-6,2],S[2])
+  poly([-11,-2,-8,b+6,-4,b,4,b+2,1,-6,-5,0],S[3])
+  poly([-9,b+7,-4,b,5,b+2,1,b+5],S[4]);line(-7,b+4,-4,b+1,S[5])
   if(cave){
    ellipse(0,-4,8,7,S[1]);ellipse(0,-3,7,6,K);box(-7,0,15,3,K);box(-5,1,10,1,S[1])
-  }else if(salt){line(-9,-4,3,-8,cream,2);box(4,-6,4,2,S[5])}
-  else{
+  }else{
    for(const [x,y] of [[4,-16],[-7,-11],[6,-2]])line(x,y,0,-8,S[0],2)
    line(0,-7,-3,0,K,2);line(-6,-10,-2,-7,'#a2d4e1');box(-2,-8,2,1,cream)
   }

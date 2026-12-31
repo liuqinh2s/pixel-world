@@ -3,7 +3,8 @@ import {drawResident} from './resident-art.js'
 import {makeExposure,exposure,screenRim} from './exposure.js'
 import {wildlife,signs,colony,iris} from './living.js'
 import {paint,surface} from './pixels.js'
-import {fireLevel,fireRadius,onFire,quickFuel} from './hearth.js'
+import {mineral,machine,perched,flockArt,spiritArt} from './frontier-art.js'
+import {fireLevel,fireRadius,onFire,quickFuel,structures,isHearth,range as reach} from './hearth.js'
 import {smoke,burningPlant} from './flames.js'
 import {terrain,shadow,castTree,tileMark as diamond} from './terrain.js'
 import {hero,spectre,rabbit} from './actors.js'
@@ -92,9 +93,10 @@ export function createView(canvas,sim,overlay){
    }
    if(hit)return {...hit.bug.home,bug:hit.bug,t:hit.bug.kind}
   }
-  if(['study','hand','fruit','shell','mush'].includes(tool)){
+  if(['study','hand','fruit','shell','mush','razor'].includes(tool)){
    const it=items.find(it=>it.animal&&!it.animal.leaving&&Math.abs(it.x-u)<(it.animal.kind==='yak'?14:9)&&Math.abs(it.y-(it.animal.kind==='bat'?20:9)-v)<10)
    if(it){
+    if(it.animal.kind==='yak')return {...it.animal,yak:it.animal,t:'yak'}
     const o=at(w,it.animal.home.x,it.animal.home.y)
     if(o&&(tool==='study'||tool==='hand'||housing.includes(o.t)))return o
    }
@@ -108,13 +110,13 @@ export function createView(canvas,sim,overlay){
   if(tool!=='tile'&&tool!=='channel'&&tool!=='aimLight'){
    const drop=items.find(a=>a.d&&Math.hypot(a.x-u,a.y-a.height-4-v)<9)
    if(drop)return {x:drop.d.x,y:drop.d.y,t:drop.d.id,drop:drop.d}
-   if(tool==='can'){
+   if(['can','ice','manure','hand'].includes(tool)){
     const fire=items.find(a=>a.obj?.burn&&Math.abs(u-a.x)<=9&&v>=a.y-27&&v<=a.y+4)
     if(fire)return fire.obj
    }
    if(tool==='can'||quickFuel(tool)&&!treeSeeds[tool]){
     const hit=pickSprite(items,u,v)
-    if(hit&&(tool==='can'?hit.burn:hit.t==='fire'))return hit
+    if(hit&&(tool==='can'?hit.burn:isHearth(hit.t)||hit.t==='sprinkler'))return hit
    }
    if(placeable.includes(tool)||tool.startsWith('sod')||treeSeeds[tool]||['shovel','boat','rod','cube','can','daisy','butterfly','logBed','reedRoot','berrySeed'].includes(tool)){
     const [x,y]=unproject(u-offset[0],v-offset[1]).map(Math.round)
@@ -153,15 +155,21 @@ export function createView(canvas,sim,overlay){
    if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25){groundLife(g,w,i,j,x,y,t,sky);signs(g,w,i,j,x,y,sky,t)}
    const o=at(w,i,j);if(!o)continue
    let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
-   if(o.t==='fire'&&o.fuel>0||onFire(o))lights.push([x,y-4,Math.round(fireRadius(o)*TILE),null,true])
-   if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41])
-   if(o.t==='lamp'&&!o.off)lights.push([x,y,80,o.beam])
+   if(isHearth(o.t)&&o.fuel>0||onFire(o))lights.push([x,y-4,Math.round(fireRadius(o)*TILE),null,true])
+   if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41,null,true])
+   if(o.t==='lamp'&&!o.off&&!onFire(o))lights.push([x,y,Math.round(2.3*TILE),o.beam,true])
    if(big&&x>=-104&&x<=W+50&&y>=-54&&y<=H+12)
     castTree(c,x,y,sprite(o.t,v,season),shadeAlpha,0,recoil(k,true))
    if(x<-52||y<-17||x>W+52||y>H+(o.burn?145:108))continue
    // Keep the bed under the boots when the player crosses its centre.
    const underfoot=['bed','ripe','burrow','moleHole','mudVent','pond','cave','shellBed'].includes(o.t)&&key(p.x,p.y)===k
    shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k,underfoot})
+  }
+  const tower=mode==='sprinkler'&&pointer?pick(...pointer,'tile'):focus?.t==='sprinkler'&&!focus.drop?focus:sim.target?.mode==='sprinkler'?sim.target:null
+  if(tower)for(let i=-reach;i<=reach;i++)for(let j=-reach;j<=reach;j++){
+   if(Math.hypot(i,j)>reach)continue
+   const [u,v]=screen(tower.x+i,tower.y+j)
+   diamond(c,u,v,'#78edff4d',true)
   }
   if(treeSeeds[mode]){
    let left=sim.data.inv[mode]||0
@@ -215,7 +223,9 @@ export function createView(canvas,sim,overlay){
    objects.push({x,y:y+.1,f,v:variant})
   }
   for(const d of sim.data.loot){
-   const age=sim.data.time-d.start,[height,r]=bounce(age-d.slot*.036)
+   const age=sim.data.time-d.start+(p.spirit&&d.grave&&d.grave===p.spirit.grave?p.spirit.age-.38:0)
+   if(age<0)continue
+   const [height,r]=bounce(age-d.slot*.036)
    const [x,y]=screen(d.ox+(d.x-d.ox)*r,d.oy+(d.y-d.oy)*r)
    if(x<-16||y<-16||x>W+16||y>H+40)continue
    g.ellipse(x,y+1,5,2,'#14253966')
@@ -232,16 +242,16 @@ export function createView(canvas,sim,overlay){
   let grip,cover
   const toolPath=[]
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
-  shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})
-  if(p.lantern)lights.push([px+(p.flip?-7:7),py-9,91])
-  if(p.torch>0)lights.push([px,py-10,62])
+  if(!p.spirit){shadow(g,px,py,'hero');objects.push({x:px,y:py,player:true})}
+  if(p.lantern)lights.push([px,py-4,Math.round(2.8*TILE),null,true])
+  if(p.torch>0)lights.push([px,py-4,Math.round(1.82*TILE),null,true])
   const pet=sim.data.log.pet
   if(pet){
    const [x,y]=screen(pet.x,pet.y)
    shadow(g,x,y,'rabbit');objects.push({x,y,rabbit:pet});visibleHarvest.push({x,y:y-8,base:y+1})
   }
   animals=[]
-  for(const a of w.eco.visitors){
+  for(const a of [...w.eco.visitors,...w.eco.herds]){
    if(!localAnimal(a.kind))continue
    const [wx,wy,u]=interpolate(a,sim.data.time),[x,y]=screen(wx,wy)
    if(x< -28||y< -12||x>W+28||y>H+36)continue
@@ -279,6 +289,16 @@ export function createView(canvas,sim,overlay){
      storm:sky.weather==='storm',reduce,onCover:d=>{cover={x:x+d.x,y:y+d.y,feet:y}}
     })
     if(p.aboard)skiff(g,x,y,actor,true)
+    if(p.veil>0&&!cover){
+     g.ellipse(x,y-26,12,2,'#734032');g.ellipse(x,y-27,12,2,'#f7b73b')
+     g.ellipse(x,y-29,8,3,'#ffce56');g.box(x-5,y-31,6,1,'#fff6bc')
+     for(let i=-8;i<=9;i+=3)g.box(x+i,y-25,1,11,'#3021349c')
+     g.box(x-9,y-14,19,1,'#633445')
+    }
+    if(!reduce&&p.wet>=35)for(let j=0;j<3;j++){
+     const f=(j*.37+t*1.83)%1
+     g.box(x+(j-1)*6,y-12+12*f,1,2,f>.7?'#72c6e6':'#b9eff8')
+    }
     effects.breath(g,p,sky,state,mouth,offset,dt,reduce,sim.job?.mode==='eat',speech.onBreath)
     continue
    }
@@ -302,9 +322,9 @@ export function createView(canvas,sim,overlay){
    if(o.t==='shoot')v=clamp(Math.floor(o.age/5),0,2)
    if(o.t==='sapling')v=Math.min(2,Math.floor((sim.data.time-o.planted)/98))
    const kind=o.charred?'charred':o.t==='fire'&&o.fuel<=0?'ashes':o.t
-   const art=it.art=sprite(kind,kind==='fire'?fireLevel(o.fuel)*8+Math.floor(t*10)%8:v,season)
+   const art=it.art=sprite(kind,isHearth(kind)?fireLevel(o.fuel)*8+Math.floor(t*10)%8:v,season)
    const dx=big||kind==='rock'||kind==='plug'?recoil(k,big):0
-   const tall=big||o.t==='tent'||housing.includes(o.t)
+   const tall=big||structures.includes(o.t)||o.t==='lab'||o.t==='sprinkler'
    it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(tall?25:10)&&(tall||y-py<14)
    it.split=big?-15:-4
    it.shift=dx
@@ -331,12 +351,16 @@ export function createView(canvas,sim,overlay){
    if(o.hits&&big){
     g.box(x-4,y-7,4+o.hits,2,'#482537');g.line(x-4,y-7,x-1+o.hits,y-8,'#ffcc74')
    }
+   if(o.t==='rock')mineral(g,w,o,x+dx,y)
+   if(o.t==='sprinkler')machine(g,x,y,o,sim.data.time,screen)
+   if(o.bird)perched(g,x,y-(o.t==='trap'?1:7),Math.floor(t*.54)%2)
+   if(o.bait)g.ellipse(x,y-2,2,1,'#ffdf82')
    if(o.t==='rock'&&o.hits){
     g.line(x-4,y-13,x,y-8,'#353248');g.line(x,y-8,x-2,y-4,'#353248')
     if(o.hits>1){g.line(x,y-8,x+6,y-11,'#363143');g.line(x-2,y-4,x+3,y,'#383344')}
    }
-   if(o.t==='fire'&&o.fuel>0)smoke(g,x,y,t,fireLevel(o.fuel),reduce)
-   if(o.burn)burningPlant(g,x,y,o,big,art,t,sim.data.time,reduce,it.fade||toolCovered)
+   if(isHearth(o.t)&&o.fuel>0)smoke(g,x,y,t,fireLevel(o.fuel),reduce)
+   if(o.burn)burningPlant(g,x,y,o,big||structures.includes(o.t),art,t,sim.data.time,reduce,it.fade||toolCovered)
    if(o.t==='lamp'&&!o.off)g.box(x+4,y-17,3,4,'#fff9af')
   }
   if(!reduce&&!sim.dark()&&season!==3&&!sky.wet)for(let i=0;i<27;i++){
@@ -363,21 +387,26 @@ export function createView(canvas,sim,overlay){
    if(u>=1)caught=null
    else fishIcon(g,Math.round(x+(px-x)*u),Math.round(y+(py-y)*u-42*Math.sin(Math.PI*u)-8*u),caught.fish)
   }
+  flockArt(g,w.eco,sim.data.time,t,screen)
   insects=[];wildlife(g,sim,screen,t,false,reduce,insects)
   if(!sim.dark())daylight(c,W,H,offset,sky)
   atmosphere(g,W,H,sky,t,reduce,offset,sim.data.time,cover)
-  const tm=sim.timeOfDay(),dawn=clamp((DAY-tm)/10,0,1)
-  const dusk=clamp((tm-DUSK+10)/24,0,1),night=clamp((tm-NIGHT+13)/21,0,1)*dawn,red=dusk*(1-night)*dawn
+  const tm=sim.timeOfDay(),dusk=clamp((tm-DUSK+10)/24,0,1)
+  const night=clamp((tm-NIGHT+15)/15,0,1),red=dusk*(1-night)
   if(dusk>0){
    veil.globalCompositeOperation='source-over';veil.clearRect(0,0,W,H)
    veil.fillStyle='rgba(177,54,29,'+red*.34+')';veil.fillRect(0,0,W,H)
-   veil.fillStyle='rgba(9,22,73,'+night*.76+')';veil.fillRect(0,0,W,H)
+   veil.fillStyle='rgba(1,2,5,'+night+')';veil.fillRect(0,0,W,H)
    veil.globalCompositeOperation='destination-out'
-   for(let [x,y,r,beam,hearth] of [...lights,[px,py-12,36]]){
+   if(p.spirit){
+    const [gx,gy]=screen(p.spirit.x,p.spirit.y)
+    lights.push([gx,gy,100,null,true])
+   }
+   for(let [x,y,r,beam,hearth] of lights){
     if(iso&&hearth)projectLight(veil,x,y)
     iris(veil,x,y,beam)
     let grad=veil.createRadialGradient(x,y,0,x,y,r)
-    grad.addColorStop(0,'#000e');grad.addColorStop(.45,'#0009');grad.addColorStop(1,'#0000')
+    grad.addColorStop(0,'#000');grad.addColorStop(.65,'#000c');grad.addColorStop(1,'#0000')
     veil.fillStyle=grad;veil.fillRect(x-r,y-r,r*2,r*2)
     if(beam||iso&&hearth)veil.restore()
    }
@@ -418,7 +447,8 @@ export function createView(canvas,sim,overlay){
     g.box(u-2,v,5,1,'#fff6b2');g.box(u-1,v+1,3,1,'#ffcc51')
    }
   }
-  for(let s of sim.shades){let [x,y]=screen(s.x,s.y);spectre(g,x,y+Math.sin(t*4)*2,t)}
+  if(p.spirit)spiritArt(g,p,screen,t)
+  else for(let s of sim.shades){let [x,y]=screen(s.x,s.y);spectre(g,x,y+Math.sin(t*4)*2,t)}
   if(sim.job&&['axe','pick'].includes(sim.job.tool)){
    const j=sim.job,[x,y]=screen(j.x,j.y)
    const ready=j.progress>=.43&&!j.perfect&&(!j.hit||j.count>1)
@@ -440,7 +470,7 @@ export function createView(canvas,sim,overlay){
   if(sim.target&&!sim.target.action){let [x,y]=screen(sim.target.x,sim.target.y);g.ellipse(x,y,3,2,'#ffea91')}
  }
  function frame(dt,m,reduced,expression={}){
-  speech=expression;state=exposure(p)
+  speech=expression;state=exposure(p.spirit?{heat:50,hunger:100,hp:100,mind:100}:p)
   mode=m;reduce=reduced;t+=dt
   const q=project(p.x,p.y)
   for(let j=0;j<2;j++)cam[j]+=Math.abs(cam[j]-q[j])>110?q[j]-cam[j]:(q[j]-cam[j])*(1-Math.exp(-dt*19))

@@ -2,6 +2,7 @@
 // taking a tool out of the bag until the last recovery frame.
 const iron={k:'382336',s:'526987',d:'40405a',v:'9fc3d4',w:'fffde5',o:'ffc06a',a:'c57a43',m:'894136',h:'ffe9a5',u:'6a412c',t:'976044',b:'c0824b'}
 const heads={
+ razor:['..kkkkk..','.kwvvvkk.','.kwvssk..','..kkokk..','...kkk...'],
  net:['....kkkkkkk...','..kkwwwwwvvkk.','.kwvvsvvsvvvsk','kws..v..v..vsk','kwvvvsvvsvvvsk','kv.v..v..v.vsk','kowvvsvvsvvvsk','kv.v..v..v.vsk','.kwvvsvvsvvsk.','..kkvvvvvssk..','....kkkkkkk...'],
  axe:['..kkkkk..','..kwvsk..','..ksvdk..','..kmomk..','..kmomk..','.kvvvsk..','.kwvvssk.','kwsdsssk.','kwwwwwwk.','.kkkkkk..'],
  pick:['kk.....','kwkk...','.kvwkk.','..kvwsk','...kvsk','...ksdk','..kmomk','..kmomk','...kvsk','...kvsk','..kvwsk','..kvsk.','.kvwk..','kwkk...','kk.....'],

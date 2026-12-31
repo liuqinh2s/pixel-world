@@ -32,9 +32,9 @@ test('interrupt after impact, reload mid-fall and mid-bounce, gather only once',
  assert.deepEqual(g.loot.map(o=>o.id),['wood','wood','wood','wood','acorn'])
  assert.ok(g.loot.every(o=>pass(g.w,o.x,o.y)))
  const h=restore(g),c=session(h);play(c,6)
- assert.equal(h.loot.length,5)
+ assert.equal(h.loot.filter(o=>!o.manual).length,5)
  const first=h.loot[0];c.collect(first);play(c,1.7);c.collect(first);play(c,1)
- assert.equal(h.loot.length,0);assert.equal(h.inv.wood,4);assert.equal(h.inv.acorn,1)
+ assert.equal(h.loot.filter(o=>!o.manual).length,0);assert.equal(h.inv.wood,4);assert.equal(h.inv.acorn,1)
  assert.equal(at(h.w,1,0).t,'stump')
  order(c,1,0,'dig');order(c,1,0,'acorn')
  assert.equal(at(h.w,1,0).tree,'oak');assert.equal(h.inv.acorn,0)
@@ -51,10 +51,10 @@ test('rock breaks after three strikes, bouncing loot stays on shore in both view
   const s=session(d,(k,o)=>{if(k==='burst'&&o.t==='rock')hits.push(o.last)})
   order(s,1,0,'pick')
   assert.deepEqual(hits,[false,false,true])
-  assert.equal(d.loot.length,4);assert.equal(d.inv.stone,undefined)
-  assert.ok(d.loot.every(o=>o.id==='stone'&&pass(d.w,o.x,o.y)))
+  assert.equal(d.loot.length,8);assert.equal(d.inv.stone,undefined)
+  assert.ok(d.loot.every(o=>['stone','flint','gold'].includes(o.id)&&pass(d.w,o.x,o.y)))
   s.collect(d.loot[0]);play(s,2)
-  assert.equal(d.inv.stone,4)
+  assert.equal(d.inv.stone,5);assert.equal(d.inv.gold,2);assert.equal(d.inv.flint,1)
  }}finally{setProjection(false)}
 })
 
@@ -69,13 +69,13 @@ test('weather follows the calendar, affects heat, and rain wets plots',()=>{
  assert.equal(bed.moist,65);assert.equal(d.p.water,0)
  const cold=newGame(14,3),w=session(cold)
  cold.started=true;play(w,60);assert.ok(cold.p.heat<12&&cold.p.hp<100)
- Object.assign(cold.inv,{wood:1,fiber:2});w.craft('torch');w.lightTorch();play(w,15);assert.ok(cold.p.heat>40)
+ Object.assign(cold.inv,{stick:2,fiber:2});w.craft('torch');w.lightTorch();play(w,15);assert.ok(cold.p.heat>40)
  const summer=newGame(14,1),h=session(summer)
  summer.started=true;play(h,39);assert.ok(summer.p.heat>88)
- put(summer.w,1,0,'oak');play(h,10);assert.ok(summer.p.heat<75)
+ put(summer.w,1,0,'oak');h.eco.patch(1,0).wet=100;play(h,10);assert.ok(summer.p.heat<75)
 })
 
-test('all five crops grow at different rates, survive saves and return seeds',()=>{
+test('all five crops grow at different rates, survive saves and require pollination to return seed',()=>{
  for(const [id,c] of Object.entries(crops)){
   const d=newGame(552,c.likes[0]);d.inv[c.seed]=1;d.inv.can=1
   const s=session(d),b=put(d.w,1,0,'bed',{growth:0,moist:0})
@@ -85,7 +85,7 @@ test('all five crops grow at different rates, survive saves and return seeds',()
   play(s,20);assert.ok(b.growth>0&&b.growth<1)
   const e=restore(d),a=session(e)
   play(a,110);assert.equal(at(e.w,1,0).t,'ripe')
-  order(a,1,0);assert.equal(e.inv[id],c.yield);assert.equal(e.inv[c.seed],2)
+  order(a,1,0);assert.equal(e.inv[id],c.yield);assert.equal(e.inv[c.seed],0)
   assert.equal(at(e.w,1,0).crop,undefined)
  }
 })

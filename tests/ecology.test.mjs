@@ -63,6 +63,7 @@ test('inlet advances, spans bridge, dries after cutoff and reconnects',()=>{
 })
 test('rain fills disconnected hollows without stocking fish or forming a permanent source',()=>{
  const {d,w}=island(86),{s,run,act}=play(d)
+ d.p.torch=160
  act(1,0,'channel');run(5)
  assert.equal(cell(w,1,0),0);assert.equal(s.eco.fishWater(1,0),false)
  run(87);assert.equal(cell(w,1,0),7)

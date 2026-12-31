@@ -20,7 +20,7 @@ export function drawDrop(g,it,t){
  const {x,y,height,d,age}=it,{c}=g
  c.save();c.translate(x,y-height)
  if(height)c.rotate(Math.round(Math.sin(age*11+d.slot)*height*.48)*.09)
- if(d.manual)c.drawImage(inventoryCanvas(d.id),-9,-15,18,18)
+ if(d.manual||!['wood','stone','acorn','cone','wing','catkin'].includes(d.id))c.drawImage(inventoryCanvas(d.id),-9,-15,18,18)
  else{
   const a=sprite(d.id)
   c.drawImage(a.img,-a.cx,-a.cy)

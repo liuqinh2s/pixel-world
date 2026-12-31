@@ -24,7 +24,7 @@ export function noise(x,y,s){
  return (hash(a,b,s)*(1-u)+hash(a+1,b,s)*u)*(1-v)+(hash(a,b+1,s)*(1-u)+hash(a+1,b+1,s)*u)*v
 }
 export const treeTypes=['oak','pine','maple','birch']
-export const solid=t=>treeTypes.includes(t)||['plug','pigHouse','hareHouse','fishHouse','hive','apiary','rock','tent','fire','lamp','pot','bench'].includes(t)
+export const solid=t=>treeTypes.includes(t)||['plug','pigHouse','hareHouse','fishHouse','hive','apiary','rock','tent','fire','lamp','pot','bench','campfire','cage','lab','sprinkler'].includes(t)
 export const cell=(w,x,y)=>Math.abs(x)>R+.49||Math.abs(y)>R+.49?0:w.tiles[key(x,y)]
 export const at=(w,x,y)=>w.nodes[key(x,y)]
 export const pass=(w,x,y)=>Math.abs(x)<R+.49&&Math.abs(y)<R+.49&&(!!cell(w,x,y)||!!w.eco?.cuts[key(x,y)]||!!w.eco?.ice&&Math.abs(x)<R-.5&&Math.abs(y)<R-.5)&&!solid(at(w,x,y)?.t)
@@ -61,6 +61,7 @@ export function settle(w,protectedTile=()=>false){
   choices[g].push([x,y,hash(x,y,w.seed+617)])
  }
  const claimed=[]
+ Object.defineProperty(w,'herdStarts',{value:[],configurable:true})
  function add(g,t,spacing,source,limit){
   let count=0
   for(const [x,y] of source){
@@ -69,8 +70,11 @@ export function settle(w,protectedTile=()=>false){
    if(t==='pond'&&!dirs.some(([i,j])=>!cell(w,x+i,y+j)))continue
    if(solid(t)&&(!pass(w,x,y+1)||dirs.slice(0,4).filter(([i,j])=>pass(w,x+i,y+j)).length<3))continue
    if(claimed.some(o=>Math.abs(o.x-x)<spacing&&(o.x-x)**2+(o.y-y)**2<(o.t===t?spacing:4)**2))continue
-   claimed.push(put(w,x,y,t))
-   const plant=({hive:'flower',pigHouse:'berry',hareHouse:'grass',fishHouse:'reed',pond:'reed',saltLick:'grass'})[t]
+   if(t==='herd'){
+    w.herdStarts.push({x,y})
+    claimed.push({x,y,t})
+   }else claimed.push(put(w,x,y,t))
+   const plant=({hive:'flower',pigHouse:'berry',hareHouse:'grass',fishHouse:'reed',pond:'reed',herd:'grass'})[t]
    if(plant)for(const [i,j] of [[-1,0],[1,-1],[0,-2]]){
     if(cell(w,x+i,y+j)===g&&free(x+i,y+j))put(w,x+i,y+j,plant)
    }
@@ -83,7 +87,7 @@ export function settle(w,protectedTile=()=>false){
  add(4,'pond',5,[[0,6],[-1,6],[-1,7]],1)
  for(const a of choices)a.sort((a,b)=>a[2]-b[2])
  for(const [g,t,r] of [
-  [1,'hareHouse',21],[1,'saltLick',14],[1,'hive',12],[1,'burrow',7],
+  [1,'hareHouse',21],[1,'herd',14],[1,'hive',12],[1,'burrow',7],
   [2,'web',11],[2,'moleHole',15],[3,'pigHouse',19],[3,'hive',15],[3,'berry',8],
   [4,'fishHouse',18],[4,'pond',9],[4,'mudVent',11],
   [5,'plug',17],[5,'moleHole',9],[6,'shellBed',8]

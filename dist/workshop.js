@@ -1,4 +1,5 @@
-import {levels,fireLevel} from './hearth.js'
+import {vein} from './materials.js'
+import {levels,fireLevel,burnRate,isHearth} from './hearth.js'
 import {wildNames,homeInfo,hasProduct,gardenProducts} from './wilds.js'
 import {key,R,at,groundNames,treeTypes} from './world.js'
 import {name,DAY} from './game.js'
@@ -31,6 +32,7 @@ export function workshop({sim,setMode,button,on,dialog,close,note}){
   const title=s.g===8?'栈桥':ice?'冰面':c?c.linked?'引水沟':'水沟':groundNames[s.g]
   const t=o?.t,plant=t==='shoot'?o.kind:o?.logBed&&t==='stump'?'logBed':t
   const details=[]
+  if(t==='rock')details.push('这块岩石里有'+name(vein(w,x,y))+'，用石镐开采。')
   if(homeInfo(o,sim.data.time))details.push(homeInfo(o,sim.data.time))
   if(o&&hasProduct(o,sim.data.time,sim.sky))details.push('现在可收取'+name(gardenProducts[t])+'。')
   if(t==='berry'&&s.g===3)details.push('白天留意果丛里的火鸡。趁它在的时候采果，能捡到尾羽。')
@@ -45,8 +47,8 @@ export function workshop({sim,setMode,button,on,dialog,close,note}){
   if(t==='fungus')details.push('采下蘑菇会留下菌丝，保持湿润还能再长。')
   if(t==='shoot')details.push(s.temp<=1?'天冷，暂停生长。':plant==='reed'&&s.moist<55&&!s.wetland?'太干了，试试浇水。':plant!=='reed'&&s.shade>=.8?'树荫太浓，试着疏林。':'新芽正在生长。')
   if(plant==='reed')details.push('水边连种两丛，春秋白天能引白鹭来觅食。黄昏在暗处挥网可捉萤火虫。')
-  if(plant==='flower')details.push(s.shade>=.73?'树荫太浓了，蜜蜂更喜欢向阳的花。':'晴天会有蝴蝶，用网捉来能种花。四格内有蜂巢就能酿蜜。')
-  if(t==='fire')details.push(o.fuel>0?levels[fireLevel(o.fuel)].title+'，还能烧 '+Math.ceil(o.fuel)+' 秒。火边能驱寒，土壤也干得更快。':'添干草、木材等可燃物可以复燃。')
+  if(plant==='flower')details.push(s.shade>=.73?'树荫太浓了，蜜蜂更喜欢向阳的花。':'晴天会有蝴蝶，用网捉来能种花。四格内有蜂箱就能酿蜜。')
+  if(isHearth(t))details.push(o.fuel>0?levels[fireLevel(o.fuel)].title+'，还能烧 '+Math.ceil(o.fuel/burnRate(sim.sky))+' 秒。火边能驱寒，土壤也干得更快。':'添干草、木材等可燃物可以复燃。')
   if(t==='lamp')details.push(o.off?'点亮营灯能驱赶夜魇。':'光会惊散萤火虫，调转灯光能给水面留出暗处。')
   if(t==='bed'&&o.crop)details.push(name(o.crop)+'已长到 '+Math.floor(o.growth*100)+'%，'+(s.moist>=60?'水分充足。':'从湖边引水能加快生长。'))
   if(o?.wild&&treeTypes.includes(t)&&sim.data.time-o.born>DAY*8)details.push('这棵自生的老树会逐渐倒伏，树桩能养菌。')

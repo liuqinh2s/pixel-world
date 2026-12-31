@@ -18,7 +18,7 @@ test('unobstructed fishing waters are reachable for 64 seeds',()=>{
 test('craft the boat at a real bench, launch, save mid-voyage and land again',()=>{
  const d=newGame(731),s=session(d)
  assert.ok(!d.inv.boat&&!s.supply&&!s.visit&&!s.mend)
- Object.assign(d.inv,{wood:12,fiber:4,stone:2})
+ Object.assign(d.inv,{wood:12,fiber:4,stone:4,gold:1})
  assert.equal(s.craft('boat'),false)
  assert.ok(s.craft('bench'));s.order(1,0,'bench');until(s,()=>!!at(d.w,1,0))
  assert.ok(s.craft('boat'))
@@ -82,9 +82,9 @@ test('early taps are harmless, a timed second tap grants one bonus and ends the 
   assert.equal(d.inv[t==='oak'?'wood':'stone'],undefined)
   assert.equal(d.falls.length,t==='oak'?1:0)
   run(s,3.5)
-  assert.equal(d.loot.length,t==='oak'?6:5)
+  assert.equal(d.loot.length,t==='oak'?6:9)
   const total=id=>(d.inv[id]||0)+d.loot.filter(item=>item.id===id).length
-  assert.equal(total(t==='oak'?'wood':'stone'),5)
+  assert.equal(total(t==='oak'?'wood':'stone'),t==='oak'?5:6)
   assert.equal(total('acorn'),t==='oak'?1:0)
  }
 })
@@ -114,7 +114,7 @@ test('unlit nights allow a timed repulse, a crafted torch protects the traveller
  run(s,5.3);assert.ok(s.shades.length)
  const mind=d.p.mind;assert.ok(s.repelNight());assert.equal(d.p.mind,mind-3)
  assert.ok(!s.repelNight())
- Object.assign(d.inv,{wood:1,fiber:2});assert.ok(s.craft('torch'));s.lightTorch();run(s,15)
+ Object.assign(d.inv,{stick:2,fiber:2});assert.ok(s.craft('torch'));s.lightTorch();run(s,15)
  assert.equal(s.shades.length,0);assert.ok(s.lit);assert.equal(d.p.hp,100)
 })
 test('archives predating the harbor keep their world without awarding a repair',()=>{

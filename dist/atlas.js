@@ -158,12 +158,12 @@ export function destination(data,node){
   note=hours+' · '+name(id)+'×'+n+' 换 '+name(reward)+'×'+m
   if(awake(t,night)&&node.again>now)note+='（再等 '+Math.ceil(node.again-now)+' 秒）'
  }else if(hasProduct(node,now,climate(data))){
-  const n=node.honey||(t==='moleHole'?2:1)
+  const n=node.honey||(t==='moleHole'||t==='web'?2:1)
   note='可取'+name(gardenProducts[t])+' ×'+n
  }else if(t==='web'&&(night||climate(data).wet))note='林蛛出巢，带上灯火'
  else if(t==='cave'&&night)note='洞蝠出没，带上灯火'
  else if(node.again>now)note='还需 '+Math.ceil(node.again-now)+' 秒'
- else note=({plug:'用石镐敲开',burrow:'白天带浆果或胡萝卜来',pond:data.w.eco.ice?'池面结冰':'青蛙在水边捕虫',mudVent:'泥地冒泡时退开',hive:'留花等蜂蜜',apiary:'留花等蜂蜜'})[t]
+ else note=({plug:'用石镐敲开',burrow:'白天带浆果或胡萝卜来',pond:data.w.eco.ice?'池面结冰':'青蛙在水边捕虫',mudVent:'泥地冒泡时退开',hive:'网捉野蜂，用斧拆巢',apiary:'留花等蜂蜜'})[t]
  return note?place+'\n'+note:place
 }
 

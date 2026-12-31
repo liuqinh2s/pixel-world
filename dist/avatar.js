@@ -21,6 +21,7 @@ const crop=[
 // Small hand-held food needs its own silhouettes. A scaled bag icon
 // would cover both hands or lose its outline between the fingers.
 const produce={
+ honey:['.kkkkk./.kwwwk./.kaaak./kwayyak/kwaaook/kaaaaak/.kkkkk.','ffb326'],
  fruit:['.kk.kk./.kGkgk./..kgk../.kkakk./kwOarok/kaaorsk/.kkrsk./..kkk..','ee2639'],
  veg:['...kk.k/..kgkGk/..kGgk./.kkak../.kwaak./.kOak../.kak.../..k....','fa6c1b'],
  tomato:['...kk../.kkgkk./.kGkgk./kaagask/kwOaaak/kaaassk/.ksssk./..kkk..','f93d2b'],

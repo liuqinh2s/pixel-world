@@ -36,13 +36,15 @@ test('food, campsite, lighting, cooking, sleep, save',()=>{
  let d=newGame(731),s=session(d),{inv,w,p}=d
  act(s,-1,1);assert.equal(inv.fruit,3);s.eat('fruit');run(s,1.2);assert.ok(p.hunger>86)
  act(s,2,0);act(s,1,-1);act(s,0,-2)
- assert.deepEqual(inv,{fruit:2,wood:2,stone:2,fiber:3,carrotSeed:1,tomatoSeed:1})
+ assert.deepEqual(inv,{fruit:2,stick:3,flint:2,stone:2,fiber:3})
+ assert.ok(s.craft('axe'));act(s,-2,-1,'axe');assert.equal(d.falls.length,1)
+ run(s,1.6);assert.equal(d.loot.filter(o=>!o.manual).length,5);s.collect(d.loot.find(o=>o.id==='wood'));run(s,2)
+ assert.equal(inv.acorn,1);assert.equal(inv.wood,4)
+ act(s,2,-3);act(s,3,1);assert.ok(s.craft('pick'))
+ for(const [x,y] of [[0,3],[3,-2]]){act(s,x,y,'pick');s.collect(d.loot.find(o=>o.id==='gold'));run(s,2)}
  assert.ok(s.craft('fire'));act(s,0,0,'fire');assert.equal(at(w,0,0).t,'fire');assert.ok(s.lit)
  act(s,0,0,'fruit');assert.equal(inv.meal,1);assert.equal(inv.fruit,1)
- act(s,2,-3);assert.ok(s.craft('axe'));act(s,-2,-1,'axe');assert.equal(inv.wood,1);assert.equal(d.falls.length,1)
- run(s,1.6);assert.equal(d.loot.length,5);s.collect(d.loot[2]);run(s,2)
- assert.equal(inv.acorn,1);assert.equal(inv.wood,5);act(s,3,1);assert.ok(s.craft('shovel'));act(s,-2,-1,'shovel');assert.equal(inv.wood,4)
- act(s,1,3);act(s,3,3);assert.ok(s.craft('tent'));act(s,1,0,'tent');assert.equal(at(w,1,0)?.t,'tent');assert.ok(pass(w,p.x,p.y))
+ inv.tent=1;act(s,1,0,'tent');assert.equal(at(w,1,0)?.t,'tent');assert.ok(pass(w,p.x,p.y))
  d.time=NIGHT;run(s,5);assert.equal(s.shades.length,0)
  s.sleep();assert.equal(s.day(),2);assert.ok(p.hp>90)
  assert.deepEqual(loadData(saveData(d)),d)
@@ -58,7 +60,7 @@ test('transplanting conserves turf and never targets occupied tiles',()=>{
 })
 test('occupied ground, delayed harvest and recovery',()=>{
  let d=newGame(144),s=session(d),w=d.w
- Object.assign(d.inv,{fruit:2,fiber:3,wood:4,carrotSeed:1});assert.ok(s.craft('bed'));act(s,1,0,'bed');assert.equal(at(w,1,0).t,'bed')
+ Object.assign(d.inv,{fruit:2,fiber:3,wood:4,carrotSeed:2});assert.ok(s.craft('bed'));act(s,1,0,'bed');assert.equal(at(w,1,0).t,'bed')
  assert.ok(s.check(1,0,'dig'));s.plant(at(w,1,0),'veg');run(s,97);assert.equal(at(w,1,0).t,'ripe');act(s,1,0);assert.equal(d.inv.veg,3)
  assert.equal(at(w,1,0).t,'bed');s.plant(at(w,1,0),'veg');act(s,1,0,'can');assert.equal(d.p.water,0)
  run(s,NIGHT-d.time+50);assert.ok(d.dead);let before=d.inv.veg
@@ -68,12 +70,12 @@ test('occupied ground, delayed harvest and recovery',()=>{
 test('cancel before contact, no duplication after contact',()=>{
  let d=newGame(2233),s=session(d);s.order(-1,1);run(s,.12);s.stop();assert.ok(!d.inv.fruit)
  act(s,-1,1);act(s,-1,1);assert.equal(d.inv.fruit,3)
- Object.assign(d.inv,{wood:2,fiber:1,stone:1})
+ Object.assign(d.inv,{wood:2,fiber:1,stone:12})
  assert.ok(s.craft('fire'));s.order(0,0,'fire');run(s,.12);s.stop();assert.equal(d.inv.fire,1);assert.ok(!at(d.w,0,0))
 })
 test('bridge and night torch unlock movement',()=>{
  const d=newGame(55),s=session(d)
- Object.assign(d.inv,{wood:5,fiber:2});d.w.tiles[key(1,0)]=0
+ Object.assign(d.inv,{wood:5,stick:2,fiber:2});d.w.tiles[key(1,0)]=0
  assert.ok(s.craft('bridge'));act(s,1,0,'bridge');assert.equal(cell(d.w,1,0),8);act(s,1,0);assert.equal(d.p.x,1)
  d.time=NIGHT;assert.ok(s.craft('torch'));s.lightTorch();run(s,19);assert.equal(d.p.hp,100);assert.ok(s.lit)
 })

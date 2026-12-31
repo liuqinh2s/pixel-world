@@ -1,6 +1,6 @@
 import {pic} from './icons.js'
 import {food,name} from './game.js'
-import {ingredients,dishes,matchDish,crops,seasonNames,weatherNames,climate,PERIOD,DAYS_PER_SEASON} from './seasons.js'
+import {ingredients,dishes,matchDish,crops,harvestFor,seasonNames,weatherNames,climate,PERIOD,DAYS_PER_SEASON} from './seasons.js'
 
 const $=id=>document.getElementById(id)
 const stats=id=>food[id].map((n,i)=>n?['饱食','生命','精神'][i]+(n>0?'+':'')+n:'').filter(Boolean).join('　')
@@ -12,14 +12,18 @@ export function campUI({dialog,close,choice,button,cost,on,setMode,sim}){
  function fields(o){
   if(o.crop){
    const crop=crops[o.crop],left=Math.ceil((1-o.growth)*crop.time/sim.eco.cropsAt(o,sim.sky))
+   const {count,seeds}=harvestFor(o)
+   const picking=seeds?'已授粉，成熟后收获 '+count+' 份'+crop.name+' 和 '+seeds+' 颗种子。':
+    '预计收获 '+count+' 份'+crop.name+'。三格内种雏菊招来昆虫，授粉后多收一份，还能留一颗种子。'
    const moist=sim.eco.survey(o.x,o.y,sim.sky).moist>=60||o.moist>15
    dialog(crop.name,'<div class="dish">'+pic(o.crop)+'<div>生长 '+Math.floor(o.growth*100)+'%　约 '+left+' 秒成熟<small>'+
-    (sim.sky.wet?'雨水滋养':moist?'土壤湿润':'土壤偏干，浇水可加快生长')+'</small></div></div><p>'+(o.pollinated?'蜜蜂已授粉，多收 1 份。':'三格内种雏菊，晴天招蜂授粉。')+'成熟后收获 '+(crop.yield+(o.pollinated?1:0))+' 份，留种 2 份。点岸边的水装满水壶。</p><div class="row">'+
+    (sim.sky.wet?'雨水滋养':moist?'土壤湿润':'土壤偏干，浇水可加快生长')+'</small></div></div><p>'+picking+'喂笼中小雀一份生'+crop.name+'，能换两颗'+crop.name+'种子。</p><div class="row">'+
     (!moist&&inv.can?button('取出浇水壶','water',true):button('继续照料','back',true))+'</div>','building')
    if($('water'))on('water',()=>{close();setMode('can')});else on('back',close)
    return
   }
   let html='<p>当季作物长得快。从背包选中种子，再点菜圃播种，成熟后点菜圃采收。</p>'
+  html+=choice('seed','杂种子　× '+(inv.seed||0),'小雀飞走后有机会留下，种下会随机长出一种蔬菜。','',!inv.seed)
   const ids=Object.keys(crops).sort((a,b)=>(inv[crops[b].seed]||0)-(inv[crops[a].seed]||0))
   for(const k of ids){
    let c=crops[k],n=inv[c.seed]||0
@@ -28,6 +32,7 @@ export function campUI({dialog,close,choice,button,cost,on,setMode,sim}){
   dialog('菜圃 · 选种','<div class="choices">'+html+button('收回菜圃','recover')+'</div>','building')
   for(const el of $('content').querySelectorAll('[data-item]'))el.onclick=()=>{
    const id=el.dataset.item
+   if(id==='seed'){if(inv.seed){close();setMode('seed')}return}
    if(!inv[crops[id].seed]){el.querySelector('small').textContent='去'+crops[id].source+'，带回一份种子';return}
    close();setMode(crops[id].seed)
   }
@@ -72,7 +77,7 @@ export function campUI({dialog,close,choice,button,cost,on,setMode,sim}){
  function forecast(){
   const sky=sim.sky,now=sim.data.time,until=PERIOD-now%PERIOD
   const next=climate(sim.data,now+until+.1)
-  const label=sky.cold?'生火或喝热汤御寒，雪萝卜耐寒。':sky.hot?'树荫下能避暑。留意冒烟的草木，及时浇水灭火。':sky.wet?'雨水会浇灌菜圃。躲在树下或靠近火堆可以保持精神。':'采种、建菜圃，准备食物和木材。'
+  const label=sky.cold?'生火或喝热汤御寒，雪萝卜耐寒。':sky.hot?'树荫下能避暑。留意冒烟的草木，及时浇水灭火。':sky.wet?'雨水滋养作物、加速燃料消耗。淋湿会失温、滑手，靠火烤干。':'采种、建菜圃，准备食物和木材。'
   const inSeason=Object.values(crops).filter(c=>c.likes.includes(sky.season)).map(c=>c.name).join('、')
   dialog('四季历','<div class="dish">'+pic(sky.weather==='sun'?'day':sky.weather)+'<div>'+seasonNames[sky.season]+'季 · 第 '+sky.seasonDay+' 天　'+weatherNames[sky.weather]+'<small>约 '+Math.ceil(until)+' 秒后 · '+weatherNames[next.weather]+'</small></div></div><p>'+label+'</p><p>当季作物　'+inSeason+'</p><p>一季 '+DAYS_PER_SEASON+' 天。夏季晴天留心酷热，冬季随身带好火把。夜里离开光源会招来夜魇。</p><div class="row">'+button('继续游戏','back',true)+'</div>','calendar')
   on('back',close)

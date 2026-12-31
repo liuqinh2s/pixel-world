@@ -2,14 +2,14 @@
 import {at,key,cell,pass,hash,dirs,clamp} from './world.js'
 import {DAY} from './seasons.js'
 export const wildNames={
- burrow:'兔洞',hive:'野蜂巢',apiary:'引蜂巢',web:'蜘蛛巢',moleHole:'鼹鼠洞',saltLick:'牦牛盐石',pond:'蛙塘',
+ burrow:'兔洞',hive:'野蜂巢',apiary:'蜂箱',web:'蜘蛛巢',moleHole:'鼹鼠洞',pond:'蛙塘',
  mudVent:'泥沼气孔',plug:'裂隙岩',cave:'蝠洞',pigHouse:'猪人房',hareHouse:'兔人房',fishHouse:'鱼人房',
  shellBed:'潮贝滩',bee:'蜜蜂',butterfly:'蝴蝶',firefly:'萤火虫',flies:'萤火虫',silk:'蛛丝',wool:'牦牛绒',
  shell:'彩贝',feather:'火鸡尾羽',honey:'蜂蜜',salve:'蜂蜜绷带',lining:'绒羽披肩',lure:'贝壳鱼饵',
  webSpider:'林蛛',mole:'鼹鼠',yak:'牦牛',turkey:'火鸡',pig:'猪人',hare:'兔人',fin:'鱼人',arm:'泥沼触手',bat:'洞蝠'
 }
 export const wildPlans={
- apiary:{cost:{wood:2,bee:1,herb:1},desc:'放在花旁。蜜蜂来回采蜜，顺路给菜圃授粉。'},
+ apiary:{table:2,cost:{board:2,bee:4,comb:1},desc:'四格内留花，蜜蜂酿蜜并给菜圃授粉。黄昏后采蜜安全。'},
  salve:{cost:{honey:1,silk:1},desc:'点自己敷药，恢复 38 生命。'},
  lining:{cost:{wool:2,feather:1},desc:'点自己披上，挡寒一个昼夜。'},
  lure:{cost:{shell:1,herb:1},desc:'装在钓竿上，接下来三次下竿更快咬钩。'}
@@ -20,8 +20,7 @@ export const housing=['pigHouse','hareHouse','fishHouse']
 export const exchange={pigHouse:['fruit',2,'wood',3],hareHouse:['mush',1,'carrotSeed',2],fishHouse:['shell',1,'perch',1]}
 export const homeTips={
  burrow:'白天野兔在洞边吃草，拿浆果或胡萝卜可以喂它。',
- hive:'白天有花才酿蜜。用捕虫网捉一只蜂，可以在家引蜂。',apiary:'四格内种花，附近的菜圃也能受益。用铲子可以搬回背包。',
- saltLick:'牦牛会回盐石蹭毛，捡起挂在石上的牛绒。',
+ hive:'先用网捉四只野蜂，再用斧头拆巢取蜂巢块。小心护巢蜂！',apiary:'四格内种花，附近的菜圃也能受益。用铲子可以搬回背包。',
  pond:'青蛙在水边捕蜗牛和飞蛾。冬天池面结冰。',
  web:'白天趁林蛛回巢，轻轻抽出蛛丝。入夜或下雨别靠太近。',
  moleHole:'鼹鼠会把地下的碎石拱出来。过一阵再来捡。',
@@ -29,12 +28,12 @@ export const homeTips={
  pigHouse:'白天用两份浆果换三份木材。',hareHouse:'黄昏后用一份蘑菇换两份胡萝卜种子。',fishHouse:'白天用一枚彩贝换一条花鲈。',
  shellBed:'潮水会带来新的彩贝。能制鱼饵，也能和鱼人换鱼。'
 }
-export const resident={burrow:'rabbit',hive:'bee',apiary:'bee',web:'webSpider',moleHole:'mole',saltLick:'yak',pond:'frog',berry:'turkey',pigHouse:'pig',hareHouse:'hare',fishHouse:'fin',mudVent:'arm',cave:'bat',flower:'butterfly'}
+export const resident={burrow:'rabbit',hive:'bee',apiary:'bee',web:'webSpider',moleHole:'mole',pond:'frog',berry:'turkey',pigHouse:'pig',hareHouse:'hare',fishHouse:'fin',mudVent:'arm',cave:'bat',flower:'butterfly'}
 export const hostile=['webSpider','arm','bat']
-export const gardenProducts={web:'silk',moleHole:'stone',saltLick:'wool',shellBed:'shell',cave:'stone',apiary:'honey',hive:'honey'}
+export const gardenProducts={web:'silk',moleHole:'stone',shellBed:'shell',cave:'stone',apiary:'honey'}
 export function hasProduct(o,now,sky){
  if(o.t==='web'&&(now%DAY>=121||sky?.wet)||o.t==='cave'&&now%DAY>=121)return false
- if(hiveType(o.t))return o.honey>0
+ if(o.t==='apiary')return o.honey>0
  return !!gardenProducts[o.t]&&!(o.again>now)
 }
 export const localAnimal=k=>['yak','pig','hare','fin','webSpider','mole','turkey','arm','bat','rabbit'].includes(k)
@@ -43,7 +42,7 @@ export function homeInfo(o,now){
  if(!o||!homeTips[o.t])return ''
  const tip=homeTips[o.t]
  if(o.again>now)return '还需 '+Math.ceil(o.again-now)+' 秒。'+tip
- if(hiveType(o.t))return (o.honey?'可取蜂蜜 ×'+o.honey+'。':'')+tip
+ if(o.t==='apiary')return (o.honey?'可取蜂蜜 ×'+o.honey+'。':'')+tip
  return tip
 }
 export function interpolate(a,time){
@@ -60,10 +59,10 @@ export function residents(data,all,sky,now,bright){
  const beds=all.filter(o=>(o.t==='bed'&&o.crop||o.t==='bush')&&!o.pollinated)
  const occupied=new Set()
  for(const a of list)if(!a.leaving)occupied.add(a.kind+key(a.home.x,a.home.y))
- const paused=(o,kind)=>o.rest>now||kind==='bee'&&!day||kind==='butterfly'&&!day||
+ const paused=(o,kind)=>o.burn||o.rest>now||kind==='bee'&&!day||kind==='butterfly'&&!day||
   kind==='rabbit'&&(dusk||data.log.pet?.den===key(o.x,o.y))||
   kind==='turkey'&&(dusk||sky.cold||cell(w,o.x,o.y)!==3)||
-  kind==='yak'&&cell(w,o.x,o.y)!==1||kind==='arm'&&cell(w,o.x,o.y)!==4||
+  kind==='arm'&&cell(w,o.x,o.y)!==4||
   kind==='frog'&&sky.cold||kind==='bat'&&!dusk||kind==='webSpider'&&!dusk&&!sky.wet||
   housing.includes(o.t)&&!awake(o.t,dusk)
  function goal(a,o,secs){
@@ -89,11 +88,12 @@ export function residents(data,all,sky,now,bright){
     goal(a,h,1.8);return
    }
    if(kind==='bee'&&a.nectar){
-    o.honey=Math.min(3,(o.honey||0)+1);delete a.nectar
+    if(o.t==='apiary')o.honey=Math.min(6,(o.honey||0)+1)
+    delete a.nectar
    }
    const flower=flowers.find(b=>b!==o&&near(h,b,4.2))
    const crop=beds.find(b=>near(h,b,kind==='bee'?4:2.85))
-   const to=kind==='bee'?(!o.honey||!crop?flower:crop):crop||(r>.62?flower:null)
+   const to=kind==='bee'?(!crop||o.t==='apiary'&&!o.honey?flower:crop):crop||(r>.62?flower:null)
    if(to)goal(a,to,1.8)
    return
   }
@@ -116,14 +116,13 @@ export function residents(data,all,sky,now,bright){
   const options=[]
   for(let n=0;n<8;n++){
    const [i,j]=dirs[(n+turn)%8],x=a.x+i,y=a.y+j
-   if(!near({x,y},h,kind==='yak'?4.6:kind==='bat'?3.9:2.9))continue
-   if(kind==='yak'&&cell(w,x,y)!==1)continue
+   if(!near({x,y},h,kind==='bat'?3.9:2.9))continue
    if(kind!=='bat'&&(!pass(w,x,y)||!cell(w,x,y)||i&&j&&(!pass(w,x,a.y)||!pass(w,a.x,y))))continue
    if(kind==='bat'&&bright(x,y))continue
    options.push({x,y})
   }
   if(flee)options.sort((a,b)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(p.x-a.x,p.y-a.y))
-  if(options.length)goal(a,options[0],flee?.53:kind==='yak'?1.72:kind==='rabbit'||kind==='frog'?.78:1.25)
+  if(options.length)goal(a,options[0],flee?.53:kind==='rabbit'||kind==='frog'?.78:1.25)
  }
  for(const a of list)if(a.resident&&!a.leaving)visit(a)
  const homes=all.filter(o=>resident[o.t]&&near(o,p,18)).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2)
