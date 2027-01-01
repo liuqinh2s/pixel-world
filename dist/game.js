@@ -14,7 +14,7 @@ import {oarSplash} from './inlet.js'
 import {exposure} from './exposure.js'
 import {nature,roots,freshNature,restoreNature} from './ecology.js'
 import {baseLook,readLook,readCloset} from './looks.js'
-import {key,generate,settle,migrateMap,cell,at,pass,solid,put,treeTypes,clamp,pathTo,groundNames,reveal,N,R,hash,project,unproject} from './world.js'
+import {key,generate,settle,migrateMap,cell,at,pass,solid,playable,hasExit,wouldTrapPlayer,restoreFooting,put,treeTypes,clamp,pathTo,groundNames,reveal,N,R,hash,project,unproject} from './world.js'
 import {climate,DAY,PERIOD,seasonNames,weatherNames,treeSeeds,seedNames,crops,harvestFor,dishes,matchDish} from './seasons.js'
 import {newLog,catchNames,species,afloat,sailTo,mooring,startFishing,fishingTick} from './lake.js'
 import {tools,placeable,life,usable,take,wear,storeItem,syncKit} from './gear.js'
@@ -153,11 +153,8 @@ export function loadData(str){
  p.aboard=!!(p.aboard&&inv.boat&&afloat(w,p.x,p.y))
  syncKit(d);migratePack(d)
  if(!dead&&!p.aboard&&!cell(w,p.x,p.y)&&!pass(w,p.x,p.y))throw Error('off map')
+ restoreFooting(d)
  return d
-}
-function playable(w,x,y){
- for(let a of [-.16,.16])for(let b of [-.16,.16])if(!pass(w,x+a,y+b))return false
- return true
 }
 export function session(data,event=()=>{}){
  const {w,p,inv,stats,loot,falls}=data
@@ -532,7 +529,7 @@ export function session(data,event=()=>{}){
   sound('recover');msg('已收回'+name(t)+(t==='bench'?'':'材料'));fx('save')
  }
  function repair(o){
-  if(!ruin(o)||!rescue.restore(o))return msg('先备齐修缮材料，站到残骸旁')
+  if(!ruin(o)||!rescue.restore(o))return msg('先备齐材料，站在残骸旁并留出通路')
   if(o.t==='lamp')lights.push(o)
   msg('已修好'+name(o.t)+(o.contents?.length?' · 找回 '+o.contents.length+' 格物品':''))
  }
@@ -757,10 +754,10 @@ export function session(data,event=()=>{}){
   const fail=check(x,y,mode);if(fail)return msg(fail)
   const action=mode!=='hand'||!!o||!!w.eco.cuts[key(x,y)],steps=pathTo(w,p,x,y,action)
   if(!steps)return msg('这条路走不通')
-  if(action&&solid(mode)&&Math.round(p.x)===x&&Math.round(p.y)===y){
-   const free=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].find(([a,b])=>pass(w,a,b))
-   if(!free)return msg('这里太窄了')
-   steps.push(free)
+  if(action&&solid(mode==='hand'?ruin(o):mode)&&Math.round(p.x)===x&&Math.round(p.y)===y){
+   const free=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].find(([a,b])=>playable(w,a,b)&&!at(w,a,b)?.burn&&hasExit(w,a,b,x,y))
+   if(free)steps.push(free)
+   else if(mode!=='hand')return msg('这里太窄了，给自己留条路')
   }
   route=steps;target={x,y,mode,action}
  }
@@ -833,6 +830,8 @@ export function session(data,event=()=>{}){
   const {x,y,t,mode}=job,k=key(x,y),g=cell(w,x,y),o=at(w,x,y)
   const fail=check(x,y,mode)
   if(fail||near(p,job)>1.57||o?.t!==t){stop();msg(fail||'目标变了');return}
+  // A teammate can enter the tile during the hammer animation.
+  if(solid(mode)&&wouldTrapPlayer(data,x,y)){stop();msg('这里会挡住人，先留出通路');return}
   if(mode==='stone'&&w.eco.cuts[k]){
    inv.stone-=2;w.eco.cuts[k].rinse=rinseTime
    sound('dig');fx('burst',{x,y,t:'water'});msg('开始淘洗 · 金星亮起后空手收金');fx('save');return
@@ -1249,6 +1248,7 @@ export function session(data,event=()=>{}){
    if(!secondary)watch.tick(dt)
    drift(data,dt,input,revive,sound);return
   }
+  if(restoreFooting(data)){stop();msg('已移到旁边的空地');fx('save')}
   p.walking=false
   repel=Math.max(0,repel-dt)
   if(input&&(input[0]||input[1])){stop();walk(...input,dt,false)}

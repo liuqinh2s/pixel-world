@@ -1,4 +1,4 @@
-import {at,key,xy,pathTo} from './world.js'
+import {at,key,xy,pathTo,solid,wouldTrapPlayer} from './world.js'
 import {running} from './tide.js'
 
 // Only the frame survives a fire. A repaired machine can never return
@@ -58,6 +58,7 @@ export function relief(data,eco,burning,{msg,sound,fx}){
  function restore(o){
   const type=ruin(o)
   if(!type||o.burn||data.dead||p.aboard||Math.hypot(p.x-o.x,p.y-o.y)>1.57||at(w,o.x,o.y)!==o)return false
+  if(solid(type)&&wouldTrapPlayer(data,o.x,o.y))return false
   const cost={...repairs[type]}
   if(!Object.entries(cost).every(([k,n])=>data.inv[k]>=n))return false
   for(const [k,n] of Object.entries(cost))data.inv[k]-=n

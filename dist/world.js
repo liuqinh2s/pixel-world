@@ -28,6 +28,42 @@ export const solid=t=>treeTypes.includes(t)||['rack','altar','chest','cellar','v
 export const cell=(w,x,y)=>Math.abs(x)>R+.49||Math.abs(y)>R+.49?0:w.tiles[key(x,y)]
 export const at=(w,x,y)=>w.nodes[key(x,y)]
 export const pass=(w,x,y)=>Math.abs(x)<R+.49&&Math.abs(y)<R+.49&&(!!cell(w,x,y)||!!w.eco?.cuts[key(x,y)]||!!w.eco?.ice&&Math.abs(x)<R-.5&&Math.abs(y)<R-.5)&&!solid(at(w,x,y)?.t)
+const foot=.16,orthogonal=dirs.slice(0,4)
+export function playable(w,x,y){
+ return pass(w,x-foot,y-foot)&&pass(w,x-foot,y+foot)&&pass(w,x+foot,y-foot)&&pass(w,x+foot,y+foot)
+}
+// A diagonal is not an exit between two touching solids. Test the neighbours
+// with the proposed building treated as already present.
+export function hasExit(w,x,y,bx,by){
+ return orthogonal.some(([i,j])=>(x+i!==bx||y+j!==by)&&pass(w,x+i,y+j))
+}
+export function wouldTrapPlayer({w,p,group},x,y){
+ const trapped=q=>{
+  if(q.spirit||q.aboard)return false
+  if(Math.round(q.x-foot)<=x&&x<=Math.round(q.x+foot)&&
+     Math.round(q.y-foot)<=y&&y<=Math.round(q.y+foot))return true
+  const a=Math.round(q.x),b=Math.round(q.y)
+  return Math.abs(a-x)+Math.abs(b-y)===1&&!hasExit(w,a,b,x,y)
+ }
+ return trapped(p)||!!group?.others(p).some(trapped)
+}
+// Only dislodge an invalid footprint. Recenter a clipped edge first, then
+// look outward for nearby ground with room to walk away.
+export function restoreFooting({w,p,dead}){
+ if(dead||p.aboard||playable(w,p.x,p.y))return false
+ const cx=Math.round(p.x),cy=Math.round(p.y)
+ let best=Infinity,spot
+ for(let r=0;r<=2*R&&r-.5<best;r++){
+  for(let i=-r;i<=r;i++)for(const [dx,dy] of [[i,r],[i,-r],[r,i],[-r,i]]){
+   const x=cx+dx,y=cy+dy,d=Math.hypot(x-p.x,y-p.y)
+   if(d>=best||!cell(w,x,y)||!playable(w,x,y)||at(w,x,y)?.burn||!hasExit(w,x,y))continue
+   best=d;spot={x,y}
+  }
+ }
+ if(!spot)return false
+ Object.assign(p,spot,{walking:false});reveal(w,p)
+ return true
+}
 export function put(w,x,y,t,extra={}){return w.nodes[key(x,y)]={x,y,t,...extra}}
 function grow(b,r,u){
  switch(b){

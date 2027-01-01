@@ -90,6 +90,19 @@ test('guest reshapes a tile and builds a campfire that both players see',async()
  assert.ok(Math.abs(at(m.sim.data.w,1,0).fuel-at(d.w,1,0).fuel)<.0001)
  assert.equal(g.inv.campfire,0)
 })
+test('a companion stepping into the build tile before hammer contact blocks placement without payment',()=>{
+ const {s,d,g}=team()
+ d.inv.chest=1
+ s.sim.order(1,0,'chest');advance(s,.16)
+ assert.ok(s.sim.job)
+ g.p.x=1.58;g.p.y=0
+ advance(s,.5)
+ assert.equal(at(d.w,1,0),undefined);assert.equal(d.inv.chest,1)
+ assert.equal(g.p.x,1.58)
+ g.p.x=2
+ s.sim.order(1,0,'chest');advance(s,1)
+ assert.equal(at(d.w,1,0).t,'chest');assert.equal(d.inv.chest,0)
+})
 test('meeting a companion stops alongside them, and short direction taps survive packet coalescing',()=>{
  const {s,g,d}=team()
  g.p.x=3;g.p.y=1
