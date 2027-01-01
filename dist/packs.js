@@ -1,28 +1,86 @@
 import {pull,changeTemp,datesFor,stock} from './pantry.js'
-import {life,take,storeItem} from './gear.js'
+import {treeSeeds} from './seasons.js'
+import {life,take,storeItem,placeable} from './gear.js'
 import {armor,boxSize} from './arsenal.js'
 import {at,pass,cell,key} from './world.js'
 export const baseSize=15
 export const capacity=d=>baseSize+(armor[d.p?.worn?.body?.id]?.space||0)
-export const limit=id=>life(id)||boxSize[id]||['rack','altar','lab','tent','fire','campfire','cage','sprinkler','pot','apiary'].includes(id)?1:
+export const limit=id=>life(id)||boxSize[id]||['pigHouse','hareHouse','rack','altar','lab','tent','fire','campfire','cage','sprinkler','pot','apiary'].includes(id)?1:
  ['meat','darkMeat','roast','bird','bee','butterfly','firefly','fish','perch','carp','moonfish'].includes(id)?8:
  ['wood','stone','flint','gold','arrow','stick','fiber'].includes(id)?30:16
 export const used=inv=>Object.keys(inv).reduce((n,id)=>n+Math.ceil((inv[id]||0)/limit(id)),0)
+// The simulation consumes totals. Only user-arranged stacks need a partition.
+// Reconcile it with the real pantry after harvesting, eating or spoiling.
+// The pantry remains the source of truth for every expiry date.
+const order=(a,b)=>a-b
+function reconcile(d){
+ const groups=d.p?.stacks
+ if(!groups)return
+ for(const [id,rows] of Object.entries(groups)){
+  const size=limit(id),total=d.inv[id]||0
+  if(!total||size===1||!Array.isArray(rows)||rows.length>capacity(d)||
+    rows.some(r=>!Number.isInteger(r?.n)||r.n<1||r.n>size)){delete groups[id];continue}
+  const dates=stock(d,id)
+  let add=total-rows.reduce((n,r)=>n+r.n,0),extra
+  if(dates){
+   const left=new Map()
+   for(const t of dates)left.set(t,(left.get(t)||0)+1)
+   for(const r of rows){
+    const kept=[]
+    for(const t of Array.isArray(r.fresh)?r.fresh:[])if(left.get(t)&&kept.length<size){kept.push(t);left.set(t,left.get(t)-1)}
+    r.fresh=kept;r.n=kept.length
+   }
+   extra=[]
+   for(const [date,n] of left)for(let i=0;i<n;i++)extra.push(date)
+   add=extra.length
+  }
+  for(let i=rows.length-1;add<0&&i>=0;i--){
+   const k=Math.min(-add,rows[i].n)
+   rows[i].n-=k;add+=k
+  }
+  for(let i=0;add>0;i++){
+   const r=rows[i]??={n:0}
+   const k=Math.min(add,size-r.n)
+   r.n+=k;add-=k
+   if(extra)(r.fresh??=[]).push(...extra.splice(0,k))
+   r.fresh?.sort(order)
+  }
+  // Remove the corresponding visual cell, not another stack of that item.
+  let i=0
+  for(let j=0;j<d.slots.length;j++)if(d.slots[j]===id&&rows[i++]?.n===0)d.slots[j]=''
+  groups[id]=rows.filter(r=>r.n)
+  if(groups[id].length<=1)delete groups[id]
+ }
+ if(!Object.keys(groups).length)delete d.p.stacks
+}
+const countFor=(d,id)=>d.p?.stacks?.[id]?.length??Math.ceil((d.inv[id]||0)/limit(id))
+export function occupied(d){
+ reconcile(d)
+ return Object.keys(d.inv).reduce((sum,id)=>sum+countFor(d,id),0)
+}
 export function free(d,id){
- const size=limit(id),n=d.inv[id]||0
- return Math.max(0,(capacity(d)-used(d.inv)+Math.ceil(n/size))*size-n)
+ const size=limit(id)
+ return Math.max(0,(capacity(d)-occupied(d)+countFor(d,id))*size-(d.inv[id]||0))
 }
 export function fits(d,id,r){
  const inv={...d.inv}
  for(const k in r.cost)inv[k]=(inv[k]||0)-r.cost[k]
  inv[id]=(inv[id]||0)+(r.qty||1)
- return used(inv)<=capacity(d)
+ reconcile(d)
+ let count=used(inv)
+ for(const [k,rows] of Object.entries(d.p?.stacks||{})){
+  let spent=r.cost[k]||0,rest=0
+  for(const row of [...rows].reverse()){if(row.n>spent)rest++;spent=Math.max(0,spent-row.n)}
+  count+=Math.max(0,rest-Math.ceil(inv[k]/limit(k)))
+ }
+ return count<=capacity(d)
 }
 export function organize(d){
  const a=d.slots,need={}
  const cap=d.p?capacity(d):Math.max(a.length,baseSize)
- for(const k in d.inv)if(d.inv[k])need[k]=Math.ceil(d.inv[k]/limit(k))
- if(d.p?.torch>0&&!need.torch&&used(d.inv)<cap)need.torch=1
+ if(occupied(d)>cap&&d.p)delete d.p.stacks
+ for(const k in d.inv)if(d.inv[k])need[k]=countFor(d,k)
+ if(d.p?.torch>0&&!need.torch&&Object.values(need).reduce((n,v)=>n+v,0)<cap)need.torch=1
  for(let i=0;i<a.length;i++){
   if(need[a[i]]>0&&i<cap)need[a[i]]--
   else a[i]=''
@@ -36,9 +94,10 @@ export function organize(d){
 }
 export function stackAt(d,i){
  const id=d.slots[i],size=limit(id),index=d.slots.slice(0,i).filter(k=>k===id).length
- const unit=d.kit?.[id]?.[index]
- const expires=id?stock(d,id)?.[index*size]:undefined
- return {id,index,unit,expires,n:Math.max(0,Math.min(size,(d.inv[id]||0)-index*size))}
+ const unit=d.kit?.[id]?.[index],part=d.p?.stacks?.[id]?.[index]
+ const n=part?.n??Math.max(0,Math.min(size,(d.inv[id]||0)-index*size))
+ const fresh=part?.fresh??(id?stock(d,id)?.slice(index*size,index*size+n):undefined)
+ return {id,index,unit,expires:fresh?.[0],fresh,n}
 }
 // Stacks carry their own wear. No object storing units aliases the live kit.
 function remove(d,id,n,index=0){
@@ -47,20 +106,157 @@ function remove(d,id,n,index=0){
   if(id==='can')d.kit.can[0].water=d.p.water
   if(index)d.kit[id].unshift(...d.kit[id].splice(index,1))
   r.unit=take(d,id)
- }else{r.fresh=pull(d,id,n,index*limit(id));d.inv[id]-=n}
+ }else{
+  const rows=d.p?.stacks?.[id],part=rows?.[index]
+  if(part){
+   const dates=stock(d,id)
+   r.fresh=part.fresh?.splice(0,n)
+   for(const t of r.fresh||[])dates.splice(dates.indexOf(t),1)
+   if(!(part.n-=n))rows.splice(index,1)
+   if(rows.length<=1)delete d.p.stacks[id]
+  }else r.fresh=pull(d,id,n,index*limit(id))
+  d.inv[id]-=n
+ }
  return r
 }
-function insert(d,container,stack,cap,cold){
- const {id}=stack
- if(!stack.unit){
-  for(const row of container)if(row.id===id){
-   const k=Math.min(stack.n,limit(id)-row.n)
-   if(k&&stack.fresh){const a=datesFor(d,row,cold);a.push(...stack.fresh.splice(0,k));a.sort((a,b)=>a-b)}
-   row.n+=k;stack.n-=k
-   if(!stack.n)return
-  }
+
+// Keep contents dense for fire, spoilage, repair and old saves. 'cell' is
+// the position in the grid, independent of the object's index in contents.
+export const BOX=32
+export function chestGrid(o){
+ const rows=Array(boxSize[o.t]).fill(null),later=[]
+ for(const row of o.contents||[]){
+  const i=row.cell
+  if(Number.isInteger(i)&&i>=0&&i<rows.length&&!rows[i])rows[i]=row
+  else later.push(row)
  }
- if(container.length<cap&&stack.n){container.push({...stack});stack.n=0}
+ for(const row of later){const i=rows.indexOf(null);if(i>=0)rows[i]=row}
+ return rows
+}
+function bagGrid(d){
+ organize(d)
+ return Array.from({length:capacity(d)},(_,i)=>{
+  const {id,n,unit,fresh}=stackAt(d,i)
+  if(!n)return null
+  return {id,n,...(unit?{unit:{...unit,...(id==='can'&&!d.slots.slice(0,i).includes('can')?{water:d.p.water}:{})}}:{}),
+   ...(fresh?{fresh:[...fresh]}:{})}
+ })
+}
+function writeBag(d,bag){
+ const inv={},kit={},pantry={},parts={}
+ const torch=d.p.torch>0?d.slots.indexOf('torch'):-1
+ d.slots.length=0
+ for(const row of bag){
+  d.slots.push(row?.id||'')
+  if(!row)continue
+  const {id,n,unit,fresh}=row
+  inv[id]=(inv[id]||0)+n
+  if(life(id))(kit[id]??=[]).push(unit||{left:life(id),water:0})
+  if(fresh)(pantry[id]??=[]).push(...fresh)
+  if(limit(id)>1)(parts[id]??=[]).push({n,...(fresh?{fresh} :{})})
+ }
+ // An already lit torch occupies a shortcut, but cannot be stored twice.
+ if(torch>=0&&!inv.torch&&!bag[torch])d.slots[torch]='torch'
+ for(const id of Object.keys(d.inv)){
+  d.inv[id]=0
+  if(d.kit[id])d.kit[id]=[]
+  if(d.log.pantry?.[id])d.log.pantry[id]=[]
+ }
+ Object.assign(d.inv,inv);Object.assign(d.kit,kit)
+ for(const [id,a] of Object.entries(pantry))(d.log.pantry??={})[id]=a.sort(order)
+ for(const id in parts)if(parts[id].length<2)delete parts[id]
+ d.p.stacks=parts
+ d.p.water=kit.can?.[0]?.water||0
+ if(!inv.lantern)d.p.lantern=false
+ if(!inv.umbrella)d.p.umbrella=false
+}
+function fold(rows){
+ const result=[]
+ for(const r of rows.filter(Boolean)){
+  if(!life(r.id))for(const b of result){
+   if(b.id!==r.id)continue
+   const k=Math.min(limit(b.id)-b.n,r.n)
+   if(!k)continue
+   b.n+=k;r.n-=k
+   if(b.fresh){b.fresh.push(...r.fresh.splice(0,k));b.fresh.sort(order)}
+  }
+  if(r.n)result.push(r)
+ }
+ const rank=r=>life(r.id)?0:boxSize[r.id]||placeable.includes(r.id)?1:r.fresh||r.id==='honey'?2:3
+ result.sort((a,b)=>rank(a)-rank(b)||a.id.localeCompare(b.id,'en')||b.n-a.n)
+ return result.concat(Array(rows.length-result.length).fill(null))
+}
+// Execute on private rows. Failed validation, no space, cancellation or
+// partial swaps never leave a debit on one side without the matching credit.
+function arrangeRows(d,o,op,from,to,qty){
+ const cold=o?.t==='cellar'
+ let bag=bagGrid(d),box=o?chestGrid(o).map(r=>{
+  if(!r)return null
+  const copy={...r};delete copy.cell
+  const dates=datesFor(d,copy,cold)
+  if(dates)copy.fresh=[...dates]
+  return copy
+ }):[]
+ if(o&&box.filter(Boolean).length!==(o.contents?.length||0))return 0
+ const grid=i=>i>=BOX?box:bag
+ const index=i=>i>=BOX?i-BOX:i
+ const valid=i=>Number.isInteger(i)&&i>=0&&index(i)<grid(i).length
+ const get=i=>grid(i)[index(i)]
+ const set=(i,r)=>grid(i)[index(i)]=r
+ function convert(r,i,j){
+  if(cold&&grid(i)!==grid(j)&&r.fresh)r.fresh=changeTemp(d,r.fresh,j>=BOX?4:.25)
+  return r
+ }
+ function move(i,j,wanted,swap){
+  if(!valid(i)||!valid(j)||i===j)return 0
+  const a=get(i),b=get(j)
+  if(!a)return 0
+  if(b&&(a.id!==b.id||life(a.id))){
+   if(!swap||wanted<a.n)return 0
+   set(i,convert(b,j,i));set(j,convert(a,i,j))
+   return a.n
+  }
+  const n=Math.min(a.n,wanted,limit(a.id)-(b?.n||0))
+  if(n<=0)return 0
+  const r=convert({...a,n,...(a.fresh?{fresh:a.fresh.splice(0,n)}:{})},i,j)
+  if(b){
+   b.n+=n
+   if(b.fresh){b.fresh.push(...r.fresh);b.fresh.sort(order)}
+  }else set(j,r)
+  if(!(a.n-=n))set(i,null)
+  return n
+ }
+ function quick(i,wanted,existingOnly=false){
+  if(!o||!valid(i)||!get(i))return 0
+  const dst=i>=BOX?bag:box,base=i>=BOX?0:BOX
+  let n=0
+  for(const fill of [true,false]){
+   if(!fill&&existingOnly)break
+   for(let j=0;j<dst.length&&get(i)&&n<wanted;j++)
+    if(!!dst[j]===fill)n+=move(i,j+base,wanted-n,false)
+  }
+  return n
+ }
+ if(!Number.isSafeInteger(qty)||qty<0||qty>30)return 0
+ const wanted=qty||Infinity
+ let moved=0
+ if(op==='move')moved=move(from,to,wanted,true)
+ else if(op==='quick')moved=quick(from,wanted)
+ else if(op==='bag'){bag=fold(bag);moved=1}
+ else if(!o)return 0
+ else if(op==='box'){box=fold(box);moved=1}
+ else if(op==='all'){
+  for(let i=0;i<box.length;i++)moved+=quick(BOX+i,Infinity)
+ }else if(op==='match'||op==='earth'){
+  const types=new Set(box.filter(Boolean).map(r=>r.id))
+  const matches=r=>r&&(op==='match'?types.has(r.id)&&limit(r.id)>1:treeSeeds[r.id]||r.id.startsWith('sod')||r.id==='cube')
+  // Fill partial stacks across the whole box before using any empty cells.
+  for(const partial of [true,false])for(let i=0;i<bag.length;i++)if(matches(bag[i]))moved+=quick(i,Infinity,partial)
+ }
+ if(!moved)return 0
+ writeBag(d,bag)
+ if(o)o.contents=box.flatMap((r,cell)=>r?[{...r,cell}]:[])
+ return moved
 }
 // Ground piles have no slot cap. Equipment and loaded bags are still
 // individual records, and a burned crate retains ownership of its contents.
@@ -187,31 +383,26 @@ export function inventory(d,{msg,fx,sound,stop,name}){
   if(d.dead||p.aboard||!p.worn[slot])return
   stop();removeWear(slot);commit()
  }
+ function arrange(o,op,from=-1,to=-1,qty=0){
+  if(d.dead||o&&(p.aboard||!boxSize[o.t]||o.burn||at(w,o.x,o.y)!==o||Math.hypot(o.x-p.x,o.y-p.y)>1.6))return 0
+  const moved=arrangeRows(d,o,op,from,to,qty)
+  if(moved)commit()
+  return moved
+ }
+ // Traditional transfer() accepts a dense row index, including legacy cargo.
  function transfer(o,into,index,n=Infinity){
-  if(d.dead||p.aboard||!Number.isInteger(index)||index<0||!(n>0)||n!==Math.floor(n))return 0
-  const legacy=o===p.savedCargo&&!!o
-  if(!legacy&&(!boxSize[o?.t]||o.burn||at(w,o.x,o.y)!==o||Math.hypot(o.x-p.x,o.y-p.y)>1.6))return 0
-  const list=legacy?o:(o.contents??=[])
-  if(into){
-   if(legacy)return 0
-   organize(d)
-   const row=stackAt(d,index)
-   if(!row.n)return 0
-   const id=row.id,space=(boxSize[o.t]-list.length)*limit(id)+list.reduce((a,k)=>a+(k.id===id?limit(id)-k.n:0),0)
-   n=Math.min(space,n,row.n)
-   if(!(n>0))return 0
-   const removed=remove(d,id,n,row.index)
-   if(n===row.n)d.slots[index]=''
-   if(o.t==='cellar')removed.fresh=changeTemp(d,removed.fresh,4)
-   insert(d,list,removed,boxSize[o.t],o.t==='cellar')
-  }else{
-   const r=list[index];if(!r)return 0
-   n=Math.min(r.n,free(d,r.id),n)
-   if(!n)return 0
-   const fresh=datesFor(d,r,o.t==='cellar')?.splice(0,n)
-   storeItem(d,r.id,n,r.unit,o.t==='cellar'?changeTemp(d,fresh,.25):fresh)
-   if(!(r.n-=n))list.splice(index,1)
+  if(d.dead||p.aboard||!Number.isInteger(index)||index<0||!(n>0)||n!==Math.floor(n)||!o)return 0
+  if(o!==p.savedCargo){
+   if(!boxSize[o.t]||(!into&&!o.contents?.[index])||(into&&index>=capacity(d)))return 0
+   const pos=into?index:BOX+chestGrid(o).indexOf(o.contents[index])
+   return arrange(o,'quick',pos,-1,n===Infinity?0:Math.min(30,n))
   }
+  if(into||!o[index])return 0
+  const r=o[index]
+  n=Math.min(n,r.n,free(d,r.id))
+  if(!n)return 0
+  storeItem(d,r.id,n,r.unit,datesFor(d,r)?.splice(0,n))
+  if(!(r.n-=n))o.splice(index,1)
   commit();return n
  }
  function acquire(b){
@@ -246,5 +437,21 @@ export function inventory(d,{msg,fx,sound,stop,name}){
   if(raw-rem>1)sound('snap')
   return Math.max(1,Math.ceil(raw*.2),Math.round(rem))
  }
- return {stow,equip,unequip,transfer,acquire,wearDown,absorb}
+ return {stow,equip,unequip,arrange,transfer,acquire,wearDown,absorb}
+}
+// Compact state tag for concurrent gestures. Never trust item data sent by
+// a guest. A changed chest or inventory invalidates the whole gesture.
+export function storageTag(d,o){
+ organize(d)
+ // Light and rain protection tick on the host while the guest is dragging.
+ // Their changing wear is not a slot change. Move the current host unit.
+ const items=[...new Set(d.slots)].map(id=>{
+  const kit=d.kit[id]
+  const units=id==='lantern'||id==='umbrella'?kit?.slice(1):kit
+  return [d.inv[id],units,d.log.pantry?.[id]]
+ })
+ const state=JSON.stringify([d.slots,d.p.water,d.p.stacks,items,o?.contents])
+ let n=0
+ for(let i=0;i<state.length;i++)n=(Math.imul(n,31)+state.charCodeAt(i))|0
+ return n
 }

@@ -1,12 +1,12 @@
 import {at,R} from './world.js'
 import {available,promote} from './backpack.js'
-import {capacity,organize} from './packs.js'
+import {capacity,organize,storageTag} from './packs.js'
 import {readLook} from './looks.js'
 import {recipes} from './game.js'
 
 // The wire format consists of intents. References are resolved against the
 // authoritative world, never accepted as player/item objects from a guest.
-export const intents=new Set(('order approach stop equip unequip discard transfer craft assembly attack collect shear catchBug stalk cast reel accent dodge useWild lightTorch eat repelNight feed recover takeBird withdraw rush inlay turnLamp toggleMachine repair clearRuin fuel brew serve trace grove').split(' '))
+export const intents=new Set(('order approach stop equip unequip discard transfer arrange craft assembly attack collect shear catchBug stalk cast reel accent dodge useWild lightTorch eat repelNight feed recover takeBird withdraw rush inlay turnLamp toggleMachine repair clearRuin fuel brew serve trace grove').split(' '))
 export const chores=new Set('lure install call windUp stew reclaim build send'.split(' '))
 const point=a=>a&&[a.x,a.y]
 const ref=a=>a?.source?.linkId??a?.linkId
@@ -23,8 +23,9 @@ export function encode(d,op,args){
  if(boxes.has(op))return [op,unit(a),b]
  switch(op){
  case 'collect':return [op,ref(a),b?.map(ref),c?.map(ref)]
+ case 'arrange':return [op,unit(a),b,[c??-1,e??-1,args[4]??0],storageTag(d,a)]
  case 'transfer':return [op,unit(a),b,c,e===1,(b?d.slots[c]:a.contents?.[c]?.id)]
- case 'attack':return [op,ref(a),b,c,a?.t==='rack'?unit(a):null]
+ case 'attack':return [op,ref(a),b,c,['rack','web','hive'].includes(a?.t)?unit(a):null]
  case 'catchBug':case 'feed':case 'shear':return [op,ref(a),b]
  case 'cast':return [op,point(a)]
  case 'craft':case 'assembly':return [op,a]
@@ -81,6 +82,11 @@ export function applyOrder(sim,line){
  case 'discard':if(item(a)&&within(b)&&within(c)&&slot(e))return sim.discard(a,b,c,e);break
  case 'equip':case 'eat':case 'useWild':if(item(a))return sim[op](a);break
  case 'unequip':if(a==='head'||a==='body')return sim.unequip(a);break
+ case 'arrange':{
+  const o=a==null?null:node(a)
+  if(a!=null&&!o||!Array.isArray(c)||c.length!==3||!c.every(Number.isSafeInteger)||storageTag(d,o)!==e)return 0
+  return sim.arrange(o,b,...c)
+ }
  case 'transfer':{
   const o=node(a)
   organize(d)

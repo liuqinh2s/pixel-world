@@ -8,7 +8,16 @@ export const wildNames={
  shell:'彩贝',feather:'赤色尾羽',honey:'蜂蜜',salve:'蜂蜜绷带',lining:'绒羽披肩',lure:'贝壳鱼饵',
  kite:'赤翎鸢',frost:'霜背兽',badger:'苔角獾',rabbit:'野兔',guard:'护巢蜂',webSpider:'林蛛',mole:'鼹鼠',yak:'牦牛',turkey:'火鸡',pig:'猪人',hare:'兔人',fin:'鱼人',arm:'泥沼触手',bat:'洞蝠'
 }
+export const durability={web:96,hive:69,pigHouse:3,hareHouse:3,fishHouse:3}
+export const nest=t=>t==='web'||t==='hive'
+export const salvage={
+ web:['silk','silk','silk','chitin'],hive:['comb','honey','honey','honey'],
+ pigHouse:['board','board','cut','hide'],hareHouse:['board','board','wool','veg'],
+ fishHouse:['board','rush','rush','shell']
+}
 export const wildPlans={
+ pigHouse:{table:2,cost:{board:4,cut:2,hide:2},desc:'白天猪人出门巡守。可用两份浆果换木材，或用齿轮换金块。'},
+ hareHouse:{table:2,cost:{board:4,wool:2,veg:3},desc:'黄昏后兔人出门巡守。用一份蘑菇换两份胡萝卜种子。'},
  apiary:{table:2,cost:{board:2,bee:4,comb:1},desc:'四格内留花，蜜蜂酿蜜并给菜圃授粉。黄昏后采蜜安全。'},
  salve:{cost:{honey:1,silk:1},desc:'点自己敷药，恢复 38 生命。'},
  lining:{cost:{wool:2,feather:1},desc:'点自己披上，挡寒一个昼夜。'},
@@ -26,9 +35,9 @@ export function tradeFor(house,payment){
 }
 export const homeTips={
  burrow:'白天野兔在洞边吃草，拿浆果或胡萝卜可以喂它。',
- hive:'先用网捉四只野蜂，再用斧头拆巢取蜂巢块。小心护巢蜂！',apiary:'四格内种花，附近的菜圃也能受益。用铲子可以搬回背包。',
+ hive:'用网捉野蜂。用武器攻破巢可得蜂巢块和蜂蜜，小心护巢蜂！',apiary:'四格内种花，附近的菜圃也能受益。用铲子可以搬回背包。',
  pond:'青蛙在水边捕蜗牛和飞蛾。冬天池面结冰。',
- web:'白天趁林蛛回巢，轻轻抽出蛛丝。拿武器点巢会引出林蛛，雨天和黄昏尤其危险。',
+ web:'白天趁林蛛回巢，轻轻抽出蛛丝。拿武器攻巢会惊动林蛛。拆巢可得蛛丝和甲壳。',
  moleHole:'鼹鼠会把地下的碎石拱出来。过一阵再来捡。',
  mudVent:'橙圈出现时按空格侧闪，等两击落空趁青光反击。远射会引来钻地刺。',plug:'用石镐敲开裂隙岩，露出洞口。',cave:'黄昏后洞蝠飞出，点亮灯火可以避开它们。白天来捡碎石。',
  pigHouse:'白天用两份浆果换三份木材，或用一个齿轮换两块金。',hareHouse:'黄昏后用一份蘑菇换两份胡萝卜种子。',fishHouse:'白天用一枚彩贝换一条花鲈。',
@@ -46,7 +55,7 @@ export const localAnimal=k=>['kite','frost','badger','yak','pig','hare','fin','w
 export const awake=(t,night)=>t==='hareHouse'?night:!night
 export function homeInfo(o,now){
  if(!o||!homeTips[o.t])return ''
- const tip=homeTips[o.t]
+ const tip=homeTips[o.t]+(housing.includes(o.t)?'拿石锤可拆除。':'')
  if(o.t==='mudVent'&&o.rest>now)return '气孔安静了，再过 '+Math.ceil(o.rest-now)+' 秒触手才会回来。'
  if(o.again>now)return '还需 '+Math.ceil(o.again-now)+' 秒。'+tip
  if(o.t==='apiary')return (o.honey?'可取蜂蜜 ×'+o.honey+'。':'')+tip

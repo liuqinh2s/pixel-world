@@ -9,7 +9,7 @@ import {fall,drift} from './afterlife.js'
 import {animals} from './fauna.js'
 import {materials,plans,vein,veinNames} from './materials.js'
 import {maxFuel,burnRate,isHearth,fireLevel,levels,fireRadius,quickFuel,worth,kindling,vegetationFire} from './hearth.js'
-import {wildNames,wildPlans,bugItem,interpolate,homeTips,homeInfo,hiveType,tradeFor,gardenProducts,hasProduct,awake,residents} from './wilds.js'
+import {nest,housing,durability,salvage,wildNames,wildPlans,bugItem,interpolate,homeTips,homeInfo,hiveType,tradeFor,gardenProducts,hasProduct,awake,residents} from './wilds.js'
 import {oarSplash} from './inlet.js'
 import {exposure} from './exposure.js'
 import {nature,roots,freshNature,restoreNature} from './ecology.js'
@@ -194,7 +194,37 @@ export function session(data,event=()=>{}){
  }
  const fauna=animals(data,{sound,msg})
  const watch=frontier(data,{benchNear,msg,fx,sound,eco,stow:bags.stow,burning,fireNearby:()=>fireNearby()})
- const combat=warfare(data,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injure(power,source){
+ // All damage goes through the live node, including arrows in flight and
+ // simultaneous hits. The first lethal hit removes the node before dropping loot.
+ function hitHome(o,amount){
+  const {x,y,t}=o
+  if(at(w,x,y)!==o||o.burn||!durability[t])return
+  const hp=o.integrity??(t==='hive'?69-23*(o.hits||0):durability[t])
+  o.integrity=Math.max(0,hp-amount)
+  if(t==='hive'){delete o.hits;fauna.upset(o,4)}
+  if(t==='web'){
+   o.awakeUntil=data.time+35
+   if(!(o.rest>data.time)&&!w.eco.visitors.some(a=>!a.leaving&&a.kind==='webSpider'&&a.home.x===x&&a.home.y===y)){
+    w.eco.visitors.push({kind:'webSpider',x,y,home:{x,y},since:data.time,resident:true,wait:data.time+.35,seed:hash(x,y,w.seed)*12})
+    sound('pounce')
+   }
+  }
+  const gone=!o.integrity
+  sound(gone?'shatter':t==='web'?'snap':t==='hive'?'axe':'hammer')
+  fx('burst',{x,y,t,mode:'breakHome',last:gone})
+  if(gone){
+   delete w.nodes[key(x,y)]
+   for(const a of w.eco.visitors)if(a.resident&&!a.leaving&&a.home.x===x&&a.home.y===y){
+    a.leaving=data.time||.001;a.until=data.time+1.2;delete a.warn
+   }
+   scatter(x,y,salvage[t],0)
+   msg(name(t)+(nest(t)?'已破坏':'已拆除')+' · '+[...new Set(salvage[t])].map(name).join('、'))
+   stats.dismantled=(stats.dismantled||0)+1
+  }
+  fx('save')
+  return gone
+ }
+ const combat=warfare(data,{hitHome,watch,fx,msg,sound,eco,scatter,damage,stop,walk,injure(power,source){
   if(grace>0)return 0
   const n=bags.absorb(power)
   p.hp-=n;hurt=.38;grace=.20;reason=source+'袭击'
@@ -513,7 +543,9 @@ export function session(data,event=()=>{}){
  // Materials for v5 buildings built before the new recipes.
  const legacyCost={lamp:{wood:2,stone:3,herb:2},tent:{wood:5,fiber:4},fire:{wood:2,fiber:1,stone:1},pot:{wood:3,stone:3}}
  function recover(o){
-  const t=o.t==='ripe'?'bed':o.t;if(!recipes[t]||o!==at(w,o.x,o.y))return
+  const t=o.t==='ripe'?'bed':o.t
+  if(housing.includes(t))return msg('用石锤敲击房屋才能拆除')
+  if(!recipes[t]||o!==at(w,o.x,o.y))return
   if(o.burn||t==='campfire'||data.dead)return
   if(t==='altar'&&watch.tower.log.pos&&near(o,watch.tower.log.pos)===0)delete watch.tower.log.pos
   if(o.contents?.length)return msg('先取出箱里的物品')
@@ -589,6 +621,8 @@ export function session(data,event=()=>{}){
    if((w.eco.soil[key(x,y)]?.wet||0)>40)return '刚浇过水，等它干了再点'
    return ''
   }
+  if(mode==='hammer')return housing.includes(obj?.t)?'':'石锤可拆猪人房、兔人房和鱼人房'
+  if(nest(obj?.t)&&weapons[mode])return ''
   if(mode==='axe'||mode==='pick')return (mode==='axe'?treeTypes.includes(obj?.t)||obj?.t==='hive':['rock','plug'].includes(obj?.t))?'':'没有合适的目标'
   if(mode==='stone'&&cut){
    if(g===8)return '栈桥遮住了水沟，先拆掉栈桥'
@@ -725,18 +759,14 @@ export function session(data,event=()=>{}){
  }
  function order(x,y,mode='hand'){
   if(data.dead||job?.mode==='eat')return
-  if(job?.x===x&&job?.y===y&&job.mode===mode&&accent())return
-  stop();data.started=true
+  if(job?.x===x&&job?.y===y&&job.mode===mode&&(mode==='hammer'||accent()))return
   const o=at(w,x,y),t=o?.t,g=cell(w,x,y)
-  if(t==='web'&&!o.burn&&mode!=='hand'&&weapons[mode]&&usable(data,mode)){
-   if(o.rest>data.time)return msg('巢里暂时没有动静')
-   const existing=w.eco.visitors.find(a=>!a.leaving&&a.kind==='webSpider'&&a.home.x===x&&a.home.y===y)
-   if(existing)return attack(existing,mode)
-   if(near(p,o)>11)return msg('走近些再挑动蛛巢')
-   o.awakeUntil=data.time+35
-   const spider={kind:'webSpider',x,y,home:{x,y},since:data.time,resident:true,wait:data.time+.35,seed:hash(x,y,w.seed)*12}
-   w.eco.visitors.push(spider);sound('pounce');msg('蛛巢惊动了 · 按住攻击，移动可躲避')
-   return attack(spider,mode)
+  // Repeated taps must not restart the wind-up before the weapon connects.
+  if(nest(t)&&combat.swing?.a===o)return
+  stop();data.started=true
+  if(nest(t)&&!o.burn&&weapons[mode]&&!(t==='hive'&&mode==='axe')&&
+     (mode!=='hand'?usable(data,mode):t==='hive'||!hasProduct(o,data.time,sky))){
+   return attack(o,mode)
   }
   if(t==='rack'&&mode!=='shovel'&&mode!=='study'&&!o.burn)return attack(o,mode)
   if(t==='rack'&&mode==='shovel')mode='hand'
@@ -760,6 +790,7 @@ export function session(data,event=()=>{}){
    else if(mode!=='hand')return msg('这里太窄了，给自己留条路')
   }
   route=steps;target={x,y,mode,action}
+  if(mode==='hand'&&t==='pot'&&o.dish)target.meal=o.finish
  }
  function start(){
   const {x,y,mode}=target,o=at(w,x,y),t=o?.t
@@ -787,6 +818,12 @@ export function session(data,event=()=>{}){
     else msg(panStatus(w,c))
     return
    }
+   if(target.meal!=null&&(t!=='pot'||target.meal!==o.finish)){stop();return msg('料理已取走')}
+   if(t==='pot'&&o.dish){
+    stop()
+    if(o.finish<=data.time)return serve(o)
+    return msg(name(o.dish)+' · 还需 '+Math.ceil(o.finish-data.time)+' 秒')
+   }
    if(homeTips[t]&&!hasProduct(o,data.time,sky)){
     stop();return msg(homeInfo(o,data.time))
    }
@@ -812,6 +849,12 @@ export function session(data,event=()=>{}){
    sound(t==='cage'?'wings':'plant');fx('save');return
   }
   if(mode==='seed'||sowId(mode)){stop();return plant(o,mode==='seed'?mode:sowId(mode))}
+  if(mode==='hammer'||mode==='axe'&&t==='hive'){
+   const hammer=mode==='hammer'
+   job={x,y,mode,t,dx,dy,node:o,tool:mode,length:.52,progress:0,
+    count:hammer?o.integrity??3:Math.ceil((o.integrity??(69-23*(o.hits||0)))/23),hit:false,perfect:false}
+   return
+  }
   const axe=mode==='axe',mining=mode==='pick',build=placeable.includes(mode)
   job={x,y,mode,t,dx,dy,filling:mode==='pour'&&!cell(w,x,y),tool:axe?'axe':mining?'pick':build?'hammer':['dig','channel','dismantle'].includes(mode)?'spade':null,
     length:axe||mining?.52:mode==='torch'?.58:mode==='pour'?.8:build?.55:.37,progress:0,count:axe||mining?Math.max(1,3-(o?.hits||0)):1,hit:false,perfect:false}
@@ -830,7 +873,7 @@ export function session(data,event=()=>{}){
   const {x,y,t,mode}=job,k=key(x,y),g=cell(w,x,y),o=at(w,x,y)
   const fail=check(x,y,mode)
   if(fail||near(p,job)>1.57||o?.t!==t){stop();msg(fail||'目标变了');return}
-  // A teammate can enter the tile during the hammer animation.
+  // A teammate can enter the tile while the structure is being built.
   if(solid(mode)&&wouldTrapPlayer(data,x,y)){stop();msg('这里会挡住人，先留出通路');return}
   if(mode==='stone'&&w.eco.cuts[k]){
    inv.stone-=2;w.eco.cuts[k].rinse=rinseTime
@@ -843,6 +886,12 @@ export function session(data,event=()=>{}){
    if(!p.torch){take(data,'torch');p.torch=85}
    burning.ignite(o||put(w,x,y,'deck'));fx('save');return
   }
+  if(mode==='hammer'||mode==='axe'&&t==='hive'){
+   if(o!==job.node){stop();return}
+   damage(mode)
+   if(hitHome(o,mode==='hammer'?1:job.perfect?69:23)||!inv[mode])job.count=1
+   return
+  }
   if(mode==='axe'||mode==='pick'){
    if(p.wet>=35&&!(p.gripUntil>data.time)){
     p.swings=(p.swings||0)+1
@@ -852,7 +901,6 @@ export function session(data,event=()=>{}){
      sound('slip');msg('手太湿，'+name(mode)+'滑落了！');return
     }
    }
-   if(t==='hive'){fauna.upset(o,4);sound('axe')}
    o.hits=(o.hits||0)+1;damage(mode)
   }
   if(job.perfect){sound('hup');fx('burst',{x,y,t:'perfect'})}
@@ -950,9 +998,6 @@ export function session(data,event=()=>{}){
     if(mode==='tent')data.home=k
    }
    msg(mode==='sprinkler'?'灭火器就位 · 先加燃料，再点开机':'已建好'+name(mode));if(!inv[mode])fx('resetMode')
-  }else if(mode==='axe'&&t==='hive'){
-   removeHost(o);delete w.nodes[k]
-   scatter(x,y,['comb','honey','honey','honey'],0);sound('shatter');msg('蜂巢裂开了 · 拿到蜂巢块赶快跑')
   }else if(mode==='axe'){
    const sign=Math.sign(job.dx)||(hash(x,y,w.seed)>.5?1:-1)
    falls.push({x,y,t,sign,start:data.time,bonus:job.perfect})
@@ -1155,8 +1200,11 @@ export function session(data,event=()=>{}){
   fx('burst',{...o,t:'ignite'});sound('boil');msg(name(dish)+' · 正在炖煮');fx('save')
  }
  function serve(o){
-  if(o!==at(w,o.x,o.y)||o.t!=='pot'||!o.dish||o.finish>data.time)return
-  give(o.dish,1,undefined,[o.finish+DAY*8]);fx('burst',{...o,t:'collect'});o.dish=null;delete o.finish;delete o.done;sound('pickup');fx('save')
+  if(data.dead||p.aboard||near(p,o)>1.6||o.burn||o!==at(w,o.x,o.y)||o.t!=='pot'||!o.dish||o.finish>data.time)return
+  const dish=o.dish,expiry=o.finish+DAY*8
+  o.dish=null;delete o.finish;delete o.done
+  if(expiry<=data.time){compost(data,o,1);msg('料理已变质')}else give(dish,1,undefined,[expiry])
+  fx('burst',{...o,t:'collect'});sound('pickup');fx('save');return true
  }
  function updateGrowth(dt=1,sleeping=false){
   tendPantry(data,give,msg)

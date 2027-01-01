@@ -3,10 +3,11 @@ import {ruin,repairs} from './relief.js'
 import {trails} from './paths.js'
 import {panStatus} from './tide.js'
 import {nightWatch,watchStatus} from './watch.js'
-import {creation,storage,groundMenu} from './fieldbook.js'
+import {storage} from './storage.js'
+import {creation,groundMenu} from './fieldbook.js'
 import {stationTier,boxSize,weapons,armor} from './arsenal.js'
 import {openSlot,SlotChanged} from './archive.js'
-import {tradeFor,bugItem} from './wilds.js'
+import {nest,housing,tradeFor,bugItem} from './wilds.js'
 import {makeSound} from './sound.js'
 import {canCarry} from './carry.js'
 import {source,vein,veinNames} from './materials.js'
@@ -213,19 +214,21 @@ function coords(x,y){return coordinates(x,y,innerWidth,orient)}
 function local(a,b){let [x,y]=coords(a,b),[w,h]=size();return [x*canvas.width/w,y*canvas.height/h]}
 function toCss(x,y){let [w,h]=size();return [w*x/canvas.width,h*y/canvas.height]}
 function release(){
- pressed.clear();touch.reset();sim?.reel(false);pack.cancel()
+ pressed.clear();touch.reset();sim?.reel(false);pack.cancel();boxView?.cancel()
  $('stick').style.display='none';$('tip').textContent='';view?.hover(null)
 }
 function close(){
  if(rooms?.joining||badSave||changedElsewhere||data?.dead&&!rooms?.active)return
  if(menu==='lobby'&&location.hash.startsWith('#camp='))history.replaceState(null,'',location.pathname+location.search)
- overlay.hidden=true;menu='';release();mix.focus();last=performance.now();dirty=true
+ overlay.hidden=true;menu='';release();boxView=null;mix.focus();last=performance.now();dirty=true
 }
 function dialog(title,html,id='other',locked=false){
  if(changedElsewhere&&id!=='conflict')return
  const opening=overlay.hidden
- menu=id;pack.toggle(false);release();if(opening){quiet();if(id!=='pause'&&!locked){mix.focus();mix.play('page')}}
- overlay.hidden=false;$('paneltitle').textContent=title;$('close').hidden=locked
+ boxView?.cancel();boxView=null
+ menu=id;overlay.dataset.menu=id;pack.toggle(false);release();if(opening){quiet();if(id!=='pause'&&!locked){mix.focus();mix.play('page')}}
+ const glyph={storage:'chest',ground:'bag',pause:'pause',slots:'tent',build:'make',map:'map',trails:'study',watch:'star',pot:'pot',hearth:'fire',lobby:'campfire',building:'hammer'}[id]
+ overlay.hidden=false;$('paneltitle').innerHTML=glyph?pic(glyph):'';$('paneltitle').append(title);$('close').hidden=locked
  $('content').innerHTML=html;$('content').scrollTop=0;$('finger').hidden=true
 }
 function button(text,id,primary=false){return '<button id="'+id+'" class="'+(primary?'primary':'')+'">'+text+'</button>'}
@@ -270,7 +273,7 @@ function pause(){
   return
  }
  dialog('暂停 · '+slotLabel,'<p>世界种子 '+data.w.seed+'　<span id="savedState">正在保存</span></p><div class="choices">'+
- button('继续游戏','resume',true)+button('好友联机 · 最多 4 人','openRoom')+button('捏人换装','dressPause')+'<div class="row">'+button('声音 '+(pref.sound?'开':'关'),'sound')+button('人声 '+(pref.voice?'开':'关'),'voice')+'</div><div class="row">'+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+button('生存手册','help')+'</div><div class="row">'+button('切换横竖屏','rotate')+button('情景开局与存档','slots')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div></div>','pause')
+ button(pic('day')+'继续游戏','resume',true)+button(pic('campfire')+'好友联机 · 最多 4 人','openRoom')+button(pic('hood')+'捏人换装','dressPause')+'<div class="row">'+button('声音 '+(pref.sound?'开':'关'),'sound')+button('人声 '+(pref.voice?'开':'关'),'voice')+'</div><div class="row">'+button('动效 '+(pref.reduced?'精简':'完整'),'motion')+button('生存手册','help')+'</div><div class="row">'+button('切换横竖屏','rotate')+button('情景开局与存档','slots')+'</div><div class="row">'+button(landscape?'退出全屏':'横屏全屏','full')+button(iso?'改用正交俯视':'对比菱形视角','projection')+'</div><div class="row">'+button('新手指引','again')+button('新世界','new')+'</div></div>','pause')
  on('openRoom',()=>rooms.open())
  const state=$('savedState')
  save().then(ok=>state.textContent=ok?'已保存在此浏览器':'进度暂未保存')
@@ -301,8 +304,8 @@ function pause(){
 function manual(){
  dialog('生存手册','<p>点空地走过去，拖动控制方向，双指缩放。竖屏时快捷栏在底边，横屏时在左边。点背包图标展开。点物品拿起，再点一次放下。拖到别的格子可换位，拖到地面放下这一格的整叠物品。同一格能放多种物品，点物品堆可挑选或全部拾取。</p>'+
  '<p>捡枯枝得树枝，捡碎石得燧石，做石斧，拿斧点树。选石镐点岩石。金光一闪时再点目标能重击。点掉落物捡起这次砍伐或开采的收获。满包也能制作，装不下的成品留在脚边。</p>'+
- '<p>打开箱子后点物品即可存取。格子左侧的色柱越短，食物越接近变质。绿色新鲜，黄色优先吃，红色即将变质。一叠食物以最早变质的那份为准。</p>'+
- '<p>选中食物点自己吃，选浆果或胡萝卜点野兔交朋友。选干草、木材等点石灶添柴，空手点石灶能看燃料和火势。拿生食点火烤熟。锅里放四份食材和一份木材。</p>'+
+ '<p>打开箱子，点物品存取，拖到目标格换位或叠放。长按可拆分，也可以开「点选移位」依次点两格。点「存入同类」会优先补满箱里已有的堆叠，两边的「整理」各管一边。格子左侧的色柱越短，食物越接近变质。绿色新鲜，黄色优先吃，红色即将变质。一叠食物以最早变质的那份为准。</p>'+
+ '<p>选中食物点自己吃，选浆果或胡萝卜点野兔交朋友。选干草、木材等点石灶添柴，空手点石灶能看燃料和火势。拿生食点火烤熟。锅里放四份食材和一份木材。出锅后点锅直接取餐。</p>'+
  '<p>天黑后看不见路。拿火把点自己照明，点树木、草和木建筑引火。清掉一整圈可燃物，包括树桩，防止火势蔓延。夏日烈阳下会反复起火，先用水壶、粪肥或冰块灭火。空手只能拍灭烟点，扣 5 生命。雪球灭火器要加燃料并手动开机。</p>'+
  '<p>雨水会消耗炉火和火把。湿度到 35% 后砍树、开矿可能脱手。靠火能烘干。烧焦的树桩能收木炭。选树种后点空地连种，也可以拖出一排。</p>'+
  '<p>用铲子先铲地皮，再铲裸土挖沟得到土块。也能拖一条线连续开沟。选土块回填，再铺地皮。铲子可以挖掉树桩或回收栈桥。</p>'+
@@ -310,12 +313,13 @@ function manual(){
  '<p>生鲜存 5 天，料理存 8 天，蜂蜜不限期。先吃最早过期的，过期后成为粪肥。二阶冰窖能把剩余期限延长至四倍。</p>'+
  '<p>做齿轮研究台，放到空地，靠近它制作雨伞、钓竿、浇水壶和木舟。绿条表示耐久。选雨伞撑开，拿壶点水面装水，点地浇水。选木舟点水边下水，再点陆地收船。</p>'+
  '<p>拿钓竿点水面，鱼漂下沉时按住收线，松手回退，指针留在绿色区。冬天能走上冰面，下竿时自动凿冰。</p>'+
- '<p>在「制作」的「工具」页做捕虫网。晴天点花上的蝴蝶，选中蝴蝶点空地种花。捉四只野蜂，再拿斧头拆巢取蜂巢块。逃离护巢蜂，造蜂箱，周围留花。傍晚取蜜，铲子能搬走蜂箱。</p>'+
+ '<p>在「制作」的「工具」页做捕虫网。晴天点花上的蝴蝶，选中蝴蝶点空地种花。捉四只野蜂，再用武器或石斧攻破野蜂巢取蜂巢块。逃离护巢蜂，造蜂箱，周围留花。傍晚取蜜，铲子能搬走蜂箱。</p>'+
  '<p>黄昏去暗处的芦苇边捉萤火虫，做手提灯。提灯拿起就亮，收起后不耗耐久。夜里灯光能挡住林蛛、洞蝠和夜魇。</p>'+
+ '<p>在「工具」里做石锤，选中后点猪人房、兔人房或鱼人房拆除。靠近蒸汽炼金炉，在「营地」里学做猪人房和兔人房。</p>'+
  '<p>点猪人房可用两份浆果换三份木材，也可用一个齿轮换两块金。拿彩贝去鱼人房能换鱼。兔人只在黄昏后开门，喜欢蘑菇。采有火鸡的果丛能捡到尾羽，配上牦牛绒可做披肩。</p>'+
  '<p>入夜去草甸，趁牛群熟睡剪毛。捡粪肥给菜圃施肥。小雀飞走时可能留下杂种子，冬天除外。用种子引鸟入陷阱，放进鸟笼，喂生蔬菜换对应的种子。选种子点空菜圃播种。做一本野外手册，查看土壤、树荫和生物习性。</p>'+
  '<p>靠近石灶恢复精神，饱食超过 55 时还能回血。夜魇怕火，点它能消耗 3 精神击退。黄昏后可以进帐篷过夜。</p>'+
- '<p>点生物攻击，按住右下按钮或 F 连击。未选武器时可以出拳。敌人蓄力时走开，再回身追击。用武器挑动蛛巢可以引出林蛛。</p><p>随身 15 格，帆布背包另加 8 格。背包与护甲占同一个位置，卸下的背包保留扩展格物品。点装备取下，点空位制作。</p><p>键盘移动 WASD，数字键选格，空格互动，B 制作，I 背包，M 地图，C 换装，Esc 取消或暂停。</p><div class="row">'+button('返回','back')+'</div>')
+ '<p>点生物攻击，按住右下按钮或 F 连击。未选武器时可以出拳。敌人蓄力时走开，再回身追击。白天空手抽蛛丝，拿武器攻破蜘蛛巢可得蛛丝和甲壳，小心林蛛。</p><p>随身 15 格，帆布背包另加 8 格。背包与护甲占同一个位置，卸下的背包保留扩展格物品。点装备取下，点空位制作。</p><p>键盘移动 WASD，数字键选格，空格互动，B 制作，I 背包，M 地图，C 换装，Esc 取消或暂停。</p><div class="row">'+button('返回','back')+'</div>')
  on('back',pause)
 }
 function newWorld(){
@@ -338,7 +342,7 @@ function choice(k,title,desc,extra='',dim=false){
  return '<button data-item="'+k+'" class="'+(dim?'dim':'')+'"><span class="art">'+pic(k)+'</span><div>'+title+extra+'<small>'+desc+'</small></div></button>'
 }
 function showBox(o){
- boxView={o,check:storage({sim,o,dialog,on,button,close,refresh:()=>{dirty=true;pack.render()}})}
+ boxView=storage({sim,o,dialog,on,button,coords,close,refresh:()=>{dirty=true;pack.render()}})
 }
 function build(table=sim.benchNear(),tab=table?'tech':'hand'){
  if(data.p.aboard)return note('先上岸再制作')
@@ -453,8 +457,11 @@ function map(){
   sim.approach(node.x,node.y)
  })
 }
+game.addEventListener('pointerdown',e=>{
+ if(e.isPrimary===false){pack.cancel();if(boxView){boxView.cancel();e.stopPropagation();e.preventDefault()}}
+},true)
 const reelInput=reelGuard()
-const pack=backpack({sound:id=>mix.play(id),state:()=>({data,mode}),coords,size,select:setMode,refresh:()=>dirty=true,save,build,
+const pack=backpack({sound:id=>mix.play(id),state:()=>({data,mode}),arrange:(...args)=>sim.arrange(null,...args),coords,size,select:setMode,refresh:()=>dirty=true,save,build,
  discard(id,e,i){
   if(data.p.aboard){note('上岸后再把东西放到地上');return false}
   const a=view.pick(...local(e.clientX,e.clientY),'dropSite')
@@ -466,6 +473,7 @@ const pack=backpack({sound:id=>mix.play(id),state:()=>({data,mode}),coords,size,
 $('worn').onclick=e=>{
  const slot=e.target.closest('[data-gear]')?.dataset.gear
  if(!slot)return
+ if(slot==='sort'){sim.arrange(null,'bag');dirty=true;pack.render();return}
  if(slot==='legacy')return showBox(data.p.savedCargo)
  if(slot==='hand')return mode==='hand'?build(sim.benchNear(),'arms'):setMode('hand')
  if(!data.p.worn[slot])return build(sim.benchNear(),'suit')
@@ -668,7 +676,7 @@ function speak(dt){
 function showTooltip(){
  const a=view.focus,tip=$('tip')
  if(menu||data.dead||talkTime||sim.fishing||sim.target||!a||!a.t||mode!=='hand'||sim.dark()&&!sim.eco.bright(a.x,a.y)){if(tip.textContent)tip.textContent='';return}
- const title=a.foe?name(a.t)+' · 攻击':a.burn?(a.burn.lit?'着火了 · 浇水灭火':'冒烟 · 空手拍灭 −5 或浇水'):a.charred?'收取木炭':isHearth(a.t)&&!a.drop?name(a.t)+' · '+levels[fireLevel(a.fuel)].title+' '+Math.ceil(a.fuel/burnRate(sim.sky))+' 秒':a.t==='rock'?veinNames[vein(data.w,a.x,a.y)]:a.yak?a.yak.asleep?'牦牛 · 熟睡中':'牦牛 · 入夜后剪毛':a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?a.pileCount>1?'查看地上 '+a.pileCount+' 组物品':'拾取 '+name(a.t)+(a.drop.n>1?' ×'+a.drop.n:'')+(a.drop.cargo?.length?' · 内有 '+a.drop.cargo.length+' 格':''):a.t==='ripe'?'收获 '+name(a.crop):a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
+ const title=a.foe?name(a.t)+' · 攻击':a.burn?(a.burn.lit?'着火了 · 浇水灭火':'冒烟 · 空手拍灭 −5 或浇水'):a.charred?'收取木炭':isHearth(a.t)&&!a.drop?name(a.t)+' · '+levels[fireLevel(a.fuel)].title+' '+Math.ceil(a.fuel/burnRate(sim.sky))+' 秒':a.t==='rock'?veinNames[vein(data.w,a.x,a.y)]:a.yak?a.yak.asleep?'牦牛 · 熟睡中':'牦牛 · 入夜后剪毛':a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?a.pileCount>1?'查看地上 '+a.pileCount+' 组物品':'拾取 '+name(a.t)+(a.drop.n>1?' ×'+a.drop.n:'')+(a.drop.cargo?.length?' · 内有 '+a.drop.cargo.length+' 格':''):a.t==='ripe'?'收获 '+name(a.crop):nest(a.t)&&!a.drop&&weapons[mode]&&mode!=='hand'?name(a.t)+' · 攻击':housing.includes(a.t)&&mode==='hammer'?name(a.t)+' · 拆除':a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
  if(tip.textContent!==title)tip.textContent=title
  let [x,y]=toCss(...view.screen(a.x,a.y))
  tip.style.left=clamp(x+16,6,size()[0]-tip.offsetWidth-6)+'px';tip.style.top=clamp(y-44,6,size()[1]-45)+'px'
@@ -678,7 +686,7 @@ function interact(a){
  if(!a)return
  if(a.packet)return openWatch(true)
  if(a.foe)return sim.attack(a.foe,mode)
- if(!a.drop&&(a.t==='rack'||a.t==='web')&&weapons[mode])return sim.order(a.x,a.y,mode)
+ if(!a.drop&&!a.burn&&(a.t==='rack'||nest(a.t))&&weapons[mode])return sim.order(a.x,a.y,mode)
  if(a.yak)return mode==='razor'?sim.shear(a.yak):note('牦牛 · 入夜睡熟后用剃刀剪毛，粪肥可施肥')
  if(a.burn)return sim.order(a.x,a.y,['ice','manure','can'].includes(mode)?mode:'hand')
  if(mode==='net'&&a.bug)return sim.catchBug(a.bug)
@@ -698,7 +706,9 @@ function interact(a){
  if(mode==='torch'&&(kindling(a.t)||cell(data.w,a.x,a.y)===8))return sim.order(a.x,a.y,mode)
  if(tradeFor(a.t,mode))return sim.order(a.x,a.y,mode)
  if(treeTypes.includes(a.t)||a.t==='rock'||a.t==='plug')return sim.order(a.x,a.y,mode)
- if(a.t==='hive'&&mode==='axe'||mode==='pick'&&data.w.eco.ice&&!cell(data.w,a.x,a.y)||a.t==='cage'&&['bird','veg','tomato','turnip','corn','pumpkin'].includes(mode))return sim.order(a.x,a.y,mode)
+ if(boxSize[a.t]||a.t==='pot'&&a.dish)return sim.order(a.x,a.y,'hand')
+ if(mode==='hammer'&&housing.includes(a.t))return sim.order(a.x,a.y,mode)
+ if(mode==='pick'&&data.w.eco.ice&&!cell(data.w,a.x,a.y)||a.t==='cage'&&['bird','veg','tomato','turnip','corn','pumpkin'].includes(mode))return sim.order(a.x,a.y,mode)
  if((quickFuel(mode)||food[mode])&&isHearth(a.t)||a.t==='sprinkler'&&quickFuel(mode))return sim.order(a.x,a.y,mode)
  if(!a.t&&mode==='stone'&&data.w.eco.cuts[key(a.x,a.y)])return sim.order(a.x,a.y,mode)
  if(!a.t&&mode==='rod'&&!cell(data.w,a.x,a.y))return sim.cast(a)
@@ -847,7 +857,7 @@ function frame(now){
  rooms.update()
  if(rooms.active&&menu==='storage'&&boxView){
   const {o,check}=boxView
-  if(!Array.isArray(o)&&(o!==at(data.w,o.x,o.y)||o.burn?.lit)){close();note('储物箱已不可用')}
+  if(!Array.isArray(o)&&(o!==at(data.w,o.x,o.y)||o.burn||Math.hypot(o.x-data.p.x,o.y-data.p.y)>1.85)){close();note('储物箱已不可用')}
   else check()
  }
  if(!document.hidden&&!menu){

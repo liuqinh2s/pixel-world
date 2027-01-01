@@ -141,3 +141,38 @@ test('touch carry between rows, paging and rotating preserve the equipped tool a
  dom.belt.onpointerup(move)
  assert.deepEqual(drops,[['wood',short]])
 })
+
+test('touch storage crosses panes after rotation, cancellation and stale gestures never transfer anything',async t=>{
+ setup(t)
+ const {storage}=await import('../dist/storage.js')
+ const {session,newGame}=await import('../dist/game.js')
+ const {put}=await import('../dist/world.js')
+ const {coordinates}=await import('../dist/controls.js')
+ const d=newGame(731),sim=session(d),o=put(d.w,1,0,'chest',{contents:[{id:'stone',n:3}]})
+ sim.stow('wood',12)
+ const dom={},make=id=>dom[id]??={id,hidden:true,style:{},classList:{add(){},remove(){}},lastElementChild:{},
+  clientHeight:240,clientWidth:844,scrollTop:0,scrollHeight:240,
+  setAttribute(){},setPointerCapture(){},getBoundingClientRect:()=>({top:0,right:320}),querySelector:make}
+ document.getElementById=make
+ const original=globalThis.cancelAnimationFrame
+ globalThis.cancelAnimationFrame=()=>{}
+ t.after(()=>{globalThis.cancelAnimationFrame=original})
+ const live=storage({sim,o,dialog(){},button:()=>'',on:(id,f)=>make(id).onclick=f,close(){},refresh(){},coords:(x,y)=>coordinates(x,y,390,true)})
+ const slot=cell=>({...make('cell'+cell),dataset:{cell:String(cell)},closest(){return this}})
+ const start={pointerType:'touch',pointerId:2,button:0,isPrimary:true,target:slot(0),clientX:220,clientY:533,preventDefault(){}}
+ const end={...start,clientX:220,clientY:103}
+ const h=dom['.holds']
+ document.elementFromPoint=()=>slot(32)
+ h.onpointerdown(start);h.onpointermove(end)
+ assert.equal(dom.dragItem.hidden,false)
+ h.onpointercancel(end);h.onpointerup(end)
+ assert.equal(dom.dragItem.hidden,true);assert.equal(d.inv.wood,12)
+ h.onpointerdown(start);h.onpointermove(end)
+ o.contents[0].n=4
+ h.onpointerup(end)
+ assert.equal(d.inv.wood,12);assert.equal(o.contents[0].n,4)
+ h.onpointerdown(start);h.onpointermove(end);h.onpointerup(end)
+ assert.equal(d.inv.stone,4);assert.equal(o.contents[0].id,'wood')
+ h.onpointerdown(start);h.onpointermove(end);live.cancel();h.onpointerup(end)
+ assert.equal(d.inv.stone,4);assert.equal(o.contents[0].n,12)
+})

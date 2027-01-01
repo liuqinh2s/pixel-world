@@ -3,6 +3,7 @@ import {addFood} from './pantry.js'
 import {arms} from './arsenal.js'
 export const tools={
  ...arms,
+ hammer:{label:'石锤',life:48,cost:{stick:3,stone:3,fiber:2},desc:'点猪人房、兔人房或鱼人房，连续敲三下拆除，回收部分建材。'},
  axe:{label:'石斧',life:36,cost:{stick:1,flint:1},desc:'点树砍伐。斧刃亮起时再点树，可以重击。'},
  pick:{label:'石镐',life:36,cost:{stick:2,flint:2},desc:'点岩石开采。冬天可凿冰，每处得 3 块。'},
  shovel:{label:'铲子',life:48,cost:{stick:2,flint:2},table:true,desc:'连铲两次挖沟。引入湖水后，拿 2 碎石点沟淘金。'},
@@ -15,7 +16,7 @@ export const tools={
  umbrella:{label:'雨伞',life:180,cost:{wood:2,fiber:4,herb:1},table:true,desc:'选中撑伞，挡雨、遮阳。仅在雨中或酷暑消耗耐久。'},
  boat:{label:'木舟',life:20,cost:{wood:8,fiber:4},table:true,desc:'点岸边的水下水，点水面划行，点岸上收船。每次上岸消耗一次耐久。'}
 }
-export const placeable=['cellar','chest','vault','rack','altar','bench','lab','sprinkler','trap','cage','campfire','apiary','fire','tent','bed','pot','bridge','lamp']
+export const placeable=['pigHouse','hareHouse','cellar','chest','vault','rack','altar','bench','lab','sprinkler','trap','cage','campfire','apiary','fire','tent','bed','pot','bridge','lamp']
 export const life=id=>tools[id]?.life
 export const condition=(d,id)=>d.kit[id]?.[0]?.left??life(id)
 export const usable=(d,id)=>d.inv[id]>0&&(!life(id)||condition(d,id)>0)

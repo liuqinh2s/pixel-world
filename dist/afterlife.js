@@ -27,6 +27,7 @@ export function fall(data,reason){
   const {id,...unit}=p.worn[slot];delete p.worn[slot]
   ground(data,{id,grave,unit,...(armor[id].space?{cargo:[]}:{}),slot:n++},center.x,center.y)
  }
+ delete p.stacks
  delete p.hand
  for(const [id,count] of Object.entries(inv)){
   if(count<1)continue

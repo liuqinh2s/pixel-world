@@ -37,7 +37,7 @@ export const arms={
 }
 export const extra={
  arrow:{...item('羽箭',{stick:2,flint:1},1,'一次制成六支，搭配猎弓。'),qty:6},
- chest:item('储物箱',{board:2},1,'存放 10 格物品，可整叠或逐个存取。'),
+ chest:item('储物箱',{board:2},1,'存放 10 格物品。拖动换格，长按拆分，点「存入同类」快速补货。'),
  cellar:item('冰窖',{gear:1,ice:3,board:1},2,'储藏 12 格。保鲜时间延长至四倍，取出后正常消耗。'),
  vault:item('包边大箱',{board:4,cut:2,gold:2},2,'存放 20 格物品。'),
  rack:item('练习草靶',{wood:2,fiber:3},0,'放在空地，点它练习攻击。近战练习不损耗武器。'),

@@ -1,5 +1,5 @@
 import {remaining,freshness,freshnessBar} from './pantry.js'
-import {organize,stackAt,capacity,used,baseSize} from './packs.js'
+import {organize,stackAt,capacity,occupied,baseSize} from './packs.js'
 import {weapons,armor} from './arsenal.js'
 import {pic} from './icons.js'
 import {name,food,recipes} from './game.js'
@@ -22,7 +22,7 @@ export function hint(id,data){
   apiary:'摆在花和菜圃旁',fruit:'点自己吃，喂兔或点猪人房',silk:'织捕虫网、陷阱或蜂帽',wool:'与尾羽做披肩',feather:'与牛绒做披肩',
   shell:'做鱼饵，也可拿去鱼人房换鱼',salve:'点自己敷药',lining:'点自己披上',lure:'点自己装饵',
   wood:'点石灶添柴 105 秒',charcoal:'点石灶添柴 150 秒',stone:'点引水沟淘金 · 消耗 2 碎石',fiber:'可制作，点石灶添柴 22 秒',
-  axe:'点树砍伐',pick:'点岩石开采',shovel:'铲地皮，再铲挖沟',cube:'点坑或水沟回填',
+  hammer:'点猪人房、鱼人房或兔人房拆除',axe:'点树砍伐，或攻击巢穴',pick:'点岩石开采',shovel:'铲地皮，再铲挖沟',cube:'点坑或水沟回填',
   rod:'点水面下竿',can:'水 '+data.p.water+'/3 · 点水面装水，点地浇水',umbrella:'再点收伞',
   bench:'点空地摆放',torch:data.p.torch>0?'点树或草引火':'点自己照明，点树或草引火',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
   study:'点地面、植物或水面观察',aimLight:'点灯要照亮的那一侧'
@@ -61,7 +61,7 @@ export function packLayout(width,height,landscape=width>height){
  const lanes=Math.max(1,Math.min(4,Math.floor(inward/cell)-1))
  return {cell,slots,lanes,header,landscape,stacked:width<422}
 }
-export function backpack({state,coords,size,select,refresh,discard,build,save,sound=()=>{}}){
+export function backpack({state,coords,size,select,refresh,discard,build,arrange,save,sound=()=>{}}){
  const nav=$('dock'),belt=$('belt'),pockets=$('pockets'),ghost=$('dragItem')
  let count=5,lanes=2,cursor=0,drag,signature=''
  $('make').innerHTML=pic('make')
@@ -105,7 +105,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
   const slots=d.slots,total=d.p?capacity(d):Math.max(count,slots.length),cap=count*lanes,pages=Math.max(1,Math.ceil((total-count)/cap))
   cursor=Math.max(0,Math.min(cursor,pages-1))
   const ratio=id=>life(id)?Math.max(1,Math.ceil(100*condition(d,id)/life(id))):0
-  const key=JSON.stringify([mode,Math.floor((d.time||0)/8),count,lanes,pockets.hidden,cursor,total,d.p?.torch>0,d.p?.worn,d.p?.savedCargo?.length,slots.map(k=>[k,d.inv[k],ratio(k),d.kit?.[k]])])
+  const key=JSON.stringify([mode,Math.floor((d.time||0)/8),count,lanes,pockets.hidden,cursor,total,d.p?.torch>0,d.p?.worn,d.p?.savedCargo?.length,d.p?.stacks,slots.map(k=>[k,d.inv[k],ratio(k),d.kit?.[k]])])
   if(key===signature)return
   signature=key
   const cell=i=>{
@@ -130,7 +130,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
      const tag=title+' · '+(id?name(id)+lifeText:'空')
      return '<button data-gear="'+slot+'" aria-label="'+tag+'" title="'+tag+'">'+(id?pic(id==='hand'?'fist':id):'')+'<span>'+title+(lifeText?lifeText:'')+'</span></button>'
     }
-    $('worn').innerHTML='<strong>'+used(d.inv)+' / '+total+' 格</strong>'+label('hand','手持',null,mode)+label('body','身体',worn.body)+label('head','头部',worn.head)+(d.p.savedCargo?.length?'<button data-gear="legacy">寄存 '+d.p.savedCargo.length+'</button>':'')
+    $('worn').innerHTML='<strong>'+occupied(d)+' / '+total+' 格</strong><button data-gear="sort" title="整理背包" aria-label="整理背包">整理</button>'+label('hand','手持',null,mode)+label('body','身体',worn.body)+label('head','头部',worn.head)+(d.p.savedCargo?.length?'<button data-gear="legacy">寄存 '+d.p.savedCargo.length+'</button>':'')
    }
    const first=count+cursor*cap
    const visible=pages>1?lanes:Math.min(lanes,Math.max(1,Math.ceil((total-first)/count)))
@@ -155,10 +155,10 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
  }
  function down(e){
   const button=e.target.closest('[data-pos]')
-  if(!button||e.button!==0||drag)return
+  if(!button||e.button!==0||drag||e.isPrimary===false)return
   e.preventDefault()
   const i=+button.dataset.pos,id=state().data.slots[i]
-  drag={id,i,n:stackAt(state().data,i).n,button,px:e.clientX,py:e.clientY,pid:e.pointerId}
+  drag={id,i,row:JSON.stringify(stackAt(state().data,i)),n:stackAt(state().data,i).n,button,px:e.clientX,py:e.clientY,pid:e.pointerId}
   e.currentTarget.setPointerCapture(e.pointerId)
  }
  const under=e=>document.elementFromPoint(e.clientX,e.clientY)
@@ -173,22 +173,26 @@ export function backpack({state,coords,size,select,refresh,discard,build,save,so
   ghost.style.left=x+'px';ghost.style.top=y+'px'
   const el=under(e),target=el?.closest('[data-pos]')
   drag.over?.classList.remove('over');target?.classList.add('over');drag.over=target
-  ghost.lastElementChild.textContent=target?'换格':el?.id==='world'&&drag.n?'放下整组 ×'+drag.n:'取消'
+  ghost.lastElementChild.textContent=target?'×'+drag.n+' 换格':el?.id==='world'&&drag.n?'放下整组 ×'+drag.n:'取消'
  }
  function up(e){
   if(!drag||drag.pid!==e.pointerId)return
-  const {id,i,active}=drag,t=under(e),b=t?.closest('[data-pos]')
+  const {id,i,row,active}=drag,t=under(e),b=t?.closest('[data-pos]')
   cancel()
-  if(!active){if(b&&+b.dataset.pos===i)use(i);return}
+  if(!active){if(b&&+b.dataset.pos===i&&state().data.slots[i]===id)use(i);return}
   const {data:d}=state()
-  if(id!==d.slots[i])return
+  if(id!==d.slots[i]||JSON.stringify(stackAt(d,i))!==row)return
   if(b){
    const j=+b.dataset.pos
    if(i===j)return
-   while(d.slots.length<=j)d.slots.push('')
-   ;[d.slots[i],d.slots[j]]=[d.slots[j],d.slots[i]]
-   d.syncSlot?.('swap',i,j)
-   sound('shift');save();refresh()
+   if(arrange){
+    if(arrange('move',i,j)){signature='';refresh()}
+   }else{
+    // Standalone shortcut strips without a session hold only item keys.
+    while(d.slots.length<=j)d.slots.push('')
+    ;[d.slots[i],d.slots[j]]=[d.slots[j],d.slots[i]]
+    sound('shift');save();refresh()
+   }
   }else if(t?.id==='world'){
    const ok=discard(id,e,i)
    if(ok)toggle(false)

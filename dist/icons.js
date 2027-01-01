@@ -42,6 +42,23 @@ export function inventoryCanvas(id){
   ellipse(11,11,5,5,'#e88823');ellipse(11,10,5,4,'#ffe46c');line(8,10,10,8,'#fff9bd',2);break
  case 'night':ellipse(11,11,8,9,'#ffc86c');ellipse(10,10,7,8,'#fff0a7');c.globalCompositeOperation='destination-out';ellipse(15,7,7,7,dark);c.globalCompositeOperation='source-over';box(17,4,2,6,cream);box(15,6,6,2,cream);break
  case 'perch':case 'carp':case 'moonfish':case 'fish':fishIcon(paint(c),11,12,id);break
+ case 'hammer':
+  line(4,20,14,7,'#593249',5);line(4,20,14,7,'#ce6f34',3);line(3,19,13,6,'#ffcb66')
+  line(5,16,8,18,'#693233');line(7,14,10,16,'#693233')
+  poly([7,6,11,1,16,4,16,6,22,10,18,16,12,12,12,10],B[2],dark)
+  poly([7,6,11,1,15,4,11,9],R[3],dark);line(8,5,11,2,cream)
+  poly([13,12,17,6,22,10,18,16],R[2],dark);line(14,11,17,7,R[4],2);line(14,11,17,7,cream)
+  line(12,10,15,6,'#ffba3d',2);dot(14,7,cream);break
+ case 'pigHouse':case 'hareHouse':{
+  const hare=id==='hareHouse'
+  box(5,12,15,10,'#713442');box(6,13,13,7,'#df8e45');box(6,17,13,1,'#ad593a')
+  box(8,15,5,7,'#572439');box(9,15,3,6,'#974b32');dot(11,18,cream);box(15,15,3,3,'#ffed86')
+  if(hare)for(const i of [8,14]){box(i,1,3,7,cream);box(i+1,3,1,4,'#ec8882')}
+  else{box(15,3,4,7,'#743a3f');box(15,3,4,2,'#fbb065')}
+  poly([2,13,10,5,14,5,22,13],hare?'#c28c28':'#c3352c',dark)
+  line(3,12,10,5,hare?'#fff5ad':'#ff9952',2);line(5,12,19,12,hare?'#fbd554':'#fd6f32')
+  box(10,8,5,3,hare?cream:'#ffaca0');dot(11,9,dark);dot(13,9,dark);break
+ }
  case 'axe':
   line(2,19,13,3,B[1],3);line(2,18,13,3,B[4],2);line(3,18,13,3,T[4])
   line(4,18,6,19,T[1]);line(6,16,7,17,T[1])

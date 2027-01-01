@@ -1,5 +1,5 @@
 import {at,cell,pass,pathTo,key,project,clamp} from './world.js'
-import {interpolate,hostile,wildNames} from './wilds.js'
+import {nest,interpolate,hostile,wildNames} from './wilds.js'
 import {weapons} from './arsenal.js'
 import {usable,take} from './gear.js'
 import {DAY} from './seasons.js'
@@ -28,7 +28,7 @@ const title=a=>a.elder?'赤角獾王':wildNames[a.kind]||(a.t==='rack'?'练习�
 const hostileTo=(a,b)=>a.kind==='arm'?b.kind!=='arm'&&b.kind!=='bat':
  ['pig','hare','fin','yak'].includes(a.kind)?hostile.includes(b.kind):
  ['webSpider','bat'].includes(a.kind)&&['pig','hare','fin'].includes(b.kind)
-export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
+export function warfare(d,{hitHome,watch,fx,msg,sound,eco,scatter,damage,stop,walk,injure}){
  const {w,p,stats}=d,e=w.eco
  let chosen=null,swing=null,ready=0,stepAt=0,route=[],lock=null,until=0
  const crew=d.group
@@ -38,7 +38,7 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
  const now=()=>d.time
  const here=a=>point(a,now())
  function alive(a){
-  return a&&a!==p&&!a.leaving&&!a.flee&&a.hp!==0&&(a.t==='rack'?at(w,a.x,a.y)===a:!!beasts[a.kind]&&(e.visitors.includes(a)||e.herds.includes(a)||e.swarm.includes(a)||watch?.pack.includes(a)))
+  return a&&a!==p&&!a.leaving&&!a.flee&&a.hp!==0&&(a.t==='rack'||nest(a.t)?!a.burn&&at(w,a.x,a.y)===a:!!beasts[a.kind]&&(e.visitors.includes(a)||e.herds.includes(a)||e.swarm.includes(a)||watch?.pack.includes(a)))
  }
  const nearActors=()=>[...e.visitors,...e.herds,...e.swarm,...(watch?.pack||[])].filter(a=>beasts[a.kind]&&!a.leaving&&a.hp!==0&&(raid(a.kind)||gap(a,p)<12)&&!(a.start>now()))
  function mark(pt,n,how='hit'){
@@ -89,6 +89,12 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
  function hit(a,force,by,melee=false){
   if(!alive(a))return
   const atHit=here(a)
+  if(nest(a.t)){
+   mark(atHit,force)
+   if(by===p){lock=a;until=now()+4}
+   hitHome(a,force)
+   return
+  }
   const exposed=(a.kind==='arm'||raid(a.kind))&&by===p&&brain(a).open>now()&&melee
   if(exposed){
    const stat=a.kind==='arm'?'ripostes':'denCounters'
@@ -146,7 +152,8 @@ export function warfare(d,{watch,fx,msg,sound,eco,scatter,damage,stop,walk,injur
    const choices=nearActors().filter(b=>nearby(b)&&(b.kind==='guard'||hostile.includes(b.kind)||brain(b).foe===p&&brain(b).angry>now()))
    a=until>now()&&alive(lock)&&nearby(lock)?lock:choices.sort((a,b)=>gap(a,p)-gap(b,p))[0]
    if(!a&&manual)for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-    const o=at(w,Math.round(p.x)+i,Math.round(p.y)+j);if(o?.t==='rack')a=o
+    const o=at(w,Math.round(p.x)+i,Math.round(p.y)+j)
+    if((o?.t==='rack'||nest(o?.t))&&alive(o)&&(!a||gap(o,p)<gap(a,p)))a=o
    }
   }
   if(!alive(a)||gap(a,p)>11){if(manual)msg('附近没有敌人 · 点生物可指定目标');return false}

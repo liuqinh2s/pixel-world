@@ -186,3 +186,43 @@ test('room relay uses private host authority, three guest seats, expiry and dele
  now+=35001
  assert.equal((await join('b')).status,410)
 })
+
+test('simultaneous drag rejects a stale chest; fresh swaps, split and quick-stack survive reconnect',async()=>{
+ const {s,d,g}=team()
+ g.p.x=g.p.y=0
+ g.inv.wood=12;g.inv.gold=3;organize(g)
+ const box=put(d.w,1,0,'chest',{contents:[{id:'wood',n:5},{id:'stone',n:9}]})
+ const ops=[],m=mirror(await frame(s),id,noop,cmd=>ops.push([ops.length+1,cmd]))
+ const chest=at(m.sim.data.w,1,0)
+ const flush=async()=>{s.receive([packet(ops)],0);m.apply(await frame(s))}
+ assert.equal(m.sim.arrange(chest,'move',1,33),3)
+ assert.equal(s.sim.arrange(box,'move',33,37),9)
+ await flush()
+ assert.equal(g.inv.gold,3);assert.ok(!g.inv.stone)
+ assert.equal(box.contents[1].cell,5)
+ assert.equal(m.sim.arrange(chest,'move',1,37),3)
+ assert.equal(m.sim.arrange(chest,'move',1,14,4),4)
+ assert.equal(m.sim.arrange(chest,'match'),12)
+ await flush();await flush()
+ assert.equal(g.inv.wood,0);assert.equal(g.inv.stone,9);assert.equal(g.inv.gold,0)
+ assert.equal(g.slots[14],'stone');assert.equal(g.p.stacks.stone[1].n,4)
+ assert.deepEqual(box.contents.map(r=>[r.cell,r.id,r.n]),[[0,'wood',17],[5,'gold',3]])
+ const next=host(readCamp(s.write()))
+ next.receive([packet([],{run:'d'.repeat(16)})],0)
+ const guest=participant(next).data
+ assert.equal(guest.p.stacks.stone[1].n,4)
+ assert.equal(at(guest.w,1,0).contents[1].cell,5)
+})
+test('a guest can put away a lit lantern while it is using fuel. Host wear wins',async()=>{
+ const {s,d,g}=team()
+ g.p.x=g.p.y=0
+ g.inv.lantern=1;g.kit.lantern=[{left:34.8,water:0}];g.p.lantern=true;organize(g)
+ const box=put(d.w,1,0,'chest',{contents:[]})
+ const ops=[],m=mirror(await frame(s),id,noop,cmd=>ops.push([ops.length+1,cmd]))
+ g.kit.lantern[0].left=34.3
+ const chest=at(m.sim.data.w,1,0)
+ assert.equal(m.sim.arrange(chest,'move',0,34),1)
+ s.receive([packet(ops)],0)
+ assert.equal(box.contents[0].unit.left,34.3)
+ assert.equal(g.inv.lantern,0);assert.equal(g.p.lantern,false)
+})

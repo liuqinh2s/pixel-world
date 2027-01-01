@@ -39,13 +39,7 @@ export function campUI({dialog,close,choice,button,cost,on,setMode,sim}){
   on('recover',()=>{sim.recover(o);close()})
  }
  function kitchen(o,slots=[]){
-  if(o.dish){
-   const id=o.dish,done=sim.data.time>=o.finish
-   dialog(done?'开锅':'炖煮中','<div class="dish">'+pic(id)+'<div>'+name(id)+'<small>'+benefit(id)+'</small></div></div>'+
-    '<div class="row">'+(done?button('取出料理','serve',true):button('还需 '+Math.ceil(o.finish-sim.data.time)+' 秒 · 继续游戏','back',true))+'</div>','building')
-   if(done)on('serve',()=>{sim.serve(o);close()});else on('back',close)
-   return
-  }
+  if(o.dish){if(o.finish<=sim.data.time)sim.serve(o);return}
   const out=matchDish(slots),used=counts(slots)
   const free=k=>(inv[k]||0)-(used[k]||0)
   const available=ingredients.filter(k=>inv[k]>0)

@@ -26,7 +26,7 @@ function syncLog(log,frame,state){
  replace(lightship,frame.log.lightship)
  replace(log,{...state.log,dens,lightship})
 }
-const optimistic=new Set(['craft','assembly','equip','unequip','discard','transfer','fuel','inlay'])
+const optimistic=new Set(['craft','assembly','equip','unequip','discard','arrange','transfer','fuel','inlay'])
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export function mirror(first,id,handle,send){
  const start=first.states[id],f=first.world

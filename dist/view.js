@@ -1,4 +1,4 @@
-import {localAnimal,interpolate,housing,homeTips} from './wilds.js'
+import {localAnimal,interpolate,housing,homeTips,durability} from './wilds.js'
 import {ruin} from './relief.js'
 import {drawSieve,hasPan,radius,starGlow} from './tide.js'
 import {combatArt,hpBar,bogSignals} from './strike-art.js'
@@ -437,7 +437,7 @@ export function createView(canvas,sim,overlay){
    const kind=o.charred?'charred':o.t==='fire'&&o.fuel<=0?'ashes':o.t
    const isBeacon=kind==='altar'&&lightship?.x===o.x&&lightship?.y===o.y
    const art=it.art=isBeacon?beaconSprite(stage,reduce?0:t,sim.timeOfDay()>=DUSK):sprite(kind,isHearth(kind)?fireLevel(o.fuel)*8+Math.floor(t*10)%8:v,season)
-   const dx=big||kind==='rock'||kind==='plug'?recoil(k,big):0
+   const dx=big||kind==='rock'||kind==='plug'||durability[kind]?recoil(k,big):0
    const tall=big||structures.includes(o.t)||o.t==='cellar'||o.t==='vault'||o.t==='altar'||o.t==='lab'||o.t==='sprinkler'
    it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(tall?25:10)&&(tall||y-py<14)
    it.split=big?-15:-4
@@ -455,6 +455,12 @@ export function createView(canvas,sim,overlay){
     c.drawImage(img,0,h,img.width,img.height-h,ax,ay+h,img.width,img.height-h)
    }else c.drawImage(img,ax,ay)
    c.globalAlpha=1;if(o===focus||onFire(o))c.filter='none'
+   if(o.integrity&&durability[kind]&&!it.fade){
+    const h=y-(housing.includes(kind)?49:kind==='hive'?36:22),v=o.integrity/durability[kind]
+    g.box(x-12,h,25,5,'#201933');g.box(x-11,h+1,23,3,'#492b42')
+    g.box(x-11,h+1,Math.max(1,Math.round(23*v)),3,v>.35?'#ffbf4d':'#ff6847')
+    g.box(x-11,h+1,Math.max(1,Math.round(23*v)),1,'#ffe79b')
+   }
    if(o.t==='pot')kettle(g,x,y,o,t,sim.data.time)
    if(['bed','ripe'].includes(o.t))farm(g,x,y,o,sky)
    if(!it.fade)colony(g,o,x,y,sim.data.time,sky)

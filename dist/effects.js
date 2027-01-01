@@ -105,6 +105,15 @@ export function feedback(g,sim){
    bits.push({shape,u:X+u,v:Y+v,vx,vy,h,vz,col,alt,life,age:0,r:Math.random()*TAU})
   }
   const rnd=Math.random
+  if(mode==='breakHome'){
+   hit.set(key(x,y),clock)
+   const pal=t==='web'?['#b1a9cf','#fff4ef','#e3ebff']:t==='hive'?['#f08e22','#ffc942','#fff3a7']:['#a25b34','#e6a356','#ffe49e']
+   for(let i=0;i<(reduce?3:last?25:9);i++){
+    const a=i*2.4,s=25+rnd()*(last?78:39)
+    add(t==='hive'?'chip':'splinter',rnd()*9-4,0,Math.cos(a)*s,Math.sin(a)*s*.45,t==='web'?7:14,rnd()*64+20,pal[i%3],.34+rnd()*.4,pal[2])
+   }
+   return
+  }
   if(t==='perfect'||t==='repel'){
    for(let i=0;i<(reduce?4:18);i++)add('star',0,0,Math.sin(i*2.4)*83,Math.cos(i*2.4)*73,10,rnd()*48,i%2?'#ffbd41':'#ffffe2',.26+rnd()*.26)
    return

@@ -1,0 +1,314 @@
+/* The same cut corners, blue glass, top light and selection frame on
+   equipment, world controls, recipes, storage and the pause screens. */
+#game {
+ --ink:#101535;--gold:#ffe580;--foam:#c1dcff;--type:#f4f7ff;--sub:#c0d4ff;
+ --night:rgb(22 31 78 / 89%);--well:rgb(12 22 64 / 54%);
+ --edge:#899fe6;--line:#25356a;--shine:#b5d8ff8a;
+ --tile:rgb(68 94 176 / 78%);--tint:#4c69bf;
+ --rim:inset 0 0 0 2px #788ed3,inset 0 4px #bed9ff88,inset 0 -5px #121e53;
+ --raised:inset 0 2px #aecbff80,inset 2px 0 #92abe741,inset -2px 0 #16256050,inset 0 -3px #14245c83;
+ --focus:inset 0 0 0 2px #ffe478,inset 0 4px #ffffb985,inset 0 -5px #ae682e91;
+ --outline:1px 1px #121636,-1px 1px #121636,1px -1px #121636,-1px -1px #121636,0 2px #101533;
+ font-variant-numeric:tabular-nums;color:var(--type)
+}
+#game :is(#overlay,#wardrobe){
+ --n:env(safe-area-inset-top,0px);--e:env(safe-area-inset-right,0px);
+ --s:env(safe-area-inset-bottom,0px);--w:env(safe-area-inset-left,0px);
+ --pad:clamp(6px,1.7cqh,18px);padding:max(var(--n),var(--pad)) max(var(--e),var(--pad)) max(var(--s),var(--pad)) max(var(--w),var(--pad));
+ background:#090c261f
+}
+#game.rotated :is(#overlay,#wardrobe){
+ --n:env(safe-area-inset-right,0px);--s:env(safe-area-inset-left,0px);
+ --w:env(safe-area-inset-top,0px);--e:env(safe-area-inset-bottom,0px)
+}
+#game #panel,#game #tailor,#game #beyond{
+ background:var(--night);border:2px solid var(--ink);border-radius:0;outline:none;
+ box-shadow:var(--rim);clip-path:var(--cut);text-shadow:var(--outline);color:var(--type);
+ max-height:100%;min-width:0
+}
+#game #panel{width:min(492px,100%)}
+#game .panelhead{padding:9px 10px 7px 15px;flex:none}
+#game #paneltitle,#game #tailor h2{
+ display:flex;align-items:center;gap:9px;font-size:clamp(17px,2.8cqh,21px);
+ line-height:1.22;color:var(--gold);text-shadow:var(--outline)
+}
+#paneltitle:before{display:none}
+#game #paneltitle img{width:30px;height:30px;flex:none}
+#game #content{scrollbar-color:#809cde #1524596b;padding:4px 14px 16px}
+#game #content p{color:#e0e9ff;line-height:1.55}
+#game #panel button,#game #tailor button,#game #beyond button{
+ border:1px solid #0e1945ad;box-shadow:var(--raised);border-radius:0;clip-path:var(--cut);
+ background:var(--tile);color:var(--type);text-shadow:var(--outline);
+ transition:filter .09s steps(2),background-color .09s steps(2)
+}
+#game #panel :is(button.primary,button[aria-pressed=true]),#game #tailor :is(button.primary,button[aria-pressed=true]),#game #beyond button{
+ background:#8a5d30e6;color:#fff6ad;box-shadow:var(--focus)
+}
+#game #panel :is(button:disabled,.dim),#game #tailor button:disabled{
+ opacity:1;background:#2a3972ab;box-shadow:inset 0 2px #859fed42,inset 0 -2px #0e1b4d70;color:#a6b8dd
+}
+#game #panel :is(#close,#recover,#new,#clearRuin),#game #tailor #dismiss{
+ background:#804267d6;color:#ffe2da;box-shadow:inset 0 2px #ffa1ab9c,inset 0 -3px #421e4a77
+}
+#game #panel #close,#game #tailor #dismiss{width:42px;height:42px;min-height:0;flex:none;padding:0 0 3px;font-size:26px}
+#game :is(#panel,#tailor) button:focus-visible{outline-offset:-4px;outline:2px solid #fff8c2}
+#game :is(#panel,#tailor) button:active:not(:disabled){filter:brightness(1.25);transform:translateY(1px)}
+#game #panel .choices .art,#game #content :is(.dish,.berth,.records>div,.hearthState,.research,.course,.scent,.driveGrid section,.needs,.bonfire,.hostGame){
+ background:var(--well);border:1px solid #829ee06b;box-shadow:inset 0 2px #11183855;border-radius:0;clip-path:var(--cut)
+}
+#game #content :is(.course.target,.scent){border-left:3px solid var(--gold)}
+#game #content :is(.course.built,.driveGrid section.on){background:#1b525cb3;border-color:#65d9cd}
+#game #content :is(.watchPanel,.tracks,.part,.research,.item,#mapLegend){color:#eef3ff}
+#game #content :is(.watchPanel small,.choices small,.part small,.pathCard small,.joinHint,.lobby span,.preview){color:var(--sub)}
+#game #content :is(.lacking,.short){color:#ffb598}
+#game #content :is(input:not([type=range]),select),#game #catalog,#game #samples{
+ background:#111c49cc;color:var(--type);border:2px solid #607fbe;box-shadow:inset 0 2px #101535;
+ border-radius:0;scrollbar-color:#8fa6ea #243471
+}
+#game #content select option{background:#1a265a}
+#game #content :is(.row button,.choices>button,.parts button){justify-content:center}
+#game #content .parts button{width:100%;display:flex;align-items:center;gap:6px;line-height:1.45}
+#game #content :is(.choices>button[data-item],.choices>button[data-feed]){justify-content:flex-start}
+#game #content .parts small{display:block}
+#game #content :is(.row,.choices){gap:7px}
+#game #chart,#game #stage{border:2px solid #869fe3;outline:2px solid #151d44;box-shadow:none}
+#game #tailor{--tea:#e0eaff;--paper:#233775;--muted:#c0d4ff}
+#game #samples{border:0;background:transparent}
+#game #tailor :is(.wl,#statusLook){color:var(--sub)}
+#game #samples [data-mark]:before{color:var(--gold)}
+#game #tailor #viewHint{background:var(--night)}
+#game #samples .swatches button{padding:3px}
+#game #samples .swatches i{border-color:#10173594}
+#game #panel:has(.watchPanel),#game #panel:has(.pathGrid){width:min(618px,100%)}
+#game #panel:has(#atlas){width:min(516px,100%)}
+#game #overlay[data-menu=pause] .choices>button img{width:27px}
+#game #overlay[data-menu=pause] #content>p{font-size:14px;text-align:center}
+@container (height < 550px) and (width >= 500px){
+ #game #panel:has(#atlas){width:min(720px,100%)}
+ #game #overlay[data-menu=pause] #panel{width:min(670px,100%)}
+ #game #overlay[data-menu=pause] .choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #game #overlay[data-menu=pause] :is(#resume,.choices>.row:last-child:nth-child(odd)){grid-column:1/-1}
+ #game #overlay[data-menu=pause] #content .row button{padding:6px;font-size:14px;min-height:40px}
+}
+@container (height < 490px){
+ #game .panelhead{padding:5px 7px 3px 11px}
+ #game #panel #close{height:35px;width:40px}
+ #game #content{padding:3px 10px 10px}
+ #game #paneltitle img{height:25px;width:25px}
+}
+@container (width < 390px){
+ #game #content{padding-inline:9px}
+ #game #content .row button{padding-inline:6px;font-size:14px}
+ #game #paneltitle{font-size:16px;gap:5px}
+}
+
+/* Playfield. Preserve the edge controls' hit areas and the safe area. */
+#game #top button:not(#lost),#game #dock :is(#bag,#make,.pocket:not(.extended,.chosen)){
+ --glass:#384faaa1;--edge-color:#1d2a68b0;--shine:#a3c5ffb8;--shade:#19246480
+}
+#game #dock .pocket:not(.chosen):not(.extended):empty{--glass:#34459c68;--shine:#b7ccff70}
+#game #dock .pocket.extended:not(.chosen){--glass:#23737fbd;--edge-color:#81f6d89e}
+#game #dock :is(.pocket.chosen,#bag[aria-expanded=true],#bag.hasSelection){
+ --glass:#98602eae;--edge-color:#ffe579;--shine:#fffab0;--shade:#733c22;--gap:1px
+}
+#game #dock .pocket.over::before{--glass:#3fbbadaa;--shade:#146164;--edge-color:#c1ffe4}
+#game #dock .pocket b{left:auto;right:4px;font-size:13px}
+#game #dock .pocket:not(:empty) img{width:calc(var(--cell) - 9px)}
+#game #dock #worn{background:var(--night);color:var(--gold);box-shadow:inset 0 0 0 1px #8ea8d6;clip-path:var(--cut);border-radius:0;gap:3px}
+#game #dock #worn button{--glass:#445fa9e3;font-size:12px}
+#game #dock #worn :is([data-gear=sort],[data-gear=legacy]){grid-template-columns:1fr;color:#ffe58c}
+#game #worn strong{padding:4px}
+#game :is(#message,#tip,#netStatus,#floater,#watchBtn:not(.danger),#speech,#angling,.compassTag,#dragItem b),#game #guide::before,#game #active::before{
+ background:#17285fc9;box-shadow:inset 0 1px #bbd7ff85,inset 0 -2px #0c194a7a;
+ border:1px solid #1621498f;clip-path:var(--cut);color:#fff5d9;text-shadow:var(--outline)
+}
+#game #strike,#game #evade,#game #stick div,#game #pull,#game #quitFish{
+ background:#2c458aa3;clip-path:var(--cut);border:2px solid #9fc5ffad;box-shadow:var(--raised);
+ color:white;text-shadow:var(--outline);border-radius:0
+}
+#game #strike:is(:active,.queued),#game #evade,#game #pull.held,#game #angling[data-phase=bite] #pull{
+ background:#9e5f2cc4;border-color:#ffe36a;box-shadow:var(--focus)
+}
+#game:has(#overlay:not([hidden])) :is(#hud,#foot,#crew,#finger,#tip,#floater,#speech){visibility:hidden}
+#game #dragItem{z-index:30}
+#game #dragItem b{font-size:14px;padding:3px 9px 5px}
+@container (width < 430px) and (orientation:portrait){
+ #game #dock #worn{max-width:calc(100cqw - 14px);flex-wrap:wrap;justify-content:center;gap:2px}
+ #game #dock #worn button{padding-inline:4px;min-width:40px}
+ #game #dock #worn strong{padding:2px}
+}
+@container (height < 380px) and (orientation:landscape){
+ #game .landscape #dock #worn button{height:36px}
+}
+
+/* Recipes stay visible while inspecting a selected design. */
+#game #overlay[data-menu=build] #panel{width:min(832px,100%);height:min(442px,100%)}
+#game #overlay[data-menu=build] #content{display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden}
+#game #content .craftTabs{gap:4px;flex-shrink:0;background:none;position:static;margin-bottom:7px;padding:0}
+#game #content .craftTabs button{
+ display:flex;gap:4px;align-items:center;justify-content:center;min-height:41px;padding:3px 0 5px;
+ font-size:15px;white-space:nowrap
+}
+#game .craftTabs img{width:27px}
+@container (width >= 565px){
+ #game #overlay[data-menu=build] #panel:has(#craft-hand.primary){height:min(318px,100%)}
+}
+.workbench{display:grid;flex:1;min-height:0;grid-template-columns:1fr 1.06fr;gap:12px}
+.blueprints,.recipeDetail,.holds{min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#839de1 transparent;overscroll-behavior:contain}
+.recipeGrid{display:grid;gap:5px;grid-template-columns:repeat(5,minmax(0,1fr))}
+#game #content button.recipeSlot{display:grid;place-items:center;align-content:center;position:relative;gap:2px;min-width:0;padding:4px 0 7px;min-height:63px;font-size:12px}
+#game #content button.unavailable:not([aria-pressed=true]){background:#3446839e;box-shadow:inset 0 2px #89acff58,inset 0 -3px #111c4e90}
+.recipeSlot img{width:38px;height:38px;max-width:90%}
+.recipeSlot.unavailable:not([aria-pressed=true]) img{filter:saturate(.63) brightness(.88)}
+.recipeSlot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.recipeSlot.possible:after{content:'';position:absolute;right:5px;top:5px;width:6px;height:6px;background:#88feba;box-shadow:0 0 0 1px #142849,0 0 0 2px #42c598}
+#game #content .recipeDetail{background:var(--well);padding:12px;clip-path:var(--cut)}
+#game #content .recipeDetail .needs{margin:0;padding:5px 0;background:transparent;border:0;clip-path:none;box-shadow:none}
+.recipeHead{display:flex;gap:8px;align-items:center;font-size:18px;color:var(--gold)}
+.recipeHead>img{width:48px;height:48px}
+#game .recipeHead .lifetime{display:inline-block;margin-left:6px;color:#bcd6ff;font-size:13px}
+#game #content .recipeDetail .cost{margin:7px 0}
+#game #content .recipeDetail p{margin:9px 0 4px;font-size:14px}
+.recipeDetail .bill{color:#ffbf9c;font-size:13px}
+#game #content .recipeDetail .part{margin-bottom:6px}
+.recipeDetail .forge{width:100%}
+#game .blueprints .research,#game .blueprints .row{margin:8px 0 0}
+@container (width < 730px){
+ .recipeGrid{gap:3px}
+ #game #content .craftTabs button{font-size:14px}
+ .workbench{gap:7px}
+}
+@container (height < 475px) and (orientation:landscape){
+ #game #content button.recipeSlot{min-height:46px;gap:0;padding-block:2px 5px}
+ .recipeSlot img{width:30px;height:30px}
+ #game #content .recipeDetail{padding:7px 9px}
+ .recipeHead>img{width:35px;height:35px}
+ #game #content .craftTabs button{min-height:36px}
+}
+@container (width < 565px){
+ #game #content .craftTabs{gap:2px}
+ #game #content .craftTabs button{flex-direction:column;font-size:13px;line-height:1.1;gap:1px}
+ .workbench{grid-template-columns:1fr;grid-template-rows:minmax(0,44fr) minmax(0,56fr)}
+ #game #content button.recipeSlot{min-height:48px;padding:2px 0 5px;gap:0}
+ .recipeSlot img{width:32px;height:32px}
+ #game #overlay[data-menu=build] #panel{height:min(688px,100%)}
+}
+
+/* Crates and the bag use exactly the same item cells, including empties. */
+#game #overlay[data-menu=storage] #panel{width:min(714px,100%)}
+#game #overlay[data-menu=storage] #panel:has(.expandedBag){width:min(840px,100%)}
+#game #overlay[data-menu=storage] #panel:has(.legacy){width:min(405px,100%)}
+#game #overlay[data-menu=storage] #content{display:flex;flex-direction:column;overflow:hidden;min-height:0;padding:0 12px 13px}
+.storeView{min-height:0;display:flex;flex-direction:column}
+.holds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+.expandedBag .holds{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.legacy .holds{grid-template-columns:minmax(0,1fr)}
+.hold{min-width:0;padding:0 8px 9px;background:var(--well);clip-path:var(--cut);align-self:stretch}
+.hold h3{display:flex;gap:6px;align-items:center;margin:0 0 4px;font-size:16px;color:#f2f5ff;height:45px;white-space:nowrap}
+.hold h3 img{width:30px}
+.hold h3 b{color:#c5d9ff;font-size:14px;margin-left:auto}
+#game #panel .hold h3 button{padding:2px 10px 4px;font-size:14px;min-height:34px;margin-left:4px}
+.crates{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:4px}
+#game #panel button.bin{
+ display:flex;position:relative;min-width:0;min-height:0;aspect-ratio:1;width:100%;align-items:center;justify-content:center;
+ padding:0;cursor:grab;touch-action:none;isolation:isolate
+}
+#game #panel .storeView.legacy .bin,#game #panel .groundView .bin{touch-action:manipulation;cursor:pointer}
+#game #panel .bin.vacant{background:#32468580;box-shadow:inset 0 2px #9abfff3d,inset 0 -2px #14255383;cursor:default}
+#game #panel .bin.extended{background:#2b8088b8;box-shadow:var(--raised),inset 0 0 0 1px #7bdabd8c}
+#game #panel .bin.extended.vacant{background:#225e7199}
+#game #panel .bin.chilled,.chilled .bin{--tile:#306da8b8}
+#game #panel .bin:is(.selected,.ready){box-shadow:var(--focus);background:#77513d}
+#game #panel .bin.grabbed{box-shadow:inset 0 0 0 2px #e3cc76}
+#game .bin.grabbed>*{opacity:.32}
+#game #panel .bin.over{background:#298579;box-shadow:inset 0 0 0 3px #93ffe0}
+#game #panel .bin.invalid{background:#773f5d;box-shadow:inset 0 0 0 2px #ff9a87}
+@media(hover:hover){
+ #game #panel .bin:hover:not(.vacant,.over,.invalid,.selected){box-shadow:inset 0 0 0 2px #d1e4ff,var(--raised)}
+}
+.bin .icon{width:77%;height:77%;filter:drop-shadow(1px 2px #11163890)}
+.bin:has(.freshMeter) .icon{margin-left:9%}
+.bin:has(.dur) .icon{margin-top:-6%}
+.bin .freshMeter{bottom:12%;top:12%;left:8%;width:clamp(4px,.72cqw,6px)}
+.bin .dur{position:absolute;bottom:8%;height:5px;inset-inline:13%;border:1px solid #101635;background:#122244}
+.bin .dur em{display:block;background:#94f5b0;height:100%}
+.bin b{position:absolute;bottom:6%;right:9%;font-size:clamp(13px,1.9cqw,16px);color:white;line-height:1;text-shadow:var(--outline)}
+.boxNote{font-size:14px;line-height:1.45;text-align:center;min-height:24px;margin:7px 0 3px;color:var(--sub);flex:none}
+.storeTools{display:flex;gap:5px;flex:none;flex-wrap:wrap}
+#game #panel .storeTools button{flex:1 1 auto;padding:5px 7px 7px;min-height:44px;font-size:14px;white-space:nowrap}
+#game #panel .storeTools input{flex:1 1 80px;min-width:60px;align-self:center;margin:0 4px;padding:0;accent-color:var(--gold)}
+#game #panel .groundView .bin{aspect-ratio:auto;height:78px;padding-bottom:17px}
+.groundView .binName{position:absolute;bottom:4px;font-size:12px;line-height:1.2;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:98%}
+.groundView .bin b{bottom:22px;font-size:13px}
+.groundView .bin .freshMeter{bottom:22px}
+/* Leave room for the full fourth row and keep the drag path visible. */
+@container (width >= 540px){
+ .storeView{--chrome:248px;--lines:3}
+ .storeView:is(.fourRows,.expandedBag){--lines:4}
+ #game #panel .storeView:not(.legacy) .bin{
+  max-height:max(36px,calc((100cqh - var(--chrome) - max(0px,var(--n) - var(--pad)) - max(0px,var(--s) - var(--pad))) / var(--lines)))
+ }
+ .chilled .crates{max-width:82%;margin:auto}
+}
+@container (height < 490px) and (width >= 540px){
+ .storeView{--chrome:194px}
+ #game #overlay[data-menu=storage] #panel{width:min(100%,clamp(536px,calc(250cqh - 318px),682px))}
+ #game #overlay[data-menu=storage] #panel:has(.expandedBag){width:min(100%,clamp(614px,calc(300cqh - 385px),790px))}
+ #game #overlay[data-menu=storage] #content{padding:0 8px 8px}
+ .holds{gap:7px}
+ .hold{padding:0 5px 5px}
+ .hold h3{height:36px;margin:0 0 2px;font-size:15px}
+ .hold h3 img{width:26px}
+ .crates{gap:3px}
+ #game #panel .hold h3 button{min-height:32px}
+ #game #panel .storeTools button{font-size:14px;padding:4px 5px;min-height:39px}
+ .boxNote{min-height:21px;font-size:13px;margin:4px 0 3px}
+}
+@container (height < 350px) and (width >= 540px){
+ .storeView{--chrome:170px}
+ #game #overlay[data-menu=storage]{--pad:3px}
+ #game #overlay[data-menu=storage] .panelhead{padding-block:3px}
+ #game #overlay[data-menu=storage] #panel{width:min(100%,502px)}
+ #game #overlay[data-menu=storage] #panel:has(.expandedBag){width:min(100%,594px)}
+ #game #overlay[data-menu=storage] #content{padding-bottom:5px}
+ .hold h3{height:33px}
+ #game #panel .storeTools button{min-height:36px;padding-inline:4px;font-size:13px}
+ .boxNote{margin-block:2px;min-height:19px}
+}
+@container (width < 540px){
+ #game #overlay[data-menu=storage] #panel{width:min(405px,100%)}
+ #game #overlay[data-menu=storage] #content{padding:0 8px 10px}
+ .holds,.expandedBag .holds{grid-template-columns:minmax(0,1fr);gap:6px}
+ .hold{padding:0 6px 7px}
+ .hold h3{height:38px;margin:0 0 2px}
+ .crates{gap:3px}
+ .expandedBag .personal .crates{--cols:6!important}
+ .hold .crates{max-width:calc(var(--cols,5) * clamp(46px,7.3cqh,62px));margin-inline:auto}
+ .storeView{--lines:6}
+ .fourRows{--lines:7}
+ .expandedBag{--lines:8}
+ .fourRows.expandedBag{--lines:9}
+ #game #panel .storeView:not(.legacy) .bin{max-height:max(38px,calc((100cqh - 286px) / var(--lines)))}
+ #game #panel .storeTools button{min-height:40px;padding:4px;font-size:13px}
+ #game #panel .groundView .bin{height:65px}
+ .boxNote{margin-block:4px;font-size:13px;min-height:20px}
+}
+@container (width < 540px) and (height < 690px){
+ #game #overlay[data-menu=storage]{--pad:4px}
+ #game #overlay[data-menu=storage] .panelhead{padding-block:4px}
+ #game #overlay[data-menu=storage] #close{height:34px}
+ #game #overlay[data-menu=storage] #content{padding-bottom:6px}
+ .hold{padding-block:0 4px}
+ .hold h3{height:34px;font-size:14px}
+ .holds,.expandedBag .holds{gap:4px}
+ .boxNote{margin-block:1px;min-height:19px}
+ #game #panel .storeView:not(.legacy) .bin{max-height:max(36px,calc((100cqh - 232px) / var(--lines)))}
+}
+@container (width < 360px){
+ #game #panel .storeTools{gap:3px}
+ #game #panel .storeTools button{font-size:12px;padding-inline:3px}
+ #game #panel .storeTools.amount input{flex-basis:54px}
+}
+@media(prefers-reduced-motion:reduce){
+ #game #panel,#game #panel button,#game #tailor button{animation:none;transition:none}
+}

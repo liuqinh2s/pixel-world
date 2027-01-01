@@ -7,7 +7,7 @@ import {vein,veinNames} from './materials.js'
 import {hasProduct,homeTips} from './wilds.js'
 import {weapons} from './arsenal.js'
 import {hasPan,running} from './tide.js'
-import {used,capacity} from './packs.js'
+import {occupied,capacity} from './packs.js'
 
 const gathering={twig:'stick',grass:'fiber',stone:'stone',flower:'herb',berry:'fruit',mush:'mush',reed:'rush',fungus:'mush',ripe:'veg'}
 const signals={yak:'牦牛足迹',web:'林间蛛丝',mudVent:'湿地泥泡',plug:'山岩裂响',pigHouse:'炊烟',bank:'萤光水岸'}
@@ -174,7 +174,7 @@ export function trails({sim,watch,mode,pref,toggle,dialog,button,on,close,setMod
   const report=tally([['washed','淘金'],['doused','引水灭火'],['snowStops','雪球灭火'],['restored','修缮']])+
    tally([['arms','击退触手'],['dodges','避开双击'],['ripostes','触手反击'],['flares','星火']])+
    tally([['badgers','猎獾'],['sidestepRush','闪开扑击'],['denCounters','趁隙反击'],['finishers','猎锋追斩']])
-  dialog('行迹　'+used(inv)+' / '+capacity(d)+' 格',header+'<div class="pathGrid">'+rows.join('')+'</div><div class="tracks">'+tip+'</div>'+report,'trails')
+  dialog('行迹　'+occupied(d)+' / '+capacity(d)+' 格',header+'<div class="pathGrid">'+rows.join('')+'</div><div class="tracks">'+tip+'</div>'+report,'trails')
   ;['gatherPaths','basePaths','huntPaths'].forEach((id,j)=>{on(id,()=>open(j));document.getElementById(id).classList.toggle('primary',i===j)})
   if(watch)on('watchPaths',watch)
   if(!i)on('autoGather',toggle)

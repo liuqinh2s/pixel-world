@@ -146,7 +146,7 @@ export function hostParty(save,name,handle,changed=()=>{}){
      }
      if(!['hand','look'].includes(cmd?.[0]))r.tap=null
      const result=applyOrder(r.sim,cmd)
-     if(result===0&&cmd[0]==='transfer')notify(r,'note',{text:'格子已变化，请重新查看'})
+     if(result===0&&['arrange','transfer'].includes(cmd[0]))notify(r,'note',{text:'格子已变化，请重新查看'})
     }catch{notify(r,'note',{text:'操作没有完成，请重试'})}
    }
    organize(r.sim.data)

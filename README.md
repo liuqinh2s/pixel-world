@@ -4,6 +4,13 @@
 
 默认进入主存档。要体验湖岸开局，在暂停菜单的「情景开局与存档」选择星港。所有存档共用完整玩法，旧世界仍保存在原浏览器中。
 
+## 收纳和营地操作
+
+- 点箱内或背包的物品快速存取。拖到空格移动，拖到不同物品上交换，拖到同类上合并，超出上限的部分留在原格。长按或右键能选数量，也能用「点选移位」先后点两格。展开随身背包也能拖动和整理。
+- 「存入同类」只处理箱中已有种类的可堆叠物品，先补满现有格子，再用空格。工具和装备留在身上。两个「整理」按钮各自合并、排序，不影响另一边。联机时以房主的格子状态为准。
+- 锅上出现完成标记时点锅直接收餐，背包满了可在脚边捡。空锅仍可选食材和查看菜谱。
+- 用武器点蜘蛛巢或野蜂巢，按住攻击键或 F 接着打。白天空手仍能抽蛛丝。制作面板的「工具」里可用 3 树枝、3 碎石和 2 干草做石锤。拿锤点猪人房、兔人房或鱼人房，自动敲三下并掉落部分材料。猪人房和兔人房在蒸汽炼金炉旁的「营地」页首次制作。
+
 ## 好友联机
 
 1. 点右上角的双人头像，或在暂停菜单打开「好友联机」。输入昵称，点「创建好友房」。每个单人存档都有独立的联机副本，第一次开房从当前世界开始，以后从上次的联机进度继续。
@@ -225,6 +232,7 @@ node --test tests/*.mjs
 | [terrain.js](dist/terrain.js)、[view.js](dist/view.js) | 地形分块、两种投影、遮挡排序和昼夜光影 |
 | [seasons.js](dist/seasons.js)、[camp.js](dist/camp.js) | 天气、作物、配方、菜圃和烹饪菜单 |
 | [lake-art.js](dist/lake-art.js)、[inlet.js](dist/inlet.js) | 角色、动物、树木、采集物与木舟绘制 |
+| [storage.js](dist/storage.js)、[packs.js](dist/packs.js)、[interface.css](dist/interface.css) | 箱子、背包、堆叠和界面样式 |
 | [backpack.js](dist/backpack.js)、[gear.js](dist/gear.js)、[gauges.js](dist/gauges.js) | 背包格、拖放、工具耐久、状态图标 |
 | [lake.js](dist/lake.js)、[harbor.js](dist/harbor.js) | 水路寻路、鱼获、咬钩与收线 |
 | [forest.js](dist/forest.js)、[meadow.js](dist/meadow.js) | 季节树冠、草簇、鱼影、云影和飞鸟 |
