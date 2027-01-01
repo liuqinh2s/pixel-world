@@ -6,7 +6,7 @@
 #crew{position:absolute;inset:0;pointer-events:none}
 .compassTag,.compassTag:active{position:absolute;transform:translate(-50%,-50%);color:var(--tint);text-shadow:var(--outline);background:#111c32c7;clip-path:var(--cut);border:0;box-shadow:none;min-height:23px;padding:3px 8px 5px;font-size:12px;white-space:nowrap;transition:none}
 .compassTag:after{content:"";position:absolute;bottom:1px;left:6px;right:6px;height:2px;background:linear-gradient(90deg,var(--tint) var(--life),#803f48 var(--life))}
-#netStatus{position:absolute;top:max(12%,56px);left:50%;transform:translateX(-50%);color:#ffdc85;z-index:2;pointer-events:none;background:#142032d9}
+#netStatus{color:#ffdc85;background:#142032d9}
 .lobby,.hostGame,.linkWait{display:grid;gap:12px}
 .bonfire,.roomField,.inviteLine,.seatHead{display:flex;align-items:center;gap:7px}
 .bonfire{background:linear-gradient(#0f2436,#173346 74%,#396460 74% 78%,#192f3b 78%);clip-path:var(--cut);padding:10px 6px;justify-content:center;gap:1px}

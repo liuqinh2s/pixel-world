@@ -210,6 +210,25 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
   if(current().dead)return
   opening(await archive,code)
  }
+ // Cache the occupied bands in game coordinates. Off-screen friends can
+ // share a corner with recovery, so a fixed 66px clamp isn't sufficient.
+ const hud=$('hud'),bands=[...$('top').children,$('alarm'),$('guide'),$('active')]
+ let occupied=[],west=0,east=0
+ if(typeof ResizeObserver!=='undefined'){
+  const observer=new ResizeObserver(()=>{
+   west=hud.offsetLeft
+   east=$('game').offsetWidth-west-hud.offsetWidth
+   occupied=[]
+   for(const el of bands){
+    if(!el.offsetHeight)continue
+    const inHud=hud.contains(el)
+    if(!inHud&&el.offsetTop>=$('game').offsetHeight/2)continue
+    const left=el.offsetLeft+(inHud?west:0)
+    occupied.push({left,right:left+el.offsetWidth,bottom:el.offsetTop+el.offsetHeight+(inHud?hud.offsetTop:0)})
+   }
+  })
+  for(const el of [hud,...bands])observer.observe(el)
+ }
  function moveTag(peer,r,index,size,screen){
   const key='tag'+index
   let el=$(key)
@@ -219,7 +238,10 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
   }
   const {p,n}=peer,[w,h]=size
   const [sx,y,scale]=screen(p.x,p.y),x=sx+(peer.shift||0)*scale
-  let [u,v]=[Math.max(71,Math.min(w-71,x)),Math.max(66,Math.min(h-73,y-36*scale))]
+  const u=Math.max(west+71+(w>h?44:0),Math.min(w-east-71,x))
+  let top=66
+  for(const b of occupied)if(u+71>b.left&&u-71<b.right)top=Math.max(top,b.bottom+18)
+  let v=Math.min(h-73,Math.max(top,y-36*scale))
   for(let j=0;j<index;j++){
    const other=$('tag'+j)
    if(Math.abs(u-parseFloat(other.style.left))<98&&Math.abs(v-parseFloat(other.style.top))<25)v+=v>h-105?-27:27

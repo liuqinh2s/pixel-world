@@ -9,7 +9,7 @@ img{pointer-events:none}
 .icon{width:36px;aspect-ratio:1;object-fit:contain;display:block}
 [hidden]{display:none!important}
 .row,.panelhead,.cost,.strip,.item,#foot,#clock,.choices button,#angling,.dish{display:flex;align-items:center}
-#top,#foot,#tip,#floater,#finger,#message,#stick{position:absolute;pointer-events:none}
+#hud,#foot,#tip,#floater,#finger,#stick{position:absolute;pointer-events:none}
 .frame,button{color:#fff1ca;border:3px solid var(--ink);box-shadow:var(--rim);text-shadow:0 2px #191827;background:#203848;border-radius:5px}
 button{pointer-events:auto;touch-action:manipulation;cursor:pointer;font:inherit;padding:9px 12px;min-height:44px;background:linear-gradient(#386176 0 49%,#2c4f64 50%);box-shadow:inset 0 2px #639495,inset 0 -4px #213149,0 2px #12152688;transition:transform .08s}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
@@ -20,7 +20,7 @@ button:disabled{opacity:.6;cursor:default}
 .strip{padding:5px 9px;background:#15214969;border:1px solid #151b3773;box-shadow:inset 0 1px #afc3ff45;font-size:13px;line-height:1.35;white-space:nowrap;text-shadow:var(--outline);clip-path:var(--cut)}
 .strip:empty{display:none}
 #angling[data-phase=bite] #pull,#pull.held{background:#ffcd45;color:#481f22;text-shadow:none;box-shadow:inset 0 0 0 3px #ffffbe}
-#message{top:max(16%,74px);left:50%;transform:translateX(-50%);max-width:85%;white-space:normal;text-align:center;z-index:1;color:var(--gold)}
+#message{max-width:85%;white-space:normal;text-align:center;color:var(--gold)}
 #floater{font-size:15px;width:max-content;max-width:96%;flex-wrap:wrap;justify-content:center;transform:translate(-50%,-100%);gap:6px;padding:3px 7px;z-index:2}
 #floater .icon{width:26px}#floater .item{white-space:nowrap;gap:2px}
 #tip{z-index:1}
@@ -103,7 +103,7 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 .choices button>div{min-width:0}
 @media(pointer:coarse){kbd,#tip{display:none}}
 @container (width < 600px) or (height < 490px){
- #message{top:25%;font-size:14px}
+ #message{font-size:14px}
  kbd{display:none}#tip{font-size:13px}
  #floater{font-size:13px;gap:3px}#floater .icon{width:21px}
  #content{padding:2px 11px 14px}
@@ -150,21 +150,26 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
  #floater{max-width:52%}
 }
 @container (height < 490px) and (width < 580px){
- #message{max-width:68%;top:23%}
+ #message{max-width:68%}
  #speech{max-width:55%}
 }
 
 /* A single safe rectangle in game coordinates, including software rotation. */
-#top,#foot,#alarm{
+#hud,#foot{
  --north:env(safe-area-inset-top,0px);--south:env(safe-area-inset-bottom,0px);
  --west:env(safe-area-inset-left,0px);--east:env(safe-area-inset-right,0px);
  color:#fff9e1;text-shadow:var(--outline);font-variant-numeric:tabular-nums
 }
-.rotated :is(#top,#foot,#alarm){
+.rotated :is(#hud,#foot){
  --north:env(safe-area-inset-right,0px);--south:env(safe-area-inset-left,0px);
  --west:env(safe-area-inset-top,0px);--east:env(safe-area-inset-bottom,0px)
 }
-#top{top:var(--north);left:var(--west);right:var(--east);display:flex;justify-content:space-between;align-items:start}
+/* The toolbar sets the start of the notice stack, including on rotated screens. */
+#hud{
+ top:var(--north);left:var(--west);right:var(--east);z-index:3;container:hud / inline-size;
+ display:flex;flex-direction:column;align-items:center;gap:8px
+}
+#top{width:100%;display:flex;justify-content:space-between;align-items:start;gap:8px}
 #foot{inset:0;padding:var(--north) var(--east) var(--south) var(--west);flex-direction:column;justify-content:end}
 
 /* Only the colored glass is translucent. Items, wear and digits stay opaque. */
@@ -191,8 +196,8 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 #top button:active,#dock button:active{transform:none}
 #top button:active::before,#dock button:active::before{--glass:#91b9ff75;--edge-color:#e8faffcb}
 #top button:focus-visible,#dock button:focus-visible{outline-offset:-2px}
-.left,.quick,#vitals{display:flex;align-items:center}
-.left{gap:2px}
+.quick,#vitals{display:flex;align-items:center}
+.left{display:grid;grid-template-columns:34px max-content;grid-auto-flow:column;align-items:center;column-gap:2px;flex:none}
 #portrait{--glass:#31588d63;--gap:2px}
 #portrait canvas{width:24px;height:24px;pointer-events:none}
 #vitals{gap:1px}
@@ -201,7 +206,7 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 .stat b{font-size:12px;line-height:1;margin-top:-2px;z-index:1}
 .stat.low{color:#ffc074;animation:urgent .9s ease-in-out infinite alternate}
 @keyframes urgent{to{filter:brightness(1.32)}}
-.right{display:grid;grid-template-columns:auto auto;gap:1px 5px;justify-items:end}
+.right{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 5px;justify-items:end;flex:1;min-width:0}
 #top #clock{width:auto;display:flex;gap:4px;white-space:nowrap;justify-content:end;font-size:12px;line-height:1.24}
 #sky{width:24px;filter:drop-shadow(0 1px #19163280)}
 #hour{display:block;color:#ffe690}
@@ -209,8 +214,23 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 .conditions{grid-column:1/-1;display:flex;gap:8px;align-items:center;margin-right:4px;font-size:12px}
 #temperature{color:#ffe398}
 #temperature:empty{display:none}
-#top.stacked .right{grid-template-columns:auto;row-gap:0}
+#top.stacked .right{grid-template-columns:minmax(0,1fr);row-gap:0}
 #top.stacked #clock{margin-right:4px}
+/* Keep recovery with the vitals, outside the quick buttons' 44px touch areas. */
+#top #lost{
+ width:max-content;padding-inline:10px;margin-left:8px;white-space:nowrap;
+ color:#d1fff5;font-size:12px;--glass:#111725e8;--edge-color:#91ccc0
+}
+@container hud (width < 450px){
+ #top{gap:4px}
+ #top .left{row-gap:8px}
+ #top #lost{grid-area:2/1/3/-1;justify-self:start;margin-left:2px;height:44px}
+ #top #lost::before{inset:8px 0}
+}
+@container hud (width < 560px){
+ #top:has(#lost:not([hidden])) .right{grid-template-columns:minmax(0,1fr);row-gap:0}
+ #top:has(#lost:not([hidden])) #clock{margin-right:4px}
+}
 
 /* The belt always touches its screen edge. The extra lanes grow inward
    from it, without changing the position of a single shortcut or control. */
@@ -269,7 +289,20 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 }
 .landscape :is(#guide,#active){
  top:calc(var(--north) + var(--header));bottom:auto;left:calc(var(--west) + var(--cell));
- max-width:calc(100% - var(--west) - var(--east) - var(--cell) - 108px)
+ max-width:calc(100% - var(--west) - var(--east) - var(--cell) - 184px)
+}
+@container (orientation:landscape){
+ #top{min-height:76px}
+ #alarm{align-self:flex-end;margin-right:4px}
+ @container hud (width < 450px){
+  #top #lost{margin-left:48px;padding-inline:6px}
+  #hud #alarm{font-size:12px;padding-inline:6px}
+ }
+}
+@container (width < 450px) and (orientation:landscape){
+ #game:has(#lost:not([hidden])) .landscape :is(#guide,#active){
+  top:auto;bottom:var(--south);left:calc(var(--west) + 46px)
+ }
 }
 #foot:not(.landscape) #guide.pointing.fromLeft{left:auto;right:var(--east)}
 .landscape #guide.pointing{margin-left:24px}
@@ -306,12 +339,11 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 #content details{margin:12px 0}
 #content summary{padding:8px;color:#f3dbab;cursor:pointer}
 #game.spirit :is(#top,#foot,#tip,#finger,#message,#floater,#lost){display:none}
-#beyond,#lost{position:absolute;z-index:5;left:50%;transform:translateX(-50%);background:#111725e8;color:#d1fff5;border:1px solid #91ccc0;border-radius:6px;box-shadow:0 3px 0 #172434a0;text-align:center}
+#beyond{position:absolute;z-index:5;left:50%;transform:translateX(-50%);background:#111725e8;color:#d1fff5;border:1px solid #91ccc0;border-radius:6px;box-shadow:0 3px 0 #172434a0;text-align:center}
 #beyond{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);padding:9px 15px;white-space:nowrap}
 #beyond b{font-size:14px;display:block}
 #ghostHelp{display:block;font-size:12px;color:#acc9db}
 #revive{margin-top:7px;background:#37606d;color:#efffff;border-color:#a8e3d7}
-#lost{top:calc(env(safe-area-inset-top,0px) + 40px);font-size:12px;min-height:26px;padding:4px 8px}
 @media(max-width:410px){.craftTabs button{font-size:12px;padding-inline:1px}.craftTabs{gap:3px}}
 /* A single thumb target for the current attack. */
 #strike{position:absolute;z-index:3;right:calc(var(--east) + 12px);bottom:calc(var(--south) + 83px);width:57px;height:57px;min-height:0;isolation:isolate;pointer-events:auto;touch-action:none;border:2px solid #191931b8;box-shadow:0 2px 0 #131931b3,inset 0 2px #fffac67a,inset 0 -3px #14183c7a;background:#3437669a;padding:6px;border-radius:15px}
@@ -370,11 +402,10 @@ input,select{width:100%;padding:8px 12px;border-radius:4px;background:#fff0bf;bo
 @media(pointer:coarse){#evade small{display:none}}
 #strike.queued{border-color:#79f6eb;box-shadow:0 0 0 2px #18374b,0 0 12px #2cdee38c}
 #strike.queued::after{content:'反击';position:absolute;left:5px;right:5px;bottom:-4px;background:#153140;color:#91ffec;font-size:13px}
-#game:has(#alarm:not([hidden])) #message{top:max(22%,107px)}
-#alarm{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--north) + 59px);z-index:5;background:#a13f2a;color:#ffe7b3;border:2px solid #ffa95c;font-size:15px;box-shadow:0 2px 0 #411c28;pointer-events:auto}
-#top #watchBtn{width:max-content;height:30px;white-space:nowrap;grid-column:1/-1;display:flex;gap:5px;align-items:center;pointer-events:auto;background:#152433c9;border:1px solid #8e9e7d99;box-shadow:none;color:#f6deaf;font-size:13px;min-height:29px;padding:0 8px 0 3px;margin-top:3px}
+#alarm{background:#a13f2a;color:#ffe7b3;border:2px solid #ffa95c;font-size:15px;box-shadow:0 2px 0 #411c28;pointer-events:auto}
+#top #watchBtn{width:fit-content;min-width:0;max-width:100%;height:auto;min-height:30px;white-space:normal;grid-column:1/-1;display:flex;gap:5px;align-items:center;pointer-events:auto;background:#152433c9;border:1px solid #8e9e7d99;box-shadow:none;color:#f6deaf;font-size:13px;line-height:1.25;padding:2px 8px 2px 3px;margin-top:3px}
 #top #watchBtn[hidden],#top #watchBtn::before{display:none}
-#watchBtn .icon{width:25px;height:25px}
+#watchBtn .icon{width:25px;height:25px;flex:none}
 #top #watchBtn.danger{background:#542331e6;color:#ffda86;border-color:#de8953}
 .watchPanel{font-size:14px;line-height:1.5;color:#e9d9bd}
 .watchPanel small{color:#b1cabe;font-size:12px}

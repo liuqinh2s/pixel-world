@@ -15,8 +15,8 @@
 #landfall a{padding:9px 21px;color:#fff0c4;text-underline-offset:4px}
 #landfall a[hidden]{display:none}
 </style>
-<link rel="stylesheet" href="./game.css?v=899bf76be656">
-<link rel="stylesheet" href="./room.css?v=dc036f77ce2f">
+<link rel="stylesheet" href="./game.css?v=04f0e5eb33ea">
+<link rel="stylesheet" href="./room.css?v=e4559161fc3a">
 <link rel="stylesheet" href="./wardrobe.css?v=76dad1cfb602">
 </head>
 <body>
@@ -43,25 +43,28 @@
  <canvas id="world" aria-label="像素荒野。点击地面移动，捡枯枝和碎石，制作石斧。点击背包选择物品，拖到地面放下整组。"></canvas>
  <canvas id="weatherRim" aria-hidden="true"></canvas>
  <div id="beyond" hidden><b id="cause"></b><span id="ghostHelp"></span><button id="revive" hidden>引魂回营</button></div>
- <button id="lost" hidden>遗物</button>
- <header id="top">
-  <div class="left">
-   <button id="portrait" title="捏人换装 C" aria-label="捏人换装"><canvas></canvas></button>
-   <div id="vitals"></div>
-  </div>
-  <div class="right">
-   <button id="clock" title="节气和天气"><img class="icon" id="sky" alt=""><span><b id="day"></b><span id="hour"></span></span></button>
-   <div class="quick"><button id="roomBtn" aria-label="好友联机" title="好友联机"><canvas></canvas><b></b></button><button id="fullBtn" aria-label="横屏全屏" title="横屏全屏"></button><button id="pathsBtn" aria-label="行迹 V" title="行迹 V · 采集、营地与寻踪"></button><button id="mapBtn" aria-label="地图 M" title="地图 M"></button><button id="pauseBtn" aria-label="暂停 Esc" title="暂停 Esc"></button></div>
-   <div class="conditions"><span id="temperature"></span><span id="region"></span></div>
-   <button id="watchBtn" hidden title="兽踪与机芯 J"></button>
-  </div>
- </header>
- <div id="crew"></div><span class="strip" id="netStatus" hidden role="status"></span>
- <button id="alarm" hidden>营地冒烟 · 赶去灭火</button>
+ <div id="hud">
+  <header id="top">
+   <div class="left">
+    <button id="portrait" title="捏人换装 C" aria-label="捏人换装"><canvas></canvas></button>
+    <div id="vitals"></div>
+    <button id="lost" hidden>遗物</button>
+   </div>
+   <div class="right">
+    <button id="clock" title="节气和天气"><img class="icon" id="sky" alt=""><span><b id="day"></b><span id="hour"></span></span></button>
+    <div class="quick"><button id="roomBtn" aria-label="好友联机" title="好友联机"><canvas></canvas><b></b></button><button id="fullBtn" aria-label="横屏全屏" title="横屏全屏"></button><button id="pathsBtn" aria-label="行迹 V" title="行迹 V · 采集、营地与寻踪"></button><button id="mapBtn" aria-label="地图 M" title="地图 M"></button><button id="pauseBtn" aria-label="暂停 Esc" title="暂停 Esc"></button></div>
+    <div class="conditions"><span id="temperature"></span><span id="region"></span></div>
+    <button id="watchBtn" hidden title="兽踪与机芯 J"></button>
+   </div>
+  </header>
+  <button id="alarm" hidden>营地冒烟 · 赶去灭火</button>
+  <span class="strip" id="netStatus" hidden role="status"></span>
+  <div id="message" class="strip" role="status"></div>
+ </div>
+ <div id="crew"></div>
  <div id="speech" hidden></div>
  <div id="dragItem" hidden></div>
  <div id="floater" class="strip"></div>
- <div id="message" class="strip" role="status"></div>
  <div id="tip" class="strip"></div>
  <div id="stick"><div></div></div>
  <div id="foot">
@@ -161,7 +164,7 @@
   "./poses.js": "./poses.js?v=727e18c0d5dd",
   "./relief.js": "./relief.js?v=179db072794a",
   "./resident-art.js": "./resident-art.js?v=dc36fde46575",
-  "./room.js": "./room.js?v=de5eba6a7c07",
+  "./room.js": "./room.js?v=87ec3f9e5574",
   "./seasons.js": "./seasons.js?v=237088c32c6a",
   "./settlement.js": "./settlement.js?v=be9ff91d1079",
   "./ship-art.js": "./ship-art.js?v=2acd6f98a343",
@@ -238,7 +241,7 @@
 <link rel="modulepreload" href="./poses.js?v=727e18c0d5dd">
 <link rel="modulepreload" href="./relief.js?v=179db072794a">
 <link rel="modulepreload" href="./resident-art.js?v=dc36fde46575">
-<link rel="modulepreload" href="./room.js?v=de5eba6a7c07">
+<link rel="modulepreload" href="./room.js?v=87ec3f9e5574">
 <link rel="modulepreload" href="./seasons.js?v=237088c32c6a">
 <link rel="modulepreload" href="./settlement.js?v=be9ff91d1079">
 <link rel="modulepreload" href="./ship-art.js?v=2acd6f98a343">
