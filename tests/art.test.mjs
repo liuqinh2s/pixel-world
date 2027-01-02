@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gestures,coordinates} from '../dist/controls.js'
 import {homeUI} from '../dist/home-ui.js'
-import {roomGeometry} from '../dist/interior.js'
+import {roomGeometry,roomScene} from '../dist/interior.js'
 import {newGame,homesteadStart,session,saveData,loadData} from '../dist/game.js'
 import {at,key,put,setProjection,iso} from '../dist/world.js'
 import {createView} from '../dist/view.js'
@@ -390,8 +390,7 @@ test('continuous lodge pinch keeps one floor layer aligned with furniture, taps 
    setProjection(diamond)
    let origin,frame,hover,ground
    const bounds=roomGeometry(455,312,o,d.p.inside)
-   // Terrain chunks are drawn before the cutaway. Track the actual floor,
-   // including the wall above it, independently of chunk or sprite order.
+   // A cutaway must not reveal the terrain or sample a second world camera.
    canvas.capture=(img,...args)=>{
     if(img.width===160&&img.height===120)ground=true
     if(img.width>=bounds.width&&img.height>=bounds.height+48){
@@ -403,7 +402,7 @@ test('continuous lodge pinch keeps one floor layer aligned with furniture, taps 
     frame=null;ground=false
     view.resize(1363,936,z)
     view.frame(0,'hand',true)
-    if(canvas.width>bounds.width+44)assert.ok(ground,'the surrounding landscape is visible')
+    assert.equal(ground,false,'no landscape chunks behind the room, even when zoomed out')
     assert.equal(frame.length,3,'never resample the cached floor')
     const [floor,dx,dy]=frame
     const [x,y]=view.screen(0,0,{x:0,y:-3})
@@ -527,5 +526,48 @@ test('lodge lighting follows a valid placement without changing the saved room o
   assert.deepEqual(house.pieces[i],saved)
   assert.equal(depth,0)
   draws.length=0
+ }
+})
+
+test('an interior clears to one dark backdrop before the floor in sun, snow and at night',t=>{
+ raster(t)
+ const start=iso
+ t.after(()=>setProjection(start))
+ const d=homesteadStart(731),s=session(d)
+ s.order(1,1,'lodge')
+ for(let i=0;i<100;i++)s.tick(.02)
+ s.order(1,2,'hand')
+ for(let i=0;i<15;i++)s.tick(.02)
+ assert.ok(d.p.inside)
+ const canvas=destination(),c=canvas.getContext('2d'),scene=roomScene(c)
+ const W=690,H=440
+ const events=[]
+ let clip=false
+ c.save=()=>{assert.equal(clip,false)}
+ c.clip=()=>{clip=true}
+ c.restore=()=>{clip=false}
+ c.fillRect=(x,y,w,h)=>{if(!clip)events.push([x,y,w,h,c.fillStyle])}
+ canvas.capture=img=>{
+  if(img.width===W&&img.height===H)assert.ok(clip,'lighting stays inside the walls')
+  events.push(img)
+ }
+ for(const projection of [false,true]){
+  setProjection(projection)
+  const m=roomGeometry(W,H,at(d.w,1,1),d.p.inside)
+  let sunny
+  for(const [weather,night] of [['sun',false],['snow',false],['rain',true]]){
+   events.length=0
+   const sky={weather,snow:weather==='snow',wet:weather==='rain'}
+   scene.draw({data:d,sky,timeOfDay:()=>night?165:35},W,H,0,null,null,true)
+   assert.deepEqual(events[0],[0,0,W,H,'#0d101b'])
+   const floor=events[1]
+   assert.equal(floor.width,m.width+48)
+   assert.equal(floor.height,m.height+96)
+   assert.equal(floor.pixels[3],0,'floor corners are transparent')
+   assert.equal(floor.pixels[4*(Math.floor(floor.height/2)*floor.width+Math.floor(floor.width/2))+3],255)
+   if(weather==='sun')sunny=floor.pixels
+   else assert.ok(floor.pixels.some((v,i)=>v!==sunny[i]),'window sunlight goes away')
+   assert.equal(clip,false)
+  }
  }
 })

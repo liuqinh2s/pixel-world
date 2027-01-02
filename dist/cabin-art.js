@@ -1,74 +1,61 @@
-// Cutaway of the lodge. All dimensions here are in native, unzoomed pixels.
-// The wall strips use the same shingle courses and walnut beams as the facade.
-import {paint,surface} from './pixels.js'
-import {hash,iso} from './world.js'
-import {flowers,tiles,timber,shingleRow} from './lodge-art.js'
-import {sprite} from './objects.js'
+// Room wood is cut from the same warm ramp as the camp bench. Pigments
+// come from the island. Only the interiors of the four walls are drawn.
+import {paint,surface,bark as B,tan as T,sage as G,dark} from './pixels.js'
+import {clamp,hash,iso,noise} from './world.js'
+import {flowers,tiles} from './lodge-art.js'
+import {pigments} from './terrain.js'
+const {lake,plank,sand:straw,fir,slate}=pigments
+const [,ink,wood,bark,honey,sand]=B,milk=T[6]
 
-const {dark,ink,wood,bark,honey,sand,milk}=timber
-const teal=['#143446','#20505a','#26756e','#4e9a79','#94c284','#e4e599']
-const boards=['#bd7948','#c58249','#d39051','#cf8a4d','#db9956','#cc864e','#c78149','#d59353']
-const lime=['#1d413b','#3f6839','#70923c','#a6c443','#d7de65']
-
-function ivy(g,x,y,dir,len){
- const {line,box,poly}=g
- for(let i=0;i<len;i++){
-  const a=x+dir*Math.round(2*Math.sin(i*.8)),b=y+i*3
-  line(a,b,a-dir,b+4,lime[0],2)
-  const s=i%2?dir:-dir,u=a+4*s
-  poly([a,b+1,u,b-1,u+s,b+1,u,b+5,a,b+3],lime[0],lime[0])
-  box(Math.min(a,u),b,4,3,lime[i%3?1:2])
-  box(Math.min(a,u),b-1,3,2,lime[i%3?2:3])
-  box(u,b,1,1,lime[4])
+// Ivy trails down from a clay pot. Paint clusters of overlapping leaves,
+// leaving the stem in shadow where one cluster tucks under another.
+function ivy(g,x,y,dir,n){
+ for(let j=0;j<n;j++){
+  const u=x+dir*Math.round(Math.sin(j)*2),v=y+j*3
+  g.line(u,v,u-dir,v+4,fir[0])
+  for(let s of [-1,1]){
+   const a=u+s*(j+1===n?1:3),b=v+(s>0?2:0)
+   g.ellipse(a,b,3,2,fir[0]);g.ellipse(a-1,b-1,2,2,fir[2+j%2])
+   g.box(a-2,b-2,2,2,G[3+(j+1)%2]);g.dot(a-2,b-2,G[5])
+  }
  }
 }
-function windowArt(g,x,R,sky,night,variant){
- const {box,line,ellipse,poly}=g,season=sky.season
- const left=x-18,top=-38,wet=sky.wet||sky.snow||sky.weather==='cloud'
- const blue=night?'#253553':wet?'#8cabb9':'#79c7db'
- box(x-25,-42,51,40,'#51243559')
- box(x-22,-42,45,36,dark);box(x-21,-41,43,34,bark)
- box(x-20,-40,41,32,sand);box(x-19,-39,39,31,ink)
- box(left,top,37,29,blue)
- box(left,-28,37,13,night?'#385577':wet?'#bfd5d1':'#c7ecdc')
- if(night&&!wet){
-  ellipse(x+7,-32,4,4,'#fff3b3');ellipse(x+5,-34,4,4,blue)
-  for(const [a,b] of [[-11,-32],[-7,-35],[-3,-29],[13,-34],[3,-26]])box(x+a,b,1,1,milk)
- }else if(!wet){
-  box(x-14,-31,10,2,'#fff9d8');box(x-11,-33,4,2,'#f4f7db')
-  box(x+6,-35,7,1,'#ecf6da')
+function windowArt(g,x,R,sky,night,west){
+ const {box,line,ellipse,poly}=g
+ // Each pane has a cool upper shadow and a few broken reflections.
+ const glass=night?['#152038','#233351','#365375','#507489','#94bcc2']:
+  sky.weather==='sun'?[lake[1],lake[3],lake[5],lake[6],'#f5ffdb']:
+  ['#355169','#527c92','#89aeb0','#afcfc4','#d8e4cf']
+ box(x-24,-42,51,41,'#482d3e66')
+ box(x-22,-43,45,38,ink);box(x-21,-42,43,35,bark)
+ box(x-20,-41,41,34,sand);box(x-19,-40,39,32,dark)
+ for(const a of [-18,1])for(const b of [-39,-23]){
+  const u=x+a
+  box(u,b,17,14,glass[0]);box(u+1,b+1,16,12,glass[1])
+  box(u+1,b+4,16,10,glass[2]);box(u+1,b+8,16,6,glass[3])
+  box(u+1,b+10,16,4,glass[2]);box(u+2,b+9,13,2,glass[3])
+  const off=(a>0?2:0)+(b===-23?0:1)
+  for(let j=0;j<8;j++)box(u+2+j+off,b+10-j,2+(j<4?2:0),1,glass[4])
+  line(u+6+off,b+11,u+10+off,b+7,glass[4])
  }
- // The crowns seen through the glass are crops of the actual seasonal sprites.
- for(const [i,dx,sy] of [[0,variant?9:26,-25],[1,variant?29:6,-28],[2,variant?17:16,-21]]){
-  const art=sprite(i===1?'pine':variant?'oak':'maple',i===1?2:i+variant,season)
-  let first=0
-  while(first<art.cy&&!art.opaque(0,first-art.cy))first++
-  const u=Math.min(dx,art.cx),h=-9-sy
-  g.blit(art.img,left+dx-u,sy,art.cx-u,Math.max(0,first-1),Math.min(37-dx+u,art.img.width-art.cx+u),h)
- }
- box(left,-14,37,5,season===3?'#e0eff8':season===2?'#f5a442':'#b6cd5b')
- if(night||wet)box(left,-29,37,20,night?'#11244891':'#4b739840')
- for(const a of (night?[-15]:[-15,3])){
-  line(x+a,-27,x+a+6,-35,'#f0fff059',2)
-  line(x+a+3,-27,x+a+7,-32,'#f0fff062')
- }
- box(x-1,-39,3,31,ink);box(x,-38,1,29,honey)
- box(left,-26,37,3,ink);box(left,-26,37,1,honey)
- box(x-26,-44,53,3,dark);box(x-25,-44,51,1,sand)
+ box(x,-39,1,30,honey);box(x-18,-25,37,1,sand)
+ box(x-26,-45,53,3,ink);box(x-25,-45,51,1,sand)
  for(const s of [-1,1]){
   const u=x+s*21
-  ellipse(u+6*s,-43,2,2,ink);ellipse(u+5*s,-44,1,1,sand)
-  poly([u+s*2,-42,u-s*10,-42,u-s*8,-35,u-s*4,-29,u-s,-22,u-s*4,-10,u+s*4,-10,u+s*2,-22],R[1],dark)
-  poly([u-s*2,-41,u-s*8,-41,u-s*4,-31,u,-24,u+s,-26],R[3])
-  line(u-s*7,-40,u-s*2,-30,R[4]);line(u,-41,u+s,-30,R[2],2)
-  line(u,-21,u-s*2,-12,R[3],2)
-  box(u-2,-24,6,3,ink);box(u-2,-24,5,2,honey);box(u-2,-24,3,1,sand)
-  box(u-3,-12,7,1,R[5])
+  ellipse(u+5*s,-44,2,2,ink);box(u+s*5-1,-45,2,2,T[4])
+  poly([u+s*3,-43,u-s*12,-43,u-s*10,-36,u-s*4,-29,u-s*2,-23,u-s*6,-11,u-s*3,-10,u+s*2,-11,u+s*4,-12,u+s*2,-23],R[1],ink)
+  poly([u+s*2,-42,u-s*10,-42,u-s*5,-31,u,-24,u+s*2,-32],R[3])
+  line(u-s*8,-42,u-s*4,-34,R[4],2);line(u-s*3,-42,u,-32,R[2],2)
+  line(u,-21,u-s*3,-13,R[3],2);line(u-s,-17,u-s*4,-12,R[4])
+  box(u-3,-24,7,3,ink);box(u-2,-24,5,2,honey);box(u-2,-24,3,1,T[5])
  }
- box(x-25,-10,51,5,dark);box(x-24,-10,49,3,bark)
- box(x-24,-10,49,1,sand);box(x-23,-9,35,1,honey)
- flowers(g,x-13,-10,4);flowers(g,x+6,-10,3)
- if(season===3)for(let i of [-12,-6,7,12])box(x+i,-15,5,2,'#e3f6fa')
+ box(x-25,-10,51,5,ink);box(x-24,-10,49,3,bark)
+ box(x-24,-10,49,1,straw[4]);box(x-23,-9,35,1,honey)
+ // A sprig in a bottle sits on the inside sill.
+ if(west)return
+ box(x+8,-15,6,5,lake[0]);box(x+9,-14,3,4,lake[3]);box(x+9,-14,1,2,lake[5])
+ box(x+10,-17,2,2,lake[1]);line(x+11,-17,x+9,-21,fir[0])
+ ellipse(x+8,-21,2,1,G[3]);box(x+11,-20,3,2,G[4])
 }
 function cuckoo(g,x,R){
  const {box,line,ellipse,poly}=g
@@ -100,15 +87,15 @@ function rack(g,x,kitchen,variant){
   const left=variant?x-14:x+2
   for(let i=0;i<4;i++){
    const h=6+(i*5+variant)%4,u=left+i*3
-   box(u,y-2-h,3,h,dark);box(u,y-2-h,2,h-1,[teal[2],honey,'#bf5040',teal[1]][i]);box(u,y-h,2,1,sand)
+   box(u,y-2-h,3,h,dark);box(u,y-2-h,2,h-1,[lake[2],honey,'#bf5040',lake[1]][i]);box(u,y-h,2,1,sand)
   }
  }
  const q=x+(variant?10:-9)
  if(!kitchen){
-  ellipse(q,y-6,5,4,ink);ellipse(q,y-6,4,4,teal[2]);box(q-3,y-7,2,3,teal[4])
+  ellipse(q,y-6,5,4,ink);ellipse(q,y-6,4,4,lake[2]);box(q-3,y-7,2,3,lake[4])
   flowers(g,q-5,y-10,4);ivy(g,q+(variant?6:-6),y-10,variant?1:-1,5)
  }else for(const a of [-12,-4,6,12]){
-  box(x+a-2,y-9,6,7,dark);box(x+a-1,y-8,4,5,a>0?teal[2]:wood)
+  box(x+a-2,y-9,6,7,dark);box(x+a-1,y-8,4,5,a>0?lake[2]:wood)
   box(x+a-2,y-10,6,2,honey);box(x+a-1,y-7,3,2,milk)
  }
 }
@@ -118,238 +105,262 @@ function strip(c,src,x,y,slope){
  if(!slope){c.drawImage(src,x,y);return}
  for(let i=0;i<src.width;i++)c.drawImage(src,i,0,1,src.height,x+i,y+Math.round(i*slope),1,src.height)
 }
-function beam(g,u){
- const {box}=g
- box(u-4,-46,9,48,dark);box(u-3,-45,7,46,wood);box(u-3,-45,4,44,bark)
- box(u-3,-43,1,42,honey);box(u,-31,1,12,wood)
- for(const y of [-45,-8]){
-  box(u-5,y,11,6,ink);box(u-4,y+1,9,3,bark);box(u-4,y+1,9,1,honey)
+function beam({box},u){
+ box(u-4,-49,9,51,ink);box(u-3,-48,6,47,wood);box(u-3,-44,4,43,bark)
+ box(u-3,-41,1,31,honey);box(u-2,-32,1,7,honey)
+ for(const y of [-47,-8]){
+  box(u-5,y,11,6,ink);box(u-4,y+1,8,3,wood);box(u-4,y+1,7,1,honey)
   box(u+1,y+2,2,2,dark);box(u+1,y+2,1,1,sand)
+ }
+}
+function lintel({box},u,v,w){
+ box(u,v,w,11,dark);box(u+1,v+1,w-2,8,wood);box(u+1,v+1,w-3,4,bark)
+ box(u+1,v+1,w-3,1,honey)
+ for(let j=2;j<w-15;j+=21){
+  const a=j+u+Math.floor(hash(j,w)*6)
+  box(a,v+2,5+hash(w,j,3)*9,1,honey);box(a+6,v+3,6,1,honey)
+  box(a+5,v+5,9,1,bark);box(a-1,v+6,7,1,bark)
+  if(hash(w,j,5)<.42){box(a+1,v+4,4,2,wood);box(a+2,v+4,2,1,ink)}
  }
 }
 function wall(g,x,y,w,slope,R,sky,night,large,west){
  const ctx=surface(w+15,65),d=paint(ctx,7,60),{box,line}=d
- box(0,-48,w+1,51,dark)
- for(let j=0;j<9;j++){
-  const b=-44+j*5
-  box(0,b,w+1,5,'#ac633f');box(0,b,w+1,4,j%2?'#e69b54':'#edaa5b')
-  box(0,b,w+1,1,j%2?'#f4bd6a':'#ffd281')
-  for(let i=0;i<w-20;i+=20){
-   const a=i+Math.floor(hash(i,j,33)*11)
-   box(a,b+2,3+hash(i,j)*8,1,'#cf794b');box(a-1,b+1,5,1,'#f9be6b')
-  }
+ box(0,-50,w+1,53,dark)
+ // Limewashed upper wall. Mottle the plaster in little stepped islands,
+ // with larger areas in shade under the beam and near the end posts.
+ for(let j=0;j<35;j++)for(let i=0;i<w;){
+  const span=1+Math.floor(hash(i,j,724)*4)
+  const z=noise(i/28,j/15,33)*2.3+noise(i/9,j/5,20)*1.3+1.8
+      -(j<6?(6-j)*.52:0)-(i<10||i>w-10?.89:0)-(west?.8:0)
+  box(i,j-49,Math.min(w-i,span),1,straw[clamp(Math.floor(z),0,5)])
+  i+=span
  }
- box(0,-46,w,11,'#591e315e');box(0,-46,w,7,'#361c326e')
- box(0,-6,w,8,dark);box(0,-5,w,5,wood);box(0,-5,w,1,honey);box(0,-3,w,1,bark)
+ box(0,-16,w,15,wood)
+ for(let i=0;i<w;i+=8){
+  const q=Math.min(7,w-i)
+  box(i,-14,q,12,hash(i,w,9)>.52?bark:plank[3])
+  box(i,-14,1,11,honey);box(i+3,-13,1,hash(w,i)*8,plank[4])
+ }
+ box(0,-17,w,4,ink);box(0,-17,w,2,bark);box(0,-17,w,1,sand)
+ box(0,-5,w,7,dark);box(0,-5,w,4,wood);box(0,-5,w,1,honey)
+ box(0,-50,w,8,'#55232c6b');box(0,-50,w,5,'#49263778')
  const windows=iso?[Math.round(w*(west?.72:.29))]:[Math.round(w*.254),Math.round(w*.746)]
  for(const u of windows){
   for(const s of [-1,1])beam(d,u+s*31)
-  windowArt(d,u,R,sky,night,u>w/2?1:0)
+  windowArt(d,u,R,sky,night,west||!iso&&u<w/2)
  }
  for(const [u,s] of [[0,1],[w,-1]]){
-  line(u,-19,u+s*25,-45,ink,5);line(u,-20,u+s*24,-45,bark,3)
-  line(u,-20,u+s*23,-44,honey)
+  line(u,-25,u+s*20,-47,ink,5);line(u,-24,u+s*20,-46,bark,3)
+  line(u,-23,u+s*20,-45,honey)
   beam(d,u)
  }
  if(!iso){
   cuckoo(d,w/2,R)
-  if(!large){
-   // Short hanging baskets clear the bedposts and the curtains in a 9×7 room.
-   for(const [u,sign] of [[26,-1],[w-26,1]]){
-    line(u,-44,u-7,-30,ink);line(u,-44,u+7,-30,ink)
-    d.ellipse(u,-29,8,6,ink);d.ellipse(u,-29,7,5,wood)
-    box(u-6,-28,12,2,honey);flowers(d,u-7,-30,6)
-    ivy(d,u+sign*5,-31,sign,4)
-   }
-  }else{
+  if(large){
    rack(d,Math.round(w*.122),false,false)
    rack(d,Math.round(w*.878),true,true)
-   rack(d,w/2-51,false,true)
-   // A framed landscape with the same spruce silhouettes seen across the lake.
-   const a=w/2+49
-   box(a-16,-36,33,23,ink);box(a-15,-35,31,21,sand);box(a-14,-34,29,19,wood)
-   box(a-13,-33,27,17,'#7bb1bd');d.ellipse(a+4,-27,4,4,'#ffdd7b')
-   d.poly([a-13,-22,a-4,-30,a+6,-21,a+12,-28,a+13,-17,a-13,-17],'#50667a')
-   box(a-13,-21,27,5,teal[2]);box(a+1,-20,6,1,sand);box(a+3,-18,3,1,honey)
-   for(let i of [-10,-5,9,12])d.poly([a+i-3,-17,a+i,-25+i%3,a+i+2,-17],'#21494c')
+   // Two bundles of herbs on pegs by the stove.
+   for(const a of [-40,39]){
+    const u=w/2+a
+    box(u-6,-41,14,3,wood);box(u-5,-41,12,1,honey)
+    for(const s of [-1,1]){
+     const b=u+s*4,v=-31+(s<0?3:0)
+     line(b,-40,b,v,ink);line(b+1,-39,b+1,v,bark)
+     if(a<0)ivy(d,b,v,s,3)
+     else for(let i=-1;i<=1;i++){
+      const q=b+i*2
+      line(b,v-3,q,v+3,wood);d.ellipse(q,v+4,2,3,honey)
+      box(q-1,v+2,2,3,straw[4]);box(q-1,v+4,1,4,straw[2])
+     }
+     box(b-2,v-2,5,2,honey);box(b-1,v-2,2,1,T[5])
+    }
+   }
+  }else{
+   const u=24
+   line(u,-48,u-7,-34,ink);line(u,-48,u+7,-34,ink)
+   d.ellipse(u,-33,8,6,ink);d.ellipse(u,-33,7,5,wood)
+   box(u-6,-32,12,2,honey);flowers(d,u-7,-34,6);ivy(d,u-5,-34,-1,4)
+   rack(d,w-24,false,true)
   }
  }else if(west)rack(d,Math.round(w*.31),false,false)
  else if(large)rack(d,Math.round(w*.79),true,true)
  else cuckoo(d,Math.round(w*.72),R)
- box(-6,-60,w+13,16,dark)
- shingleRow(d,-4,w+4,-58,0,R,sky.season===3);shingleRow(d,-5,w+5,-52,1,R,false)
- box(-5,-46,w+11,2,ink);box(-4,-46,w+9,1,wood)
- for(const a of [1,w-2])ivy(d,a,-47,a===1?1:-1,5)
+ lintel(d,-5,-57,w+11)
+ for(const a of [0,w]){
+  box(a-6,-59,13,14,dark);box(a-5,-58,11,9,wood);box(a-5,-58,10,6,bark)
+  box(a-4,-58,8,1,sand);box(a-3,-55,4,1,wood)
+  box(a+2,-51,2,2,ink);box(a+2,-51,1,1,T[5])
+ }
  strip(g.c,ctx.canvas,x-7,y-60-Math.round(7*slope),slope)
 }
-function foundation(g,x,y,w,slope,R,winter,door){
- const ctx=surface(w+15,29),p=paint(ctx,7,3),{box,line}=p
- box(-4,0,w+9,20,dark)
- box(-2,9,w+4,10,ink)
- for(let i=0;i<w;i+=12){
-  const u=Math.min(11,w-i)
-  box(i,11,u,6,i%24?'#92716a':'#805b54');box(i,12,u-2,3,'#ad896a');box(i,11,u-2,1,'#d5ad7e')
- }
- box(-5,-2,w+11,13,dark)
- box(-4,-1,w+9,5,bark);box(-4,-1,w+9,1,sand);box(-4,0,w+9,1,honey)
- shingleRow(p,-4,w+4,3,0,R,winter)
- for(const u of [-1,w+1,...(door?[w/2-26,w/2+26]:[])]){
-  box(u-4,-2,9,18,dark);box(u-3,-1,7,15,bark);box(u-3,-1,2,14,honey)
-  box(u-5,-3,11,6,ink);box(u-4,-2,9,3,honey);box(u-4,-2,8,1,sand)
-  if(winter)box(u-4,-2,8,2,'#fff9e8')
-  else flowers(p,u-4,11,4)
- }
- if(!winter&&w>90)for(const [a,s] of [[8,1],[w-8,-1]]){
-  // Flower boxes wrap the exposed sill without entering a walkable cell.
-  const u=a+(s===1?0:-18)
-  box(u-2,11,23,9,dark);box(u-1,12,21,6,wood)
-  box(u,14,19,3,bark);box(u,14,19,1,honey);flowers(p,u,10,7)
-  ivy(p,a+17*s,10,s,3)
+function threshold(g,x,y,w,slope,door){
+ const ctx=surface(w+15,29),d=paint(ctx,7,4),{box,line}=d
+ box(-5,-1,w+11,15,'#1a1623')
+ lintel(d,-5,-2,w+11)
+ for(const u of [0,w,...(door?[w/2-24,w/2+24]:[])]){
+  box(u-5,-3,11,15,dark);box(u-4,-2,9,10,wood);box(u-4,-2,8,7,bark)
+  box(u-4,-2,8,2,honey);box(u-3,-2,5,1,sand);box(u-1,2,3,1,wood)
  }
  if(door){
   const mid=w/2
-  box(mid-20,-2,41,18,ink);box(mid-19,-2,39,5,teal[1]);box(mid-17,-2,35,3,teal[2])
-  for(let i=0;i<4;i++){
-   const u=mid-17-i*2,b=i*5+2
-   box(u-1,b,2*(mid-u)+3,6,dark);box(u,b,2*(mid-u)+1,4,bark)
-   box(u,b,2*(mid-u)+1,2,i%2?honey:'#e8a055');box(u+2,b,6,1,sand)
-   box(mid+6,b+1,6,1,'#ffc46b')
+  box(mid-18,-3,37,23,dark)
+  for(let i=0;i<3;i++){
+   const u=mid-17+i,b=-2+i*6
+   box(u,b,2*(mid-u)+1,5,wood);box(u,b,2*(mid-u)+1,3,i===0?honey:bark)
+   box(u+1,b,2*(mid-u)-2,1,i===0?sand:honey)
   }
-  line(mid-5,6,mid,11,ink,3);line(mid,11,mid+5,6,ink,3)
-  line(mid-5,5,mid,10,milk,2);line(mid,10,mid+5,5,milk,2)
+  for(const s of [-1,1]){
+   line(mid,12,mid+s*5,7,ink,3);line(mid,11,mid+s*5,6,milk,2)
+  }
  }
- strip(g.c,ctx.canvas,x-7,y-3-Math.round(7*slope),slope)
+ strip(g.c,ctx.canvas,x-7,y-4-Math.round(7*slope),slope)
 }
 
-// Work in a flat 32-pixel grid before projecting. Keep the grain on the
-// boards, so walking, zooming and placing objects never change its pattern.
-function floor(g,m,R,sky,night,large){
+// The same bands of pigment and patches of wear as the dock and the
+// footpaths. Work backwards from the screen pixel so there are no cracks
+// between neighbouring planks in either projection.
+const oak=[ink,wood,plank[2],plank[3],plank[4],'#ce884b',plank[5],plank[6],straw[1],straw[2],straw[3],straw[4],straw[5],straw[6]].map(a=>parseInt(a.slice(1),16))
+function decking(g,m,sun){
+ const {map,l,h}=m,[left,top]=map(-l-.5,-h-.5),[start]=map(-l-.5,.5)
+ const w=(2*l+1)*32,d=(h+1)*32,ctx=g.c,{width,height}=ctx.canvas
+ const img=ctx.createImageData(width,height),a=img.data
+ const lightPatch=(x,y)=>{
+  const u=Math.abs(x-y*.39),v=y+3
+  const edge=Math.min(24-u,u-1,v-7,88-v,Math.abs(v-43)-2)
+  return edge<0?0:Math.min(1,edge*.5)*clamp((99-v)/48,0,1)
+ }
+ const slats=[]
+ for(let j=0;j<d;j+=12){
+  const row=new Array(w)
+  let u=0
+  while(u<w){
+   const len=44+Math.floor(hash(u,j,727)*52),end=Math.min(w,u+len+(u===0?-26:0))
+   const v=w-end<14?w:end
+   const knot=hash(u,j,927)<.35&&v-u>33
+   const board={start:u,end:v,j,value:hash(u,j,18)*1.02-.52,knot:knot?Math.floor((v+u)*.5):null}
+   row.fill(board,u,v)
+   u=v
+  }
+  slats.push(row)
+ }
+ for(let py=top;py<top+m.height;py++)for(let px=start;px<start+m.width;px++){
+  const X=px-left,Y=py-top
+  const x=iso?Math.floor((X+Y*2)*2/3):X,y=iso?Math.floor((Y*2-X)*2/3):Y
+  if(x<0||x>=w||y<0||y>=d)continue
+  const board=slats[Math.floor(y/12)][x],r=y-board.j,q=x-board.start
+  const grain=noise(x/14,y/2.4,91),patch=noise(x/45,y/32,98),stain=noise(x/19,y/12,325)
+  const edge=Math.min(x,w-x,y,d-y+6)
+  const glow=sun?(iso?lightPatch(x-w*.29,y)+lightPatch(y-d*.28,x):lightPatch(x-w*.254,y)+lightPatch(x-w*.746,y)):0
+  let tone=4.6+board.value+patch*2.4+stain*1.5+(grain-.5)*1.8
+  tone+=glow*(4.6+stain*.8)
+  tone-=clamp((25-edge)/25,0,1)*(2.45+stain)
+  if(q===0||r===0)tone-=grain<.42?.85:1.86
+  else if(r===1&&grain>.47||q===1&&r<7)tone+=1.2
+  else if((q===3||x===board.end-4)&&r===5&&stain>.56)tone-=3
+  else if(r===10&&grain<.4)tone-=.52
+  if(board.knot!==null){
+   const i=Math.abs(x-board.knot),j=Math.abs(r-6)
+   if(i<=2&&j<1)tone-=2.6
+   else if(i+j*3===8||i+j*3===9)tone+=r>5?.81:-1.12
+  }
+  const k=4*(py*width+px),color=oak[clamp(Math.floor(tone),0,oak.length-1)]
+  a[k]=color>>16;a[k+1]=(color>>8)&255;a[k+2]=color&255;a[k+3]=255
+ }
+ ctx.putImageData(img,0,0)
+}
+
+function floor(g,m,R,large){
  const {map,l,h}=m,A=-l-.5,B=l+.5,C=-h-.5,D=.5
  const plane=(a,b,c,d,col,edge)=>g.poly([...map(a,b),...map(c,b),...map(c,d),...map(a,d)],col,edge)
  const dash=(x,y,w,col)=>g.line(...map(x,y),...map(x+w,y),col)
- plane(A,C,B,D,wood,dark)
- for(let j=0;j<(h+1)*3;j++){
-  const b=C+j/3,end=C+(j+1)/3
-  for(let a=A,i=0;a<B;i++){
-   const rnd=k=>hash(i+33*j,k,317)
-   const u=Math.min(B,a+(i===0?.63:1.43)+rnd(2)*1.36)
-   plane(a,b,u,end,boards[Math.floor(rnd(5)*boards.length)],'#a86742')
-   dash(a+.03,b+.04,u-a-.06,'#f3b86794')
-   if(u-a>.55){
-    for(let k=0;k<5;k++){
-     const x=a+.09+rnd(11+k)*(u-a-.44),y=b+.09+rnd(31+k)*.18
-     dash(x,y,.07+rnd(21+k)*.26,k%2?'#88432e36':'#ffe09957')
-     if(k===0&&rnd(4)<.41){
-      dash(x-.02,y+.03,.15,'#96513985');dash(x+.09,y+.06,.19,'#ffcf7969')
-      g.box(...map(x+.07,y),2,1,'#8e50398c')
+ // Rounded dyed rushes. Each course follows the last all the way around.
+ // Change the yarn near a bend, so the silhouette breaks in short tufts.
+ function rug(cx,cy,w,d,k){
+  const end=Math.min(d*.43,w*.35),straight=w/2-end
+  function ring(inset,drop,color,stitch){
+   const points=[]
+   const radius=end-inset,depth=d/2-inset
+   for(const side of [1,-1]){
+    for(let i=-16;i<=16;i++){
+     const angle=i*Math.PI/32
+     const x=cx+side*(straight+radius*Math.cos(angle))
+     const y=cy+drop+side*depth*Math.sin(angle)
+     points.push(...map(x,y))
+     if(stitch&&i%2===0){
+      const r=.025+hash(i,side)*.035
+      g.line(...map(x,y),...map(x+side*r*Math.cos(angle),y+side*r*Math.sin(angle)),i%4?k[1]:k[3])
      }
     }
-    if(rnd(41)<.6)g.dot(...map(a+.09,b+.18),'#774339b0')
    }
-   a=u
+   g.poly(points,color)
   }
- }
- function rug(x,y,w,d,colors){
-  const a=x-w/2,b=x+w/2,p=y-d/2,q=y+d/2
-  plane(a+.04,p+.08,b+.06,q+.08,'#6331347d')
-  for(let [r,col] of [[0,colors[0]],[.05,colors[1]],[.11,colors[4]],[.15,colors[1]],[.31,colors[4]],[.35,colors[1]],[.41,colors[2]]])
-   plane(a+r,p+r,b-r,q-r,col)
+  ring(0,.08,'#48273177');ring(0,0,k[0],true)
+  for(const [i,col] of [[.055,k[2]],[.11,k[4]],[.18,k[1]],[.23,straw[2]],[.26,k[1]],[.31,k[2]]])ring(i,0,col)
+  for(let j=0;j<d*16-11;j++){
+   const y=cy-d/2+.36+j*.0625
+   for(let i=0;i<w*6-4;i++){
+    const x=cx-w/2+.32+i/6+.065*(j%2),light=noise(i*.22,j*.21,17)+hash(j,i,2)*.41
+    const off=Math.max(0,Math.abs(x-cx)-straight)
+    if((off/(end-.41))**2+((y-cy)/(d/2-.38))**2>1)continue
+    if(light>.8||light<.52)dash(x-.07,y,.05+hash(i,j)*.087,(light>.8?k[4]:k[1])+'73')
+   }
+  }
   for(let s of [-1,1]){
-   for(let i=0;i<d*8-1;i++){
-    const v=p+.11+i*.125,u=s<0?a:b
-    dash(u,v,s*(.08+.06*hash(i,s)),i%2?sand:'#e2a058')
-   }
-   const z=s<0?p+.23:q-.23,n=Math.round(w*3)-1
-   for(let i=0;i<=n;i++){
-    const u=a+.23+(w-.46)*i/n
-    g.poly([...map(u-.102,z),...map(u,z-.075),...map(u+.102,z),...map(u,z+.075)],i%2?colors[4]:'#ffd786')
-   }
-   for(let i=1;i<d*2-1;i++){
-    const u=s<0?a+.23:b-.23,v=p+.27+i*.45
-    g.poly([...map(u-.08,v),...map(u,v-.12),...map(u+.08,v),...map(u,v+.12)],colors[5])
-   }
-  }
-  for(let i=0;i<w*d*13;i++){
-   const u=a+.43+hash(i,6)*(w-.98),v=p+.46+hash(i,8)*(d-.93)
-   dash(u,v,.03+hash(i,7)*.09,i%2?'#6020382e':'#ffd37925')
-  }
-  // A cross-stitch band either side of the central table or bed.
-  for(let s of [-1,1])for(let u=-1;u<=1;u++){
-   const v=y+s*(d*.5-.58),a=x+u*.68
-   for(let j of [-1,1])g.line(...map(a+j*.22,v),...map(a,v+s*.11),colors[3])
-   g.poly([...map(a-.09,v),...map(a,v-.07),...map(a+.09,v),...map(a,v+.07)],colors[4])
+   const y=cy+s*(d/2-.155)
+   for(let x=-straight;x<straight-.1;x+=.18)dash(cx+x,y,.082,hash(x*79,s)>.33?k[5]:k[3])
   }
  }
  if(large){
-  // Staggered flagstones in the kitchen. Keep the joints quieter than the stove.
+  // Each hearth stone gets a light-catching shoulder and a chipped corner.
   const a=3.5,b=-5.5
-  plane(a-.08,C,B,b+.07,wood,ink)
-  for(let j=0;j<5;j++)for(let x=a-(j%2)*.46;x<B;x+=.91){
-   const u=Math.max(a,x),v=Math.min(B,x+.91),y=C+j*.6
-   if(v-u<.05)continue
-   const col=['#b68a70','#b9977b','#cb9c78','#c79c81'][Math.floor(hash(j,x*100)*4)]
-   plane(u,y,v,y+.6,col,'#8a5c52')
-   dash(u+.03,y+.045,v-u-.06,'#e7bc8c')
-   if(v-u>.43){dash(u+.1,y+.48,.13,'#ab7e65');dash(u+.16,y+.43,.21,'#d8ad83')}
+  plane(a-.04,C,B,b+.03,slate[0],ink)
+  for(let j=0;j<5;j++)for(let x=a-(j%2)*.5;x<B;x++){
+   const u=Math.max(a,x),v=Math.min(B,x+1),y=C+j*.6
+   const col=slate[2+Math.floor(hash(j,x*100)*2)]
+   plane(u,y,v,y+.6,col,slate[1])
+   plane(u+.04,y+.065,v-.09,y+.495,slate[4])
+   dash(u+.04,y+.04,v-u-.19,slate[6])
+   dash(u+.07,y+.10,.17,slate[5]);dash(v-.25,y+.36,.18,slate[3])
+   dash(u+.04,y+.43,.15,col)
   }
-  rug(-3.5,-5.82,3.54,2.89,teal)
+  rug(-3.5,-5.72,3.44,2.85,fir)
  }
- rug(0,-3,5.72,2.55,R)
- for(let i=0;i<4;i++){
-  plane(A,C,B,C+.76-i*.17,'#37152b21')
-  plane(A,C,A+.59-i*.14,D,'#34193120')
-  if(!iso)plane(B-.55+i*.13,C,B,D,'#351b3221')
+ rug(0,-3,5.86,2.47,lake)
+ // Deepest shadow lies directly under the baseboards.
+ for(const n of [.23,.1]){
+  plane(A,C,B,C+n,'#4621334d');plane(A,C,A+n,D,'#46213344')
+  if(!iso)plane(B-n,C,B,D,'#46213344')
  }
- // Four patches of sunlight per window, interrupted by the mullions and
- // broken into short runs along the shaded edge as on the outdoor paths.
- if(!night&&sky.weather==='sun'){
-  const beam=(u,v,side)=>{
-   const pt=(a,b)=>side?map(u+b,v+a+b*.28):map(u+a+b*.32,v+b)
-   for(let j=0;j<2;j++)for(let i=0;i<2;i++){
-    const a=(i-1)*.61+.04,b=.18+j*1.02
-    for(let k=0;k<30;k++){
-     const z=b+k*.031,r=hash(i+j*13,k)
-     const fade=j&&k>14?(k-14)*.022:0
-     const start=a+fade*r,end=a+.53-fade*hash(k,i,13)
-     if(start<end)g.line(...pt(start,z),...pt(end,z),j?k>15?'#ffe4942a':'#ffe5944e':'#ffe49758')
-    }
-   }
-  }
-  if(iso){beam(A+2*B*.29,C,false);beam(A,C+(h+1)*.28,true)}
-  else for(const s of [-1,1])beam(s*B*.492,C,false)
- }
- // Match the teal front door and brass handle on the other side.
- plane(-.66,-.25,.66,D,teal[0],dark);plane(-.59,-.19,.59,D,teal[2],teal[4])
- for(const u of [-.45,.45])g.line(...map(u,-.18),...map(u,D),teal[3],2)
- const u=.15,v=.12
- g.poly([...map(-u,v),...map(0,v-u),...map(u,v),...map(0,v+u)],sand,teal[1])
- g.box(...map(-.03,v-.03),2,2,teal[2])
+ // The door mat picks up the chosen upholstery.
+ plane(-.65,-.26,.65,D,R[0],ink);plane(-.59,-.21,.59,D,R[2])
+ for(const u of [-.47,.47])g.line(...map(u,-.18),...map(u,D),straw[2],2)
+ for(let j=0;j<4;j++)dash(-.32,-.11+j*.15,.64,R[3])
 }
 export function cabin(g,o,m,sky,night){
  const {map,l,h}=m,A=-l-.5,B=l+.5,C=-h-.5,D=.5
- const R=tiles[o.style],large=o.level===2,winter=sky.season===3
+ const R=tiles[o.style],large=o.level===2
  const [x,y]=map(A,C),[left,bottom]=map(A,D),[right]=map(B,C)
- const corners=[...map(A,C),...map(B,C),...map(B,D),...map(A,D)]
- for(let i=0;i<3;i++)g.poly(corners.map((v,j)=>v+(j%2?23-i*4:11-i*3)),'#20183140')
- floor(g,m,R,sky,night,large)
+ decking(g,m,!night&&sky.weather==='sun')
+ floor(g,m,R,large)
  if(iso)wall(g,left,bottom,x-left,-.5,R,sky,night,large,true)
  wall(g,x,y,right-x,iso?.5:0,R,sky,night,large,false)
  if(!iso){
   for(const [u,d] of [[x,-1],[right,1]]){
-   const a=d<0?u-12:u-2
-   g.box(a,y-56,15,bottom-y+66,dark)
-   g.box(a+2,y-54,11,bottom-y+62,wood)
-   g.box(a+3,y-53,7,bottom-y+58,bark)
-   g.box(a+3,y-53,2,bottom-y+58,honey)
-   for(let j=y-52;j<bottom;j+=32){
-    g.box(a+1,j,13,4,dark);g.box(a+2,j,11,2,'#624048');g.box(a+4,j,2,1,sand)
-    g.box(a+7,j+9,1,11,wood)
+   const a=d<0?u-11:u-2
+   g.box(a,y-55,14,bottom-y+61,dark);g.box(a+2,y-53,10,bottom-y+58,wood)
+   g.box(a+3,y-52,6,bottom-y+55,bark)
+   g.box(a+3,y-51,1,bottom-y+54,honey)
+   for(let j=y-51;j<bottom;j+=41){
+    g.box(a+1,j,12,6,ink);g.box(a+2,j,10,3,bark);g.box(a+3,j,9,1,honey)
+    g.box(a+3,j+2,1,1,sand);g.box(a+5,j+9,1,12,honey);g.box(a+7,j+19,2,12,wood)
    }
-   for(const b of [y-52,bottom-47])ivy(g,u+d*9,b,d,6)
   }
  }else{
   const [u,v]=map(B,D)
-  foundation(g,u,v,right-u,-.5,R,winter,false)
+  // Square off the cut end of the post where the two sloped walls meet.
+  g.box(x-7,y-61,15,11,dark);g.box(x-6,y-60,13,9,wood)
+  g.box(x-5,y-60,11,5,honey);g.box(x-4,y-59,9,3,bark);g.box(x-2,y-58,5,1,wood)
+  threshold(g,u,v,right-u,-.5,false)
  }
- foundation(g,left,bottom,map(B,D)[0]-left,iso?.5:0,R,winter,true)
+ threshold(g,left,bottom,map(B,D)[0]-left,iso?.5:0,true)
 }

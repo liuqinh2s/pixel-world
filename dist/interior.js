@@ -6,11 +6,11 @@ import {limits,arrangeError,currentHouse,pieceAt,shape,facing} from './homestead
 import {tiles,timber} from './lodge-art.js'
 import {cabin} from './cabin-art.js'
 import {fixture} from './fixtures.js'
-import {daylight} from './meadow.js'
 import {shadow} from './terrain.js'
 import {hero} from './actors.js'
 
 const {dark:ink,milk:cream}=timber
+const backdrop='#0d101b'
 const model=(id,R,dir=0,skew=iso)=>['bunk','table','chair'].includes(id)?woodwork(id,R,dir,skew):null
 export function furnitureIcon(c,id,R,dir){
  const t=model(id,R,dir,false)
@@ -72,9 +72,9 @@ function containLight(ctx,m){
  const a=map(-l-.5,-h-.5),b=map(l+.5,-h-.5)
  const d=map(-l-.5,.5),e=map(l+.5,.5)
  ctx.save();ctx.beginPath()
- ctx.moveTo(a[0],a[1]-45);ctx.lineTo(b[0],b[1]-45)
+ ctx.moveTo(a[0],a[1]-57);ctx.lineTo(b[0],b[1]-57)
  ctx.lineTo(...b);ctx.lineTo(...e);ctx.lineTo(...d)
- if(iso)ctx.lineTo(d[0],d[1]-45)
+ if(iso)ctx.lineTo(d[0],d[1]-57)
  ctx.closePath();ctx.clip()
 }
 // Tint the whole scene together, then open pools of warm light in the
@@ -83,7 +83,6 @@ function ambience(c,veil,W,H,sim,m,entities,t,reduced,ghost){
  const sky=sim.sky,tm=sim.timeOfDay(),dusk=clamp((tm-DUSK+10)/24,0,1)
  const dawn=clamp((DAY-tm)/9,0,1)
  const night=clamp((tm-NIGHT+15)/15,0,1)*dawn,red=dusk*(1-night)*dawn
- if(!night)daylight(c,W,H,[m.cx,m.cy],sky)
  const lights=[]
  for(const piece of entities){
   const a=ghost&&piece.index===ghost.index?ghost:piece
@@ -92,14 +91,14 @@ function ambience(c,veil,W,H,sim,m,entities,t,reduced,ghost){
    lights.push([a.sx,a.sy-(lamp?23:8),r+(lamp||reduced?0:Math.round(Math.sin(t*11)*2)),lamp?1:.78])
   }
  }
- const dim=sky.weather==='sun'?0:sky.wet?.14:.07
+ const dim=sky.weather==='sun'?0:sky.wet?.16:.08
+ containLight(c,m)
  if(dusk||dim){
   if(veil.canvas.width!==W||veil.canvas.height!==H){veil.canvas.width=W;veil.canvas.height=H;veil.imageSmoothingEnabled=false}
   veil.globalCompositeOperation='copy'
-  veil.fillStyle='rgba(33,36,89,'+Math.max(night*.48,dim)+')';veil.fillRect(0,0,W,H)
+  veil.fillStyle='rgba(33,36,89,'+Math.max(night*.53,dim)+')';veil.fillRect(0,0,W,H)
   veil.globalCompositeOperation='source-over'
   if(red){veil.fillStyle='rgba(184,62,38,'+red*.22+')';veil.fillRect(0,0,W,H)}
-  containLight(veil,m)
   veil.globalCompositeOperation='destination-out'
   for(const [x,y,r] of lights){
    const hole=veil.createRadialGradient(x,y,0,x,y,r*1.24)
@@ -111,17 +110,15 @@ function ambience(c,veil,W,H,sim,m,entities,t,reduced,ghost){
    edge.addColorStop(0,'#0009');edge.addColorStop(1,'#0000')
    veil.fillStyle=edge;veil.fillRect(x-30,y-30,60,60)
   }
-  veil.restore()
   veil.globalCompositeOperation='source-over'
   c.drawImage(veil.canvas,0,0)
  }
- containLight(c,m)
  c.globalCompositeOperation='screen'
  for(const [x,y,r,strength] of lights){
   const radius=Math.round(r*(.33+night*.67+red*.29))
   const halo=c.createRadialGradient(x,y,0,x,y,radius)
   halo.addColorStop(0,'#ffcc59aa');halo.addColorStop(.33,'#ff881f64');halo.addColorStop(1,'#e7630800')
-  c.globalAlpha=strength*(.43+red*.34+night*.57)
+  c.globalAlpha=strength*(.18+red*.46+night*.82)
   c.fillStyle=halo;c.fillRect(x-radius,y-radius,radius*2,radius*2)
  }
  c.restore()
@@ -134,7 +131,7 @@ function roomLayer(o,m,sky,night){
  cabin(paint(layer),o,{...m,map:floorMap(m.s,m.v,m.h,x,y)},sky,night)
  return {img:layer.canvas,x,y}
 }
-export function roomScene(c,drawYard){
+export function roomScene(c){
  const veil=surface(2,2)
  let cache,m,entities=[],room,poses=new Map()
  // Occupancy changes immediately on the host. Ease the single step between
@@ -197,10 +194,9 @@ export function roomScene(c,drawYard){
   seating(people,time,reduced)
   m=roomGeometry(W,H,o,poses.get('local'))
   const {map,cx,cy}=m,g=paint(c),night=sim.timeOfDay()>=DUSK
-  const token=[iso,o.level,o.style,sim.sky.season,sim.sky.weather,night].join()
+  const token=[iso,o.level,o.style,sim.sky.weather,night].join()
   if(cache?.token!==token)cache={token,...roomLayer(o,m,sim.sky,night)}
-  if(drawYard)drawYard(o,m)
-  else g.box(0,0,W,H,ink)
+  g.box(0,0,W,H,backdrop)
   c.drawImage(cache.img,cx-cache.x,cy-cache.y)
   const dish=o.dish?o.finish<=d.time?2:1:0,clock=reduced?0:time
   room=o

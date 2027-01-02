@@ -11,6 +11,8 @@ const spring=[
  '753b2c 8a4d30 9e5e38 ac6e40 bd7c45 d58c4f df9959',
  '542e2e 713f30 995433 ae6437 c17b46 d89754 efb56b'
 ].map(s=>s.split(' ').map(x=>'#'+x))
+// A stable set of pigments for craftwork. Cloth does not change with the season.
+export const pigments={lake:spring[0],fir:spring[2],slate:spring[5],sand:spring[6],plank:spring[8]}
 const palettes=[spring,...[
  ['628333 759736 85af44 9fbd4a b5c956 c9dd68 e4e77a','244f46 2c6746 37794b 45894e 589c54 78aa4b a2cb5b','a05528 b46531 ce8039 e49838 f5af45 ffc652 ffde78'],
  ['cc7939 ec9d46 f8b453 ffc668 ffd37a ffdf8c fff1ae','2b483d 42583e 566942 657947 80924b 9daa55 c5c365','c15e31 db7133 ee8236 f99842 ffaa4c ffbb61 ffd079','285457 326562 427869 559171 71a779 89b886 a5cc8a'],

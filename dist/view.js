@@ -46,7 +46,6 @@ function beaconSprite(stage,t,night){
  const alpha=c.getImageData(0,0,54,76).data
  return cachedBeacon={stage,step,night,img:c.canvas,cx,cy,opaque:(x,y)=>Math.abs(x)<23&&y>=-cy&&y<10&&alpha[4*((Math.floor(y)+cy)*54+Math.floor(x)+cx)+3]>80}
 }
-const yardPlants=new Set(['grass','reed','rock','bush','berry','flower','stump','mush'])
 const smallTargets=new Set([...Object.keys(homeTips),'stone','twig','flower','mush','berry','grass','reed','stump','ripe','shoot','fungus'])
 const edgeSamples=[[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]]
 
@@ -91,7 +90,7 @@ export function createView(canvas,sim,overlay){
  const rim=overlay&&screenRim(overlay)
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],animals=[],pointer,mode='hand',reduce=false
- const home=roomScene(c,drawYard)
+ const home=roomScene(c)
  let preview=[],insects=[],rangeCheck,site,move
  let W=0,H=0,caught=null
  const fx=feedback(g,sim),effects=makeExposure()
@@ -221,50 +220,6 @@ export function createView(canvas,sim,overlay){
   }
   let [x,y]=unproject(u-offset[0],v-offset[1]);x=Math.round(x);y=Math.round(y)
   return (tool!=='tile'&&tool!=='channel'&&at(w,x,y))||{x,y}
- }
- // Frame the open house with its own landscape. The exterior camera follows
- // the room, never the occupant. Only scenery belongs behind the cutaway:
- // hazards, action prompts and collectible hit targets stay outdoors.
- function drawYard(o,m){
-  const {cx,cy,l,h}=m,sky=sim.sky,season=sky.season
-  if(!iso&&cx-m.width/2<=0&&cx+m.width/2>=W&&cy-m.height/2-44<=0&&cy+m.height/2>=H)return
-  const [ax,ay]=project(o.x,o.y)
-  const dx=cx-ax,dy=cy-ay
-  land.draw(c,w,dx,dy,t,season)
-  const radius=iso?Math.ceil(W/48+H/24)+8:Math.ceil(Math.max(W,H)/(TILE*2))+5
-  const props=[]
-  const covered=(x,y)=>{
-   const [a,b]=m.pick(x,y)
-   return Math.abs(a)<=l&&b>=-h&&b<=0
-  }
-  for(let j=Math.max(-R,o.y-radius);j<=Math.min(R,o.y+radius);j++)
-  for(let i=Math.max(-R,o.x-radius);i<=Math.min(R,o.x+radius);i++){
-   const [u,v]=project(i-o.x,j-o.y),x=cx+u,y=cy+v
-   if(x< -100||x>W+50||y< -55||y>H+110)continue
-   if(covered(x,y))continue
-   const type=at(w,i,j)?.t,big=treeTypes.includes(type)
-   if(x>=-23&&x<=W+23&&y>=-12&&y<=H+24)groundLife(g,w,i,j,x,y,t,sky)
-   if(!big&&!yardPlants.has(type))continue
-   const art=sprite(type,variety(i,j,type,w.seed),season)
-   // A tree rooted just below the foundation would show only a cut stump.
-   if(big&&(covered(x,y-48)||covered(x,y-75)))continue
-   if(big)castTree(c,x,y,art,sky.wet||sky.snow?.12:.26)
-   shadow(g,x,y,type)
-   props.push({x,y,art})
-  }
-  if(iso)props.sort((a,b)=>a.y-b.y)
-  for(const {x,y,art} of props)c.drawImage(art.img,x-art.cx,y-art.cy)
-  atmosphere(g,W,H,sky,t,reduce,[dx,dy],sim.data.time)
-  const tm=sim.timeOfDay(),dusk=clamp((tm-DUSK+10)/24,0,1),night=clamp((tm-NIGHT+15)/15,0,1)*clamp((DAY-tm)/9,0,1)
-  // Keep outdoor silhouettes legible but quieter than the playable floor.
-  g.box(0,0,W,H,sky.season===3?'#10203792':'#10203774')
-  if(dusk){
-   c.globalAlpha=dusk*(1-night)*.32
-   g.box(0,0,W,H,'#a94a36')
-   c.globalAlpha=night*.78
-   g.box(0,0,W,H,'#081125')
-   c.globalAlpha=1
-  }
  }
  function drawWorld(dt){
   const sky=sim.sky,season=sky.season
