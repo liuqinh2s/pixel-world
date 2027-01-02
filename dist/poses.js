@@ -282,6 +282,7 @@ export function frameFor(pose={},time=0){
  else{
   const t=time%3.8
   poseRow=rest[t>=2.38&&t<2.93?2:t>=2.15&&t<3.22?1:0]
+  if(side&&pose.sitting)poseRow=[0,0,0,poseRow[3],'pluck','swing']
  }
  const carrying=canCarry(pose.item)&&!umbrella&&meal<0&&phase<0&&pour==null&&!angling&&offer==null&&gather==null&&!throwing
  const swing=walking?[0,1,1,0,0,-1,-1,0][n]:0

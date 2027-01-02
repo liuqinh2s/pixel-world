@@ -10,7 +10,9 @@ export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1,rain={}){
  const angling=!job&&fishing,free=!job&&!angling
  const row=p.aboard&&!p.stowed?rowingPose(p):null
  const offer=!p.aboard&&free&&fed>=0&&fed<.52&&!p.walking
- const face=row?1:eating?0:angling||offer?1:p.face,flip=eating?false:angling?angling.dx<0:p.flip
+ // The eating cel turns the shoulders to the camera. Seated legs keep the chair's direction.
+ const turn=eating&&!rain.sitting
+ const face=row?1:turn?0:angling||offer?1:p.face,flip=turn?false:angling?angling.dx<0:p.flip
  return drawTraveller(g,x,y,time,{
   strike:swing,head:p.worn?.head?.id,body:p.worn?.body?.id,row,lighting:lighting?job.progress:undefined,item:lighting?'torch':free&&!row&&(!p.aboard||rain.item==='rod')?(p.torch>0&&!rain.item?'torch':rain.item):null,point:rain.point,mouth:rain.mouth,chill:rain.chill,wince:rain.wince,
   onMouth:rain.onMouth,onTool:rain.onTool,exhale:rain.exhale,reduced:rain.reduce,

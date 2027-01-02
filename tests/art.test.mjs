@@ -428,6 +428,49 @@ test('continuous lodge pinch keeps one floor layer aligned with furniture, taps 
  }
 })
 
+test('side seats keep shins outside the cushion and boots tappable through meals and reloads',t=>{
+ raster(t)
+ const start=iso
+ t.after(()=>setProjection(start))
+ const d=homesteadStart(),s=session(d)
+ const play=()=>{for(let i=0;i<120;i++)s.tick(.02)}
+ s.order(1,1,'lodge');play()
+ s.order(1,2,'hand');play()
+ const canvas=destination(),scene=roomScene(canvas.getContext('2d'))
+ let actor
+ canvas.capture=(img,x,y)=>{if(img.width===128&&img.height===110)actor={img,x,y}}
+ for(const dir of [1,-1]){
+  s.indoor('go',-2*dir,-3);play()
+  const saved=loadData(saveData(d,true)),seat=saved.p.inside.seat
+  assert.equal(seat,dir===1?4:5)
+  for(const diamond of [false,true])for(const legs of [0,1,2,3]){
+   setProjection(diamond)
+   saved.p.look={...saved.p.look,legs,shoes:legs}
+   let feet
+   for(const job of [null,{mode:'eat',item:'fruit',progress:.38}]){
+    actor=null
+    scene.draw({data:saved,sky:s.sky,job,timeOfDay:()=>35},440,320,1,null,null,true)
+    const [cx,cy]=scene.screen(saved.p.inside)
+    const {img,x,y}=actor
+    const pixel=(i,j)=>img.pixels[4*((cy+(diamond?dir*2:0)+j-y)*img.width+cx+dir*i-x)+3]
+    assert.ok(pixel(5,-9),'hips rest over the cushion')
+    const lower=[]
+    for(let j=-6;j<=-1;j++){
+     const pixels=[]
+     for(let i=-16;i<=22;i++)if(pixel(i,j))pixels.push(i)
+     assert.ok(pixels.length&&pixels[0]>=10&&pixels.at(-1)<20,'legs clear the chair and stop before the table')
+     lower.push(pixels)
+    }
+    assert.ok(pixel(17,-4)&&pixel(12,-1),'staggered far and near shoes')
+    if(feet)assert.deepEqual(lower,feet,'only the upper body turns while eating')
+    feet=lower
+    if(!diamond)assert.equal(scene.hit(cx+dir*17,cy-4).index,seat)
+   }
+  }
+  s.indoor('stand')
+ }
+})
+
 test('touch hold moves the grabbed corner, respects cancellation and commits a turned chair on both phone orientations',t=>{
  raster(t)
  t.mock.timers.enable({apis:['setTimeout']})

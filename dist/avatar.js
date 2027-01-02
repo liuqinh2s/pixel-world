@@ -89,6 +89,35 @@ function each(pattern,visit){
  for(let i=0;i<points.length;i++){const a=points[i];visit(a[0],a[1],a[2])}
 }
 const ramp=(ids,colors)=>Object.fromEntries([...ids].map((c,i)=>[c,colors[i]]))
+// Profile, facing right. The seat edge is five pixels ahead of the waist.
+// Stagger the far knee and heel so both boots read at the native resolution.
+const farLeg=[
+ '.kkkkkkkk',
+ 'kbbbbbqbbk',
+ 'kqqqqbbbbk',
+ '.kkkkqbqTk',
+ '.....kTTtk',
+ '.....kTTtk',
+ '.....kTTtk',
+ '.....kmookk',
+ '.....kmoouk',
+ '.....kmmomk',
+ '.....kggggk'
+].join('/')
+const nearLeg=[
+ 'kbbbbbbbbbkk',
+ 'kbBBbbbbBBBBk',
+ 'kbbbqqbbbbbbbk',
+ '.kqqqqqqqqqbbk',
+ '..kkkkkkkktTTk',
+ '.........kTttk',
+ '.........kTttk',
+ '.........kTttk',
+ '.........koook',
+ '.........komoakk',
+ '.........kmooook',
+ '.........kgggggk'
+].join('/')
 // Paint from the feet up. The hand is part of its cel; the prop painter
 // receives the matching grip in actor space, never a second arm.
 export function figure(paint,v=baseLook,pose={},time=0,propPainter){
@@ -115,12 +144,16 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  const [pants,start,mirror]=hips
  // Bent knees, hanging stockings and separate boot soles. The torso keeps
  // its usual anchors so outfits, hats and eating poses line up on a chair.
- if(pose.sitting){
-  if(side)stamp(-4,-7,'kbbbbbbkkk./kbBBBBbbbbk/kbbbqqbBBbk/.kqqkkbbqbkk/..kk.ktTktTk/.....kttkttk/.....kookook/.....kaoouaakk/.....kmoommmok/.....kgggkkkkk',feet)
-  else if(back)stamp(-5,-7,'kbbbbbbbbbk/kbBBbqbBBbk/kqqqqqqqqqk/.kkkkkkkkk.',feet)
+ const sideSeat=pose.sitting&&pose.face===1
+ if(sideSeat){
+  stamp(3,-8,farLeg,feet)
+  stamp(-4,-7,nearLeg,feet)
+  if(v.legs===2)stamp(-5,-7,'kqBbbBbbBbbbbk/kbBbbBbbBbbBBk/kqbbBbbBbbBbqk/.kqqbqqbqqqqk',feet)
+ }else if(pose.sitting){
+  if(back)stamp(-5,-7,'kbbbbbbbbbk/kbBBbqbBBbk/kqqqqqqqqqk/.kkkkkkkkk.',feet)
   else stamp(-6,-7,'.kbbbbbbbbbk./kbbBbbqbbBbbk/kbBBBbkbBBBbk/kqbbbqkqbbbqk/.ktttk.ktttk./.kTttk.kttTk./.kTttk.kttTk./.koook.koook./kaoook.koooak/kmoomk.kmoomk/kggggk.kggggk',feet)
  }else stamp(start,-7,pants,feet,mirror)
- if(v.legs===2){
+ if(v.legs===2&&!sideSeat){
   const pleats=side?'kqBbbBbbBqk/kbBbbBbbBbk/kqqbqqbqqqk':'kqBbbBbbBbbBk/kbBbbBbbBbbBk/kqqbqqbqqbqqk'
   stamp(side?-5:-6,-7,pleats,feet)
  }

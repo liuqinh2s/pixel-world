@@ -131,22 +131,39 @@ function roomLayer(o,m,sky,night){
  cabin(paint(layer),o,{...m,map:floorMap(m.s,m.v,m.h,x,y)},sky,night)
  return {img:layer.canvas,x,y}
 }
+// The side profile bends five pixels forward of the hips. Put that bend
+// at the ten-pixel lip and follow the cushion's slope in diamond view.
+function seatOffset(dir){
+ if(dir==null)return [0,0]
+ const [dx,dy]=facing[dir]
+ if(dx)return [5*dx,-5+(iso?2*dx:0)]
+ return [iso?dy:0,dy>0?-1:-4]
+}
+function onSitter({sitter,dir},u,v){
+ const x=u-sitter.x,y=v-sitter.y
+ if(Math.abs(x)<=10&&y>=-31&&y<=4)return true
+ // The toes can extend into the next tile. Tapping them still means stand up.
+ const forward=x*facing[dir][0]
+ return sitter.bent&&forward>10&&forward<=13&&y>=-8&&y<=2
+}
 export function roomScene(c){
  const veil=surface(2,2)
  let cache,m,entities=[],room,poses=new Map()
  // Occupancy changes immediately on the host. Ease the single step between
  // the walkable neighbour and the seat in room space, even during zoom.
- function seating(people,time,reduced){
+ function seating(people,pieces,time,reduced){
   const next=new Map()
   for(const a of people){
    const r=a.p.inside,old=poses.get(a.id)
    let start=old?.start
    if(reduced||r.serial!==old?.serial)start=null
-   else if(r.seat!==old.seat)start=Math.hypot(old.x-r.x,old.y-r.y)<1.9?{x:old.x,y:old.y,time}:null
+   else if(r.seat!==old.seat)start=Math.hypot(old.x-r.x,old.y-r.y)<1.9?{x:old.x,y:old.y,ox:old.ox,oy:old.oy,time}:null
    const t=start?Math.min(1,(time-start.time)/.18):1
    const k=(1-t)**2
    const x=r.x+((start?.x??r.x)-r.x)*k,y=r.y+((start?.y??r.y)-r.y)*k
-   const pose={x,y,seat:r.seat,serial:r.serial,start:t<1?start:null,lift:Math.round(Math.sin(Math.PI*t)*4),bent:t>.48}
+   const [u,v]=seatOffset(pieces[r.seat]?.[3])
+   const ox=Math.round(u+((start?.ox??u)-u)*k),oy=Math.round(v+((start?.oy??v)-v)*k)
+   const pose={x,y,ox,oy,seat:r.seat,serial:r.serial,start:t<1?start:null,lift:Math.round(Math.sin(Math.PI*t)*4),bent:t>.48}
    next.set(a.id,pose)
   }
   poses=next
@@ -160,7 +177,7 @@ export function roomScene(c){
     if(!a.id)continue
     const dx=u-a.sx,dy=v-a.sy
     const visible=a.sprite.hit(dx,dy)
-    if(visible||a.sitter&&Math.abs(dx)<=10&&dy>=-35&&dy<=4)return {x:a.x,y:a.y,t:a.id,index:a.index}
+    if(visible||a.sitter&&onSitter(a,u,v))return {x:a.x,y:a.y,t:a.id,index:a.index}
    }
    const index=pieceAt(room,x,y)
    if(index>=0){
@@ -182,8 +199,8 @@ export function roomScene(c){
   if(sitter){
    const dir=a.dir,[dx,dy]=facing[dir],f=sitter.p
    const face=dx?1:dy<0?2:0,flip=dx<0||iso&&dy>0
-   const pose=poses.get(sitter.id),[u,v]=m.map(pose.x,pose.y)
-   hero(g,u+(iso?dy-dx:-dx),v-(dir===0?1:4)-pose.lift,{...f,walking:false,umbrella:false,face,flip},now,sitter.job,null,0,false,Infinity,{reduce:reduced,sitting:pose.bent})
+   if(dx&&sitter.bent)g.ellipse(sitter.x-dx,sitter.y-3,5,1,'#40173366')
+   hero(g,sitter.x,sitter.y,{...f,walking:false,umbrella:false,face,flip},now,sitter.job,null,0,false,Infinity,{reduce:reduced,sitting:sitter.bent})
   }
   if(t.front)c.drawImage(t.front,x-t.cx,y-t.cy)
  }
@@ -191,7 +208,7 @@ export function roomScene(c){
   const d=sim.data,p=d.p,o=currentHouse(d),r=p.inside
   if(!o)return
   const people=[{id:'local',p,job:sim.job},...(d.friends||[]).filter(a=>a.p.inside?.site===r.site)]
-  seating(people,time,reduced)
+  seating(people,o.pieces,time,reduced)
   m=roomGeometry(W,H,o,poses.get('local'))
   const {map,cx,cy}=m,g=paint(c),night=sim.timeOfDay()>=DUSK
   const token=[iso,o.level,o.style,sim.sky.weather,night].join()
@@ -205,9 +222,12 @@ export function roomScene(c){
   for(const a of people){
    const pos=poses.get(a.id)
    const chair=entities[pos.seat]
-   if(chair?.id==='chair'){chair.sitter=a;continue}
    const [sx,sy]=map(pos.x,pos.y)
-   entities.push({actor:a,sx:sx+(a.shift||0),sy,lift:pos.lift})
+   if(chair?.id==='chair'){
+    chair.sitter={...a,x:sx+pos.ox,y:sy+pos.oy-pos.lift,bent:pos.bent}
+    continue
+   }
+   entities.push({actor:a,sx:sx+pos.ox+(a.shift||0),sy:sy+pos.oy,lift:pos.lift})
   }
   entities.sort((a,b)=>a.sy-b.sy||a.sx-b.sx)
   const focus=pointer?hit(...pointer,held?move:false):null
