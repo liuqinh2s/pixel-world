@@ -1,6 +1,7 @@
 import {paint,surface,border} from './pixels.js'
 import {iso,hash} from './world.js'
 const dark='#2b2031',ink='#4a2630',wood='#723638',bark='#9a4b32',honey='#e18c44',sand='#ffd281',milk='#fff3bf'
+export const timber={dark,ink,wood,bark,honey,sand,milk}
 export const tiles=[
  ['#571f36','#882a38','#b7373b','#dc5138','#f47742','#ffac5d'],
  ['#143249','#1c4751','#196467','#258077','#51b283','#a4d78a'],
@@ -65,6 +66,17 @@ function doorstep(g,x,y,roof,night){
  poly([x+12,y-20,x+16,y-23,x+20,y-20],roof[0],dark)
  ellipse(x-1,y-30,3,3,'#ffb037');box(x-2,y-32,2,2,milk)
 }
+export function shingleRow({box},left,right,v,i,R,snow){
+  box(left,v,right-left+1,7,R[0])
+  for(let a=left;a<=right;){
+   const w=Math.min(a===left&&i%2?5:10,right-a+1)
+   const tone=hash(a,i,42)
+   box(a,v,w-1,5,R[tone<.2?2:tone>.62?4:3]);box(a,v,w-1,1,R[4])
+   if(w>3){box(a+1,v+1,Math.min(w-2,5),1,tone>.3?R[5]:R[4]);box(a+1,v+5,w-3,1,R[1])}
+   if(snow&&i%3===0)box(a,v,w,2,'#fff9e2')
+   a+=w
+  }
+}
 function cottage(g,R,large,night,snow){
  const {box,line,poly,ellipse}=g
  box(-40,-40,81,49,dark);box(-38,-38,77,45,'#c77c47')
@@ -84,15 +96,7 @@ function cottage(g,R,large,night,snow){
  poly([-47,-32,-36,y,36,y,47,-32],R[1],dark)
  for(let i=0;i<rows;i++){
   const v=y+i*6,u=35+Math.floor((i+1)*11/rows)
-  box(-u,v,2*u+1,7,R[0])
-  for(let a=-u;a<=u;){
-   const w=Math.min(a===-u&&i%2?5:10,u-a+1)
-   const tone=hash(a,i,42)
-   box(a,v,w-1,5,R[tone<.2?2:tone>.62?4:3]);box(a,v,w-1,1,R[4])
-   if(w>3){box(a+1,v+1,Math.min(w-2,5),1,tone>.3?R[5]:R[4]);box(a+1,v+5,w-3,1,R[1])}
-   if(snow&&i%3===0)box(a,v,w,2,'#fff9e2')
-   a+=w
-  }
+  shingleRow(g,-u,u,v,i,R,snow)
  }
  for(let i of [-1,1]){line(35*i,y-2,46*i,-32,ink,3);line(35*i,y-2,46*i,-32,R[5],1)}
  box(-38,y-3,77,6,R[0]);box(-38,y-2,76,3,R[4]);box(-37,y-2,74,1,snow?'#eff7fa':R[5])

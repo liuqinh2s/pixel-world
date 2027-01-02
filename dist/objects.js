@@ -44,6 +44,9 @@ function pot(d,v){
   let x=i*4
   ellipse(x,0,3,4,'#ef5028');ellipse(x-1,-1,2,v===i+2?6:3,'#ffb42e');box(x-1,-2,2,4,'#fff494')
  }
+ cauldron(d,v)
+}
+export function cauldron({line,box,ellipse},v){
  for(let i of [-1,1]){
   ellipse(i*11,-14,4,3,R[0]);ellipse(i*11,-14,3,2,T[3]);ellipse(i*11,-14,2,1,R[1])
  }

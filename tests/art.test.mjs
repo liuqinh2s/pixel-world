@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gestures,coordinates} from '../dist/controls.js'
 import {homeUI} from '../dist/home-ui.js'
+import {roomGeometry} from '../dist/interior.js'
 import {newGame,homesteadStart,session,saveData,loadData} from '../dist/game.js'
 import {at,key,put,setProjection,iso} from '../dist/world.js'
 import {createView} from '../dist/view.js'
@@ -21,6 +22,7 @@ class Pixels {
 function destination(){
  const canvas={getContext:()=>({
   canvas,fillRect(){},save(){},restore(){},
+  beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
   drawImage(...args){canvas.capture?.(...args)},
   createLinearGradient:()=>({addColorStop(){}}),
   createRadialGradient:()=>({addColorStop(){}}),
@@ -386,12 +388,23 @@ test('continuous lodge pinch keeps one floor layer aligned with furniture, taps 
   if(level===2)assert.ok(s.indoor('expand',0,0,0,o.revision))
   for(const diamond of [false,true]){
    setProjection(diamond)
-   let origin,frame,hover
-   canvas.capture=(...args)=>{frame??=args}
+   let origin,frame,hover,ground
+   const bounds=roomGeometry(455,312,o,d.p.inside)
+   // Terrain chunks are drawn before the cutaway. Track the actual floor,
+   // including the wall above it, independently of chunk or sprite order.
+   canvas.capture=(img,...args)=>{
+    if(img.width===160&&img.height===120)ground=true
+    if(img.width>=bounds.width&&img.height>=bounds.height+48){
+     assert.equal(frame,null,'only one cutaway layer')
+     frame=[img,...args]
+    }
+   }
    function draw(z){
-    frame=null
+    frame=null;ground=false
     view.resize(1363,936,z)
     view.frame(0,'hand',true)
+    if(canvas.width>bounds.width+44)assert.ok(ground,'the surrounding landscape is visible')
+    assert.equal(frame.length,3,'never resample the cached floor')
     const [floor,dx,dy]=frame
     const [x,y]=view.screen(0,0,{x:0,y:-3})
     if(!origin){
@@ -460,5 +473,59 @@ test('touch hold moves the grabbed corner, respects cancellation and commits a t
   assert.equal(d.p.inside.seat,4)
   actions.getUp();frame()
   assert.equal(d.p.inside.seat,undefined)
+ }
+})
+
+test('lodge lighting follows a valid placement without changing the saved room or throwing light through the walls',t=>{
+ raster(t)
+ const start=iso
+ t.after(()=>setProjection(start))
+ const d=homesteadStart(),sim=session(d),canvas=destination(),ctx=canvas.getContext('2d')
+ sim.order(1,1,'lodge')
+ for(let i=0;i<100;i++)sim.tick(.02)
+ sim.order(1,2,'hand')
+ for(let i=0;i<15;i++)sim.tick(.02)
+ const house=at(d.w,1,1)
+ const i=house.pieces.findIndex(([id])=>id==='lampstand')
+ const saved=house.pieces[i].slice()
+ const lights=[],draws=[]
+ let depth=0,clipped=false
+ canvas.getContext=()=>ctx
+ ctx.save=()=>{depth++}
+ ctx.restore=()=>{assert.ok(depth>0);depth--;clipped=false}
+ ctx.clip=()=>{clipped=true}
+ ctx.createRadialGradient=(x,y)=>{
+  assert.ok(clipped)
+  lights.push([x,y])
+  return {addColorStop(){}}
+ }
+ canvas.capture=img=>draws.push(img)
+ const view=createView(canvas,sim)
+ view.resize(844,390,.75)
+ for(const projection of [false,true]){
+  setProjection(projection)
+  view.frame(.05,'hand',false)
+  const screen=(x,y)=>view.screen(0,0,{x,y})
+  const source=screen(saved[1],saved[2])
+  assert.deepEqual(lights.pop(),[source[0],source[1]-23])
+  const target=screen(2,-1)
+  view.relocate({index:i,grab:[0,0],rev:house.revision})
+  view.hover(target)
+  view.frame(.05,'hand',false)
+  assert.deepEqual(lights.pop(),[target[0],target[1]-23])
+  view.hover(screen(0,-3))
+  view.frame(.05,'hand',false)
+  assert.deepEqual(lights.pop(),[source[0],source[1]-23])
+  view.relocate(null);view.hover(null)
+  const m=roomGeometry(canvas.width,canvas.height,house,d.p.inside)
+  const floor=()=>draws.find(img=>img.width>m.width&&img.height>m.height+48)
+  const day=floor();assert.ok(day)
+  draws.length=0
+  assert.ok(sim.indoor('style',(house.style+1)%3,0,0,house.revision))
+  view.frame(.05,'hand',true)
+  assert.ok(floor()&&day!==floor())
+  assert.deepEqual(house.pieces[i],saved)
+  assert.equal(depth,0)
+  draws.length=0
  }
 })

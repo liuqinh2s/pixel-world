@@ -36,7 +36,11 @@ export function paint(c,x0=0,y0=0){
    const col=pal[rows[j][i]];if(col)dot(x+(flip?rows[j].length-i-1:i),y+j,col)
   }
  }
- return {box,dot,line,ellipse,poly,grid,c}
+ // Unscaled sprite or source rectangle in the same local coordinates as box().
+ function blit(img,x,y,u=0,v=0,w=img.width,h=img.height){
+  c.drawImage(img,u,v,w,h,Math.round(x+x0),Math.round(y+y0),w,h)
+ }
+ return {box,dot,line,ellipse,poly,grid,blit,c}
 }
 export function border(c,col){
  const w=c.canvas.width,h=c.canvas.height,src=c.getImageData(0,0,w,h),dst=c.createImageData(w,h)

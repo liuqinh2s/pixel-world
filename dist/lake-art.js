@@ -1079,6 +1079,21 @@ export function makeTree(t,v,colors,scale,season){
   }
  })
 }
+// Reuse the same forked branches and shaded leaf clusters at planter scale.
+export function indoorTree(){
+ return stamp(34,37,17,34,0,(x,y)=>{
+  seed=847
+  const leaf=ramp('203e37 3c633d 769e40 b2ca4c')
+  fork(x,y,x-2,y-11,x+2,y-19,3,'57312a','b76e38')
+  path('693c33',2,x,y-5,x+6,y-11,x+6,y-15)
+  line(x-1,y-7,x-8,y-12,'653738',2)
+  for(const [u,v,w,h] of [[-8,-14,6,5],[6,-14,7,6],[0,-19,8,6],[-4,-22,6,5],[4,-24,6,5]])leaves(x+u,y+v,w,h,leaf)
+  for(const [u,v] of [[-6,-15],[9,-15],[3,-21]]){
+   oval(x+u,y+v,2,2,'8d4022');oval(x+u,y+v-1,2,2,'f49a23')
+   b(x+u-1,y+v-2,2,1,'ffe66a')
+  }
+ })
+}
 export function fieldObject(t,v,season){
  return stamp(60,62,30,49,0,(x,y)=>{
   seed=23131+v*992
