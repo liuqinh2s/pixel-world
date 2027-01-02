@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newGame,session,saveData,loadData} from '../dist/game.js'
-import {at} from '../dist/world.js'
+import {at,key,put,setProjection,iso} from '../dist/world.js'
 import {createView} from '../dist/view.js'
 import {sprite} from '../dist/objects.js'
 import {groundLife} from '../dist/meadow.js'
@@ -298,7 +298,7 @@ test('field grass stays short and reed plumes are tall, legible and inside their
  }
 })
 
-import {soilPixels} from '../dist/farm-art.js'
+import {soilPixels,till} from '../dist/farm-art.js'
 test('tilled plots join without gridded seams and round off exposed and missing corners',()=>{
  const alpha=(tile,x,y)=>tile.data[4*(x+y*tile.width)+3]
  const tile=m=>soilPixels(0,0,m,false,false)
@@ -316,4 +316,52 @@ test('tilled plots join without gridded seams and round off exposed and missing 
  const iso=soilPixels(0,0,255,true,true)
  for(let y=12;y<24;y++)for(let x=24;x<48;x++)
   assert.equal(alpha(iso,x,y)+alpha(iso,x-24,y-12),255)
+})
+
+test('a single pour darkens the centre, leaves the four corners dry and joins adjacent wet furrows',()=>{
+ for(const skew of [false,true]){
+  const tile=(wet,neighbors=0)=>soilPixels(2,-1,255,wet,skew,neighbors)
+  const dry=tile(false),wet=tile(true),joined=tile(true,1),flood=tile(true,255)
+  const rgb=({data,width},i,j)=>data.slice(4*(j*width+i),4*(j*width+i)+3)
+  let centre=0,corners=0,edge=0,joinedEdge=0,inside=0,soaked=0
+  for(let j=0;j<dry.height;j++)for(let i=0;i<dry.width;i++){
+   const x=i+.5-dry.width/2,y=j+.5-dry.height/2
+   const u=skew?x*7/12+y*7/6:x,v=skew?-x*7/12+y*7/6:y
+   if(Math.abs(u)>14||Math.abs(v)>14)continue
+   const same=(a,b)=>rgb(a,i,j).every((c,k)=>c===rgb(b,i,j)[k])
+   inside++
+   if(!same(wet,dry))soaked++
+   if(Math.hypot(u,v)<6){assert.ok(same(wet,flood));centre++}
+   if(Math.min(Math.abs(u),Math.abs(v))>10){assert.ok(same(wet,dry));corners++}
+   if(u>13&&Math.abs(v)<4){
+    if(same(wet,dry))edge++
+    if(same(joined,flood))joinedEdge++
+   }
+  }
+  assert.ok(centre&&corners&&edge&&joinedEdge)
+  assert.ok(soaked>inside*.4&&soaked<inside*.8)
+ }
+})
+test('cached soil follows watering and drying across a shared edge, even for a ripe neighbour',t=>{
+ raster(t)
+ const {w}=newGame(731),start=iso
+ t.after(()=>setProjection(start))
+ for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)put(w,i,j,'bed',{moist:0})
+ const a=w.nodes[key(0,0)],b=w.nodes[key(1,0)]
+ a.moist=20;b.t='ripe'
+ const canvas=destination(),g={c:canvas.getContext('2d')}
+ let pixels
+ canvas.capture=img=>{pixels=img.pixels}
+ function render(){till(g,w,0,0,a);return pixels}
+ for(const skew of [false,true]){
+  setProjection(skew)
+  const single=render()
+  b.moist=65
+  const connected=render()
+  assert.notDeepEqual(connected,single)
+  b.moist=2
+  assert.equal(render(),connected)
+  b.moist=0
+  assert.deepEqual(render(),single)
+ }
 })

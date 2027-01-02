@@ -1,5 +1,5 @@
 import {surface} from './pixels.js'
-import {dirs,at,project,iso,hash} from './world.js'
+import {dirs,at,key,project,iso,hash} from './world.js'
 const ink='#302036',shade='#623641',iron='#41617d',silver='#9bc3cb',light='#fff1bc',gold='#ffba45',copper='#c36536',blue='#33c4ee',foam='#b6fffb',teal='#0f6179'
 const field=t=>t==='bed'||t==='ripe'
 // Sample one continuous field in world pixels. A missing diagonal cuts a
@@ -10,9 +10,27 @@ const soilPalettes=[
  [0x61372f,0x83442d,0xa65b35,0xbf7140,0xd48549,0xe69b56,0xffbf70,0x925131],
  [0x432737,0x593039,0x703e38,0x87503e,0x9f6445,0xb27a53,0xd1996a,0x69403b]
 ]
-export function soilPixels(col,row,mask,wet,skew){
+// The edge of a soaked patch can run through an unbroken strip of soil.
+// Interpolate the four nearest moisture samples in ground coordinates. The
+// same ripple and clod span both sides of a shared edge, in either view.
+const damp=[0x52302e,0x703936,0x904d39,0x9e573f,0xb66c47,0xce804d,0xecab65,0x804434]
+const soak=t=>t*t*(3-2*t)
+function wetTone(u,v,X,Y,wet,neighbors,ink,p,n){
+ if(!neighbors&&!wet)return soilPalettes[0][ink]
+ const a=neighbors&(u<0?2:1)?1:0,b=neighbors&(v<0?8:4)?1:0
+ const corner=neighbors&(v<0?(u<0?128:32):(u<0?64:16))?1:0
+ if(wet&&a&&b&&corner)return soilPalettes[1][ink]
+ if(!wet&&!a&&!b&&!corner)return soilPalettes[0][ink]
+ const x=soak(Math.abs(u)/28),y=soak(Math.abs(v)/28)
+ const water=((wet?1-x:0)+a*x)*(1-y)+(b*(1-x)+corner*x)*y
+ // A slight bias towards dry earth keeps two diagonal splashes apart.
+ const grain=Math.sin(X*.34+Y*.14)*.75+Math.sin(Y*.51-X*.11)*.68+(p-.5)*1.9+(n-.5)*.6
+ const edge=(water-.59)*19+grain
+ return edge<-.68?soilPalettes[0][ink]:edge<.66?damp[ink]:soilPalettes[1][ink]
+}
+export function soilPixels(col,row,mask,wet,skew,neighbors=0){
  const width=skew?48:28,height=skew?24:28
- const pal=soilPalettes[wet?1:0],data=new Uint8ClampedArray(width*height*4)
+ const data=new Uint8ClampedArray(width*height*4)
  const turn=skew?1:0
  // The same integer sample is shared by either end of a long furrow.
  const uneven=(a,b)=>1.35+hash(a>>2,b>>2,231)*1.9+hash(a>>1,b>>1,53)*1.5
@@ -57,25 +75,47 @@ export function soilPixels(col,row,mask,wet,skew){
    else if(p<.12&&n<.57)ink=7
    if(z<3&&p>.56)ink=3
   }
-  const tone=pal[ink],k=4*(j*width+i)
+  const tone=wetTone(u,v,X,Y,wet,neighbors,ink,p,n),k=4*(j*width+i)
   data[k]=tone>>16;data[k+1]=tone>>8&255;data[k+2]=tone&255;data[k+3]=255
  }
  return {data,width,height}
 }
 export function till(g,w,x,y,o){
- let mask=0
- for(let i=0;i<8;i++)if(field(at(w,o.x+dirs[i][0],o.y+dirs[i][1])?.t))mask|=1<<i
+ let mask=0,neighbors=0
+ for(let i=0;i<8;i++){
+  const other=at(w,o.x+dirs[i][0],o.y+dirs[i][1])
+  if(!field(other?.t))continue
+  mask|=1<<i
+  if(other.moist>0)neighbors|=1<<i
+ }
  const wet=o.moist>0
- const id=(((o.y+108)*217+(o.x+108))*1024)+mask+(iso?256:0)+(wet?512:0)
+ // Two independent eight-way masks, plus the centre and projection bits.
+ // Keep the world key out of 32-bit operations on large maps.
+ const id=key(o.x,o.y)*262144+mask+neighbors*256+(wet?65536:0)+(iso?131072:0)
  let img=plots.get(id)
  if(!img){
-  const {width,height,data}=soilPixels(o.x,o.y,mask,wet,iso)
+  const {width,height,data}=soilPixels(o.x,o.y,mask,wet,iso,neighbors)
   const ctx=surface(width,height),map=ctx.createImageData(width,height)
   map.data.set(data);ctx.putImageData(map,0,0);img=ctx.canvas
   if(plots.size>=768)plots.delete(plots.keys().next().value)
   plots.set(id,img)
  }
  g.c.drawImage(img,Math.round(x-img.width/2),Math.round(y-img.height/2))
+}
+// Aiming and queued pours use broken water rings. Full tile highlights
+// obscure which furrows are already wet, especially with the can equipped.
+export function waterRing(g,x,y,ok){
+ const r=iso?15:11,h=iso?7:10
+ const color=ok?'#baffff':'#ff9275'
+ g.ellipse(x,y,r,h,ok?'#6be4f62e':'#ff67392e')
+ g.box(x-4,y-h,9,1,color);g.box(x-4,y+h,9,1,color)
+ for(const side of [-1,1]){
+  g.box(x+r*side,y-2,1,5,color)
+  for(const sign of [-1,1]){
+   g.box(x+(r-1)*side,y+(sign<0?-4:3),1,2,color)
+   g.box(x+(side<0?-7:5),y+(h-1)*sign,3,1,color)
+  }
+ }
 }
 export function device(g,t,v){
  const {box:b,line:l,ellipse:e,dot,poly}=g

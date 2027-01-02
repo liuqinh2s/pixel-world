@@ -1,4 +1,4 @@
-import {till,plumbing,machineMotion} from './farm-art.js'
+import {till,waterRing,plumbing,machineMotion} from './farm-art.js'
 import {sprinklerRange,farmNames} from './farm.js'
 import {localAnimal,interpolate,housing,homeTips,durability} from './wilds.js'
 import {ruin} from './relief.js'
@@ -93,10 +93,7 @@ export function createView(canvas,sim,overlay){
  const fx=feedback(g,sim),effects=makeExposure()
  let speech={},state=exposure(p)
  function recenter(){cam=project(p.x,p.y);items=[];land.reset();fx.reset()}
- function burst(o){
-  fx.burst(o)
-
- }
+ function burst(o){fx.burst(o)}
  // Round the moving character relative to the camera once. Rounding both
  // independently made the body hop one pixel backwards at constant speed.
  const subpixel=[0,0]
@@ -242,17 +239,21 @@ export function createView(canvas,sim,overlay){
    if(rangeCheck)diamond(c,u,v,Math.hypot(i,j)>reach-1?'#ccffffde':'#75dffe76')
   }
   const probe=sim.target||focus
-  const radiusTiles=sprinklerRange[mode]||sprinklerRange[probe?.t]||((mode==='reaper'||probe?.t==='reaper')?2:0)
+  const watering=sprinklerRange[mode]||sprinklerRange[probe?.t]
+  const radiusTiles=watering||((mode==='reaper'||probe?.t==='reaper')?2:0)
   if(probe&&radiusTiles)for(let i=-radiusTiles;i<=radiusTiles;i++)for(let j=-radiusTiles;j<=radiusTiles;j++){
    const [x,y]=screen(probe.x+i,probe.y+j)
-   diamond(c,x,y,at(w,probe.x+i,probe.y+j)?.t==='bed'?'#79fff4a0':'#5dd8ff55',true)
+   const tile=at(w,probe.x+i,probe.y+j)?.t
+   if(watering&&(tile==='bed'||tile==='ripe'))waterRing(g,x,y,true)
+   else diamond(c,x,y,tile==='bed'?'#79fff4a0':'#5dd8ff55',true)
   }
   if(['hoe','can','pipe','seed'].includes(mode)||mode.endsWith('Seed')){
    let left=mode==='can'?p.water:mode==='hoe'?Infinity:sim.data.inv[mode]
    for(const a of preview.length?preview:sim.furrow){
     const [x,y]=screen(a.x,a.y)
     const ok=!sim.check(a.x,a.y,mode)&&(mode!=='can'||at(w,a.x,a.y)?.t==='bed')&&left-->0
-    diamond(c,x,y,ok?'#87fff6b0':'#f36c6670',true)
+    if(mode==='can')waterRing(g,x,y,ok)
+    else diamond(c,x,y,ok?'#87fff6b0':'#f36c6670',true)
    }
   }
   if(treeSeeds[mode]){
@@ -273,7 +274,8 @@ export function createView(canvas,sim,overlay){
    diamond(c,x,y,ok?'#51f9ffff':'#f04655aa',true)
   }
   const laying=placeable.includes(mode)||mode.startsWith('sod')||treeSeeds[mode]||['hoe','shovel','cube','can','boat','daisy','butterfly','reedRoot','logBed','berrySeed','spore'].includes(mode)
-  if(laying&&!p.aboard){
+  // The drops above thirsty plants already identify watering targets.
+  if(laying&&!p.aboard&&mode!=='can'){
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
     let i=Math.round(p.x)+a,j=Math.round(p.y)+b,[x,y]=screen(i,j)
     if(!(treeSeeds[mode]&&at(w,i,j))&&!sim.check(i,j,mode))diamond(c,x,y,'#fffad370')
@@ -284,7 +286,9 @@ export function createView(canvas,sim,overlay){
   if(aim&&(laying||sim.target||mode==='hand'||mode==='torch'&&aim.t)){
    const [x,y]=screen(aim.x,aim.y)
    const no=sim.target?false:p.aboard?!(afloat(w,aim.x,aim.y)||pass(w,aim.x,aim.y)):sim.check(aim.x,aim.y,mode)
-   if(mode!=='hand'||!aim.t||sim.target){
+   if(mode==='can'){
+    if(!preview.length)waterRing(g,x,y,!no)
+   }else if(mode!=='hand'||!aim.t||sim.target){
     diamond(c,x,y,no?'#ff453650':'#fff7b83a',true);diamond(c,x,y,no?'#ff7451':'#fff8bf')
    }
    if(!no&&!p.aboard&&!at(w,aim.x,aim.y)&&(placeable.includes(mode)&&mode!=='bridge'||treeSeeds[mode])){
