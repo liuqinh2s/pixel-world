@@ -110,7 +110,11 @@ export function createView(canvas,sim,overlay){
   const base=Math.max(1,Math.round(Math.min(Math.max(width,height)/400,Math.min(width,height)/240)))
   rim?.resize(width,height)
   const factor=clamp((width<550&&height>470?width/302:height<510?height/238:base)*zoom,Math.max(1,width/950,height/700),8)
-  W=canvas.width=Math.ceil(width/factor);H=canvas.height=Math.ceil(height/factor);c.imageSmoothingEnabled=false
+  // Opposite wheel steps can leave a tiny rounding error at integer sizes.
+  const nextW=Math.ceil(width/factor-1e-8),nextH=Math.ceil(height/factor-1e-8)
+  if(W===nextW&&H===nextH){c.imageSmoothingEnabled=false;return}
+  if(pointer&&W&&H)pointer=[pointer[0]*nextW/W,pointer[1]*nextH/H]
+  W=canvas.width=nextW;H=canvas.height=nextH;c.imageSmoothingEnabled=false
   veil.canvas.width=W;veil.canvas.height=H
  }
  // Cover both icons and the count in the fan, even at minimum zoom.

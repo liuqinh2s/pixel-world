@@ -48,6 +48,7 @@ const STORE='pixelworld.v1'+(slotId==='main'?'':'.'+slot),settings=STORE+'.prefe
 const styleKey=STORE+'.wardrobe'
 const newSeed=()=>Math.floor(Math.random()*99999999)+1
 let gains=new Map(),camp,houseUI,field,sketch=[], landscape=false,orientationChoice=null
+let zoomPending=false
 let pref={iso:false,sound:true,voice:true,reduced:false,zoom:1},warn='',badSave=false
 let seed=params.get('seed')||(['dawn','rime','delta'].includes(slotId)?'38':['main','shore'].includes(slotId)?'':'731')
 let data,sim,view,mode='hand',last=performance.now(),lastSave=0,dirty=true,stamp='',gainTime=0,notes=0,menu='',orient=false
@@ -190,7 +191,7 @@ function resize(){
  game.classList.toggle('rotated',orient);updateScreen()
  let [w,h]=size()
  game.style.cssText=orient?'width:'+w+'px;height:'+h+'px;transform-origin:top left;transform:translateX('+h+'px) rotate(90deg)':''
- release();pack.layout();dirty=true;view.resize(w,h,pref.zoom);view.frame(0,mode,pref.reduced)
+ release();pack.layout();dirty=true;zoomPending=false;view.resize(w,h,pref.zoom);view.frame(0,mode,pref.reduced)
 }
 async function fullScreen(){
  const root=document.documentElement
@@ -819,8 +820,13 @@ function direction(){
  const has=(k,u)=>+(pressed.has(k)||pressed.has(u)),x=has('d','arrowright')-has('a','arrowleft'),y=has('s','arrowdown')-has('w','arrowup')
  return x||y?axes(x,y):null
 }
-function zoom(value){pref.zoom=clamp(value,.7,2.75);view.resize(...size(),pref.zoom)}
-canvas.onwheel=e=>{e.preventDefault();zoom(pref.zoom*Math.exp(-e.deltaY*.0013));savePref()}
+// Resize immediately before the next draw so fast wheel/pinch events cannot
+// clear a displayed frame or leave the tap map at the previous resolution.
+function zoom(value){pref.zoom=clamp(value,.7,2.75);zoomPending=true}
+canvas.onwheel=e=>{
+ e.preventDefault();view.hover(local(e.clientX,e.clientY))
+ zoom(pref.zoom*Math.exp(-e.deltaY*.0013));savePref()
+}
 canvas.oncontextmenu=e=>e.preventDefault()
 const touch=gestures({
  point:coords,zoom,getZoom:()=>pref.zoom,commitZoom:savePref,
@@ -864,6 +870,7 @@ const touch=gestures({
 canvas.onpointerdown=e=>{
  if(menu)return
  if(e.button===2){setMode('hand');return}
+ if(e.pointerType==='touch')view.hover(null)
  canvas.setPointerCapture(e.pointerId)
  touch.down(e)
 }
@@ -925,6 +932,7 @@ function paint(now){
   if(data.p.walking||sim.job||sim.combat.swing||sim.fishing)silence()
   if(!menu&&engaged&&!pack.open)mix.update(sim)
   const point=mode==='hand'&&talkTime>2?(3.6-talkTime)/1.6:undefined
+  if(zoomPending){view.resize(...size(),pref.zoom);zoomPending=false}
   view.frame(dt,mode,pref.reduced,{impact,now,...mix.expression(talkTime?3.6-talkTime:undefined),point,onBreath:engaged&&!menu?mix.breath:null})
   if(rooms.active)rooms.draw(size(),(x,y,inside)=>[...toCss(...view.screen(x,y,inside)),size()[1]/canvas.height])
   hud();guide();showTooltip();speak(dt)

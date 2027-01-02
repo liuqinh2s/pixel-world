@@ -145,15 +145,27 @@ export function furniture(g,x,y,id,R=tiles[0],time=0,food=0){
   else if(food)for(let i=0;i<3;i++)B(i*4-5+Math.sin(time*3+i),-32-(time*11+i*4)%11,2,3,'#fffcdfaa')
  }
 }
+// One coordinate system for the floor, sprites and hit tests. The world
+// canvas already supplies zoom. A larger room adds tiles at the same scale.
+function floorMap(s,v,h,cx,cy){
+ return (x,y)=>[cx+Math.round((iso?x-y-h*.5:x)*s),cy+Math.round((iso?x+y+h*.5:y+h*.5)*v)]
+}
 export function roomGeometry(W,H,o,pos){
- const [l,h]=limits(o),wide=W>H
- const fit=iso?Math.min((W-(wide?44:20))/(2*l+h+2),(H-75)*2/(2*l+h+2)):Math.min((W-(wide?46:22))/(2*l+1),(H-81)*1.48/(h+1))
- const s=iso?2*clamp(Math.floor(fit/2),8,13):clamp(Math.floor(fit),23,35),v=iso?s/2:Math.round(s*.69)
- const height=(iso?2*l+h+2:h+1)*v,width=(iso?2*l+h+2:2*l+1)*s
- const follow=(a,b,limit)=>a/2+clamp(Math.round(b),-limit,limit)
- const cx=Math.round(follow(W,-(iso?pos.x-pos.y-h*.5:pos.x)*s,Math.max(0,(width-W+46)/2))+(wide?5:0))
- const cy=Math.round(follow(H,-(iso?pos.x+pos.y+h*.5:pos.y+h*.5)*v,Math.max(0,(height-H+85)/2))+(wide?19:7))
- const map=(x,y)=>[Math.round(cx+(iso?x-y-h*.5:x)*s),Math.round(cy+(iso?x+y+h*.5:y+h*.5)*v)]
+ const [l,h]=limits(o),s=iso?24:32,v=iso?12:22
+ const width=(iso?2*l+h+2:2*l+1)*s,height=(iso?2*l+h+2:h+1)*v
+ // Keep small rooms centered. In a close-up the camera can follow the
+ // player to the edges, leaving space for the rear wall and the doorstep.
+ const place=(viewport,span,player,before,after)=>{
+  const center=(viewport+before-after)*.5
+  const travel=Math.max(0,(span+before+after-viewport)*.5)
+  // Don't pull the room sideways on zoom while the player is near center.
+  const zone=Math.max(0,Math.min(viewport*.18,(viewport-before-after)*.5))
+  const follow=player-clamp(player,-zone,zone)
+  return Math.round(center-clamp(follow,-travel,travel))
+ }
+ const [px,py]=floorMap(s,v,h,0,0)(pos.x,pos.y)
+ const cx=place(W,width,px,28,18),cy=place(H,height,py,59,27)
+ const map=floorMap(s,v,h,cx,cy)
  const pick=(x,y)=>{
   const a=(x-cx)/s,b=(y-cy)/v
   return [Math.round(iso?(a+b)/2:a),Math.round(iso?(b-a-h)/2:b-h/2)]
@@ -163,13 +175,10 @@ export function roomGeometry(W,H,o,pos){
 function tile(g,map,x,y,r,col,edge){
  g.poly([...map(x-r,y-r),...map(x+r,y-r),...map(x+r,y+r),...map(x-r,y+r)],col,edge)
 }
-function interior(g,o,m,sky,night,W,H){
- const {map,l,h,s,v,cx,cy}=m,{box,ellipse,poly,line}=g,R=tiles[o.style]
+function interior(g,o,m,sky,night){
+ const {map,l,h,s}=m,{box,ellipse,poly,line}=g,R=tiles[o.style]
  const A=-l-.5,B=l+.5,C=-h-.5,D=.5
  const plane=(a,b,c,d,col,edge)=>poly([...map(a,b),...map(c,b),...map(c,d),...map(a,d)],col,edge)
- box(0,0,W,H,'#151829')
- // Soft pools of reflected light pick the silhouette out of the dark.
- glow(g.c,cx,cy,Math.max(m.width,m.height)*.85,'#6d3643aa')
  const side=(a,b,c,d,base,top,col,edge)=>{
   const [x,y]=map(a,b),[u,v]=map(c,d)
   poly([x,y+base,u,v+base,u,v+top,x,y+top],col,edge)
@@ -287,7 +296,14 @@ function interior(g,o,m,sky,night,W,H){
  for(let i=0;i<3;i++)plane(-.56-i*.09,.5+i*.13,.56+i*.09,.63+i*.13,i%2?mid:gold,oak)
  const [u,q]=map(0,.6)
  for(let j of [-1,1])line(u+j*4,q+3,u,q+7,cream,2)
- if(night)box(0,0,W,H,'#190f4447')
+}
+// Paint once in room space. Moving the camera or changing canvas resolution
+// only changes which part of the finished floor and walls is visible.
+function roomLayer(o,m,sky,night){
+ const x=m.width/2+10,y=m.height/2+54
+ const layer=surface(m.width+20,m.height+76)
+ interior(paint(layer),o,{...m,map:floorMap(m.s,m.v,m.h,x,y)},sky,night)
+ return {img:layer.canvas,x,y}
 }
 export function roomScene(c){
  let cache,m,entities=[]
@@ -303,15 +319,14 @@ export function roomScene(c){
  function draw(sim,W,H,time,move,pointer,reduced){
   const d=sim.data,p=d.p,o=currentHouse(d),r=p.inside
   if(!o)return
-  const now=roomGeometry(W,H,o,r),g=paint(c)
-  m=now
-  const {map}=m,night=sim.timeOfDay()>=DUSK
-  const token=[iso,W,H,o.level,o.style,sim.sky.season,night,...map(0,0)].join()
-  if(cache?.token!==token){
-   const s=surface(W,H);interior(paint(s),o,m,sim.sky,night,W,H)
-   cache={token,img:s.canvas}
-  }
-  c.drawImage(cache.img,0,0)
+  m=roomGeometry(W,H,o,r)
+  const {map,cx,cy}=m,g=paint(c),night=sim.timeOfDay()>=DUSK
+  const token=[iso,o.level,o.style,sim.sky.season,night].join()
+  if(cache?.token!==token)cache={token,...roomLayer(o,m,sim.sky,night)}
+  g.box(0,0,W,H,'#151829')
+  glow(c,cx,cy,Math.max(m.width,m.height)*.85,'#6d3643aa')
+  c.drawImage(cache.img,cx-cache.x,cy-cache.y)
+  if(night)g.box(0,0,W,H,'#190f4447')
   const selected=move?.index
   entities=o.pieces.map(([id,x,y],index)=>{
    const [sx,sy]=map(x,y)

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newGame,session,saveData,loadData} from '../dist/game.js'
+import {gestures} from '../dist/controls.js'
+import {newGame,homesteadStart,session,saveData,loadData} from '../dist/game.js'
 import {at,key,put,setProjection,iso} from '../dist/world.js'
 import {createView} from '../dist/view.js'
 import {sprite} from '../dist/objects.js'
@@ -21,6 +22,7 @@ function destination(){
   canvas,fillRect(){},save(){},restore(){},
   drawImage(...args){canvas.capture?.(...args)},
   createLinearGradient:()=>({addColorStop(){}}),
+  createRadialGradient:()=>({addColorStop(){}}),
   getImageData(x,y,w,h){return this.createImageData(w,h)},
   createImageData:(w,h)=>new Pixels(new Uint8ClampedArray(w*h*4),w,h),
   putImageData:image=>{canvas.pixels=image.data.slice()}
@@ -363,5 +365,52 @@ test('cached soil follows watering and drying across a shared edge, even for a r
   assert.equal(render(),connected)
   b.moist=0
   assert.deepEqual(render(),single)
+ }
+})
+
+test('continuous lodge pinch keeps one floor layer aligned with furniture, taps and hover',t=>{
+ raster(t)
+ const start=iso
+ t.after(()=>setProjection(start))
+ const d=homesteadStart(),s=session(d,()=>{}),canvas=destination()
+ s.order(1,1,'lodge')
+ for(let i=0;i<100;i++)s.tick(.02)
+ s.order(1,2,'hand')
+ for(let i=0;i<15;i++)s.tick(.02)
+ assert.ok(d.p.inside)
+ const o=at(d.w,1,1),view=createView(canvas,s)
+ Object.assign(d.p.inside,{x:0,y:-2})
+ let layer
+ for(const level of [1,2]){
+  if(level===2)assert.ok(s.indoor('expand',0,0,0,o.revision))
+  for(const diamond of [false,true]){
+   setProjection(diamond)
+   let origin,frame,hover
+   canvas.capture=(...args)=>{frame??=args}
+   function draw(z){
+    frame=null
+    view.resize(1363,936,z)
+    view.frame(0,'hand',true)
+    const [floor,dx,dy]=frame
+    const [x,y]=view.screen(0,0,{x:0,y:-3})
+    if(!origin){
+     assert.ok(layer!==floor)
+     layer=floor;origin=[x-dx,y-dy]
+    }
+    assert.ok(layer===floor)
+    assert.deepEqual([x-dx,y-dy],origin)
+    assert.equal(view.pick(x,y-9,'hand').t,'table')
+    if(hover)assert.deepEqual(view.focus,view.pick(hover[0]*canvas.width,hover[1]*canvas.height))
+    view.hover([x,y-9]);hover=[x/canvas.width,(y-9)/canvas.height]
+   }
+   draw(1)
+   const pinch=gestures({point:(x,y)=>[x,y],move(){},getZoom:()=>1,zoom:draw,commitZoom(){},tap:()=>assert.fail('pinch triggered tap')})
+   const finger=(id,x)=>({pointerId:id,pointerType:'touch',clientX:x,clientY:320})
+   pinch.down(finger(1,400));pinch.down(finger(2,500))
+   for(const x of [470,500,520,535,560,600,675,540,500])pinch.drag(finger(2,x))
+   pinch.up(finger(2,500));pinch.up(finger(1,400))
+   draw(1-Number.EPSILON)
+   assert.deepEqual([canvas.width,canvas.height],[455,312])
+  }
  }
 })

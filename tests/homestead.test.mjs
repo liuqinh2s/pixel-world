@@ -256,3 +256,28 @@ test('the same rotated or native phone tap hits the bed, stove and exit in both 
   }
  }finally{setProjection(false)}
 })
+
+test('zoom changes the indoor viewport without stretching the grid or pulling a nearby player sideways',()=>{
+ try{
+  for(const diamond of [false,true])for(const level of [1,2]){
+   setProjection(diamond)
+   const o={level},[l,h]=limits(o)
+   const ref=roomGeometry(455,312,o,{x:0,y:-h/2})
+   const anchor=ref.map(0,-3)
+   for(const pos of [{x:-l,y:-h},{x:l,y:-h},{x:0,y:0},{x:-2,y:-5}]){
+    for(const [W,H] of [[650,446],[455,312],[379,260],[370,254],[308,142],[154,87]]){
+     const m=roomGeometry(W,H,o,pos)
+     assert.deepEqual([m.width,m.height,m.s,m.v],[ref.width,ref.height,ref.s,ref.v])
+     const [u,v]=m.map(pos.x,pos.y)
+     assert.ok(u>=0&&u<W&&v>=0&&v<H)
+     assert.deepEqual(m.pick(u,v).map(n=>n+0),[pos.x,pos.y])
+     const table=m.map(0,-3)
+     for(const [x,y] of [[-1,-3],[1,-3],[-3,-5],[0,0],[l,-h]]){
+      assert.deepEqual(m.map(x,y).map((n,i)=>n-table[i]),ref.map(x,y).map((n,i)=>n-anchor[i]))
+     }
+     if(!diamond&&pos.x===-2&&W>=370)assert.ok(Math.abs(table[0]-W/2-5)<=.5)
+    }
+   }
+  }
+ }finally{setProjection(false)}
+})
