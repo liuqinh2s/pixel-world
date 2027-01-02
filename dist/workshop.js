@@ -17,7 +17,7 @@ export function workshop({sim,setMode,button,on,dialog,close,note}){
   return star+'<p>'+(o.off?'灯已熄灭':o.beam?'只照亮一侧':'四面照明')+(o.prism?'。':'。留一片暗水给萤火虫。')+'</p><div class="row">'+button('调方向','aim',true)+button('照四面','allLight')+button(o.off?'点灯':'熄灯','switchLight')+'</div>'
  }
  function wire(o){
-  if(!o.prism)on('inlay',()=>{close();if(!sim.inlay(o))note('在星纹台用萤火虫、异兽肉和金块制作蓝萤晶')})
+  if(!o.prism)on('inlay',()=>{close();if(!sim.inlay(o))note('在星图仪用萤火虫、异兽肉和金块制作蓝萤晶')})
   on('aim',()=>{lamp=o;close();setMode('aimLight')})
   on('allLight',()=>{sim.turnLamp(o,'all');close()})
   on('switchLight',()=>{sim.turnLamp(o,o.off?'all':'off');close()})
@@ -39,7 +39,7 @@ export function workshop({sim,setMode,button,on,dialog,close,note}){
   if(t==='rock')details.push('这块岩石里有'+name(vein(w,x,y))+'，用石镐开采。')
   if(homeInfo(o,sim.data.time))details.push(homeInfo(o,sim.data.time))
   if(o&&hasProduct(o,sim.data.time,sim.sky))details.push('现在可收取'+name(gardenProducts[t])+'。')
-  if(t==='berry'&&s.g===3)details.push('白天留意果丛里的火鸡。趁它在的时候采果，能捡到尾羽。')
+  if(t==='shellBed')details.push('晴天走近潮羽鸥，找一找它起飞时留下的羽毛。')
   if(moon)details.push('萤光下有月光鱼，现在下竿能钓到。')
   if(c)details.push(panStatus(w,c))
   if(c)details.push(c.linked?c.water?'沟水与湖相通，能润湿两岸。':'已接通，等湖水流到这里。':c.water?'水源已断，积水会慢慢蒸发。':'沟里没有水，沿直边接到湖泊，或等雨来。')
@@ -52,9 +52,9 @@ export function workshop({sim,setMode,button,on,dialog,close,note}){
   if(t==='fungus')details.push('采下蘑菇会留下菌丝，保持湿润还能再长。')
   if(t==='shoot')details.push(s.temp<=1?'天冷，暂停生长。':plant==='reed'&&s.moist<55&&!s.wetland?'太干了，试试浇水。':plant!=='reed'&&s.shade>=.8?'树荫太浓，试着疏林。':'新芽正在生长。')
   if(plant==='reed')details.push('水边连种两丛，春秋白天能引白鹭来觅食。黄昏在暗处挥网可捉萤火虫。')
-  if(plant==='flower')details.push(s.shade>=.73?'树荫太浓了，蜜蜂更喜欢向阳的花。':'晴天会有蝴蝶，用网捉来能种花。四格内有蜂箱就能酿蜜。')
+  if(plant==='flower')details.push(s.shade>=.73?'树荫太浓了，蜜蜂更喜欢向阳的花。':'晴天会有蝴蝶，网捕后可以给作物授粉。四格内有蜂箱就能酿蜜。')
   if(isHearth(t))details.push(o.fuel>0?levels[fireLevel(o.fuel)].title+'，还能烧 '+Math.ceil(o.fuel/burnRate(sim.sky))+' 秒。火边能驱寒，土壤也干得更快。':'添干草、木材等可燃物可以复燃。')
-  if(t==='lamp')details.push(o.prism?'星露灯的冷光不会惊散萤火虫。':o.off?'点亮营灯能驱赶夜魇。':'光会惊散萤火虫，调转灯光能给水面留出暗处。')
+  if(t==='lamp')details.push(o.prism?'星露灯不惊动萤火虫，也能接应 24 格内的救援气球。':o.off?'点亮营灯能驱赶霜风。':'光会惊散萤火虫，调转灯光能给水面留出暗处。')
   if(t==='bed'&&o.crop)details.push(name(o.crop)+'已长到 '+Math.floor(o.growth*100)+'%，'+(s.moist>=60?'水分充足。':'从湖边引水能加快生长。'))
   if(o?.wild&&treeTypes.includes(t)&&sim.data.time-o.born>DAY*8)details.push('这棵自生的老树会逐渐倒伏，树桩能养菌。')
   if(treeTypes.includes(t))details.push(t==='pine'?'常绿树冠能为菌木遮阴。':'秋天的落叶会分解成肥，冬天树下会透进阳光。')

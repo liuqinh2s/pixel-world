@@ -94,14 +94,14 @@ test('a drag can target one of two cans, including the water and wear of the cho
  assert.equal(d.p.water,1);assert.equal(d.kit.can[0].water,1)
 })
 test('a full bag allows a whole production chain and only the final machine lands on the ground',()=>{
- const s=start({wood:20,stone:20,gold:8,axe:12}),d=s.data
+ const s=start({wood:17,stone:20,gold:8,flint:4,fiber:4,axe:10}),d=s.data
  const table=put(d.w,0,1,'bench',{unit:{left:24}})
  assert.equal(used(d.inv),15)
  const preview=s.assembly('lab',table)
  assert.equal(s.fits('lab',preview.cost),false)
  assert.ok(s.assembly('lab',table,true))
  assert.equal(used(d.inv),15)
- assert.deepEqual([d.inv.wood,d.inv.stone,d.inv.gold],[4,8,4])
+ assert.deepEqual([d.inv.wood,d.inv.stone,d.inv.gold],[8,11,7])
  assert.ok(d.p.learned.includes('lab'))
  assert.deepEqual(d.loot.map(a=>[a.id,a.n]),[['lab',1]])
  assert.ok(!s.assembly('lab',table,true));assert.equal(d.loot.length,1)
@@ -114,7 +114,7 @@ test('craft pays first, fills a partial stack then spills the exact remainder',(
  assert.equal(d.inv.arrow,30);assert.equal(d.loot[0].n,4)
  assert.ok(s.craft('arrow',table));assert.equal(d.loot[0].n,10)
  assert.equal(d.loot.length,1)
- const z=start({stick:2,flint:4,axe:13})
+ const z=start({stick:2,flint:4,stone:2,axe:12})
  assert.equal(used(z.data.inv),15);assert.ok(z.fits('pick'))
  assert.ok(z.craft('pick'));assert.equal(z.data.inv.pick,1);assert.equal(z.data.loot.length,0)
 })

@@ -1,3 +1,4 @@
+import {DAY} from './seasons.js'
 import {key,at,cell,pass,dirs,project,R} from './world.js'
 import {interpolate,flight,closest} from './wilds.js'
 
@@ -62,6 +63,15 @@ export function scatterWildlife(data,people,engaged,dt){
   if(!running&&a.stop>time&&a.stop-time<.35&&distance(a.x,a.y,q)>r)return
   const next=step(w,a,people,busy,x,y)
   if(!next)return
+  // A single trail per deer. Follow the tracks instead of chasing a moving hitbox.
+  if(k==='yak'&&!a.shed&&!(a.shorn>time)&&time%DAY<121)a.shed={x:a.x,y:a.y}
+  if(k==='turkey'&&a.home){
+   const bank=at(w,a.home.x,a.home.y)
+   if(bank?.t==='shellBed'&&!(bank.moltAt>time)){
+    bank.moltAt=time+DAY
+    data.loot.push({x:a.x,y:a.y,ox:a.x,oy:a.y,start:time,id:'feather',n:1,slot:0,wild:true,manual:true})
+   }
+  }
   busy.delete(key(a.x,a.y));busy.add(key(next.x,next.y))
   a.from={x,y};a.x=next.x;a.y=next.y;a.move=time
   a.stop=time+distance(x,y,next)/rule[2]

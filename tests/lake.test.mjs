@@ -18,7 +18,7 @@ test('unobstructed fishing waters are reachable for 64 seeds',()=>{
 test('craft the boat at a real bench, launch, save mid-voyage and land again',()=>{
  const d=newGame(731),s=session(d)
  assert.ok(!d.inv.boat&&!s.supply&&!s.visit&&!s.mend)
- Object.assign(d.inv,{wood:12,fiber:4,stone:4,gold:1})
+ Object.assign(d.inv,{wood:11,fiber:4,stone:3,gold:1})
  assert.equal(s.craft('boat'),false)
  assert.ok(s.craft('bench'));s.order(1,0,'bench');until(s,()=>!!at(d.w,1,0))
  assert.ok(s.craft('boat'))
@@ -111,7 +111,7 @@ test('a fed rabbit leaves dropped wood alone, keeps the scarf on reload, heads h
 test('unlit nights allow a timed repulse, a crafted torch protects the traveller',()=>{
  const d=newGame(98),s=session(d)
  d.started=true;d.time=NIGHT
- run(s,5.3);assert.ok(s.shades.length)
+ run(s,4.8);assert.ok(s.shades.length)
  const mind=d.p.mind;assert.ok(s.repelNight());assert.equal(d.p.mind,mind-3)
  assert.ok(!s.repelNight())
  Object.assign(d.inv,{stick:2,fiber:2});assert.ok(s.craft('torch'));s.lightTorch();run(s,15)

@@ -80,7 +80,7 @@ function number(g,x,y,n,col){
 export function hpBar(g,x,y,a,focus){
  const spec=beasts[a.kind]
  if(!spec||a.leaving||!focus&&!a.warn&&(!a.hp||a.hp>=(a.maxHp||spec[0])))return
- y-=({kite:51,frost:49,badger:a.elder?37:32,hare:44,pig:35,fin:35,webSpider:21,arm:38,bat:35,yak:28,turkey:25})[a.kind]||20
+ y-=({kite:51,frost:49,badger:a.elder?37:32,hare:33,pig:30,fin:34,webSpider:21,arm:33,bat:35,yak:39,turkey:19})[a.kind]||20
  g.box(x-10,y,21,4,'#2b1c30');g.box(x-9,y+1,Math.max(1,Math.round(19*(a.hp??spec[0])/(a.maxHp||spec[0]))),2,a.warn?'#ffc340':'#f06151')
  if(a.armor)for(let i=0;i<a.armor;i++)g.box(x-9+i*10,y+4,9,2,'#9cfeff')
  if(a.warn){

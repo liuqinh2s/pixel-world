@@ -184,7 +184,7 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
    if(a){
     const self=a.id===r.id
     row.style.setProperty('--tint',palette[i])
-    row.innerHTML='<canvas></canvas><strong></strong><span>'+(self?'我':i===0?'房主':'队友')+'</span><small>'+(a.p.spirit?'灵魂':'生命 '+Math.ceil(a.p.hp))+'</small>'
+    row.innerHTML='<canvas></canvas><strong></strong><span>'+(self?'我':i===0?'房主':'队友')+'</span><small>'+(a.p.spirit?'等待救援':'生命 '+Math.ceil(a.p.hp))+'</small>'
     row.querySelector('strong').textContent=nick(a.name)
     swatch(row.querySelector('canvas'),a.p.look,true)
    }else{row.classList.add('vacant');row.textContent='空位'}

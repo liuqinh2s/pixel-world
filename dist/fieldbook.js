@@ -12,9 +12,9 @@ export const shelf={
  arms:['武器',['club','sling','spear','bow','arrow','sabre','thorn','ember','rack']],
  suit:['装备',['pack','bark','hauler','helm','scale','miner','cowl','hood','ward','veil','lining']],
  camp:['营地',['chest','cellar','fire','tent','pot','pigHouse','hareHouse','lamp','bridge','logBed','berrySeed','vault','sprinkler','campfire']],
- farm:['农耕',['hoe','can','pump','pipe','sprayer','rotor','reaper','berrySeed','logBed','apiary']],
+ farm:['农耕',['hoe','can','pump','pipe','sprayer','rotor','reaper','trap','cage','hareHouse','berrySeed','logBed','apiary']],
  tools:['工具',['axe','pick','hammer','shovel','can','umbrella','net','rod','boat','lantern','razor','study','torch']],
- wild:['野外',['poultice','salve','lure','trap','cage','apiary','flask']]
+ wild:['野外',['poultice','salve','lure','apiary','flask']]
 }
 export const origin=id=>origins[id]||source[id]||(recipes[id]?'制作'+name(id):'')
 // Debit a virtual inventory first. The lab and both of its circuits
@@ -34,7 +34,7 @@ export function shortageFor(id,inv){
  for(const [k,n] of Object.entries(recipes[id].cost))use(k,n)
  return short
 }
-const levels=['随手','一本','二本','星纹']
+const levels=['随手','营造台','潮轮工坊','星图仪']
 const tier=id=>Number(recipes[id].table||0)
 const $=id=>document.getElementById(id)
 const missing=(d,id)=>Object.entries(recipes[id].cost).filter(([k,n])=>(d.inv[k]||0)<n)
@@ -47,7 +47,8 @@ export function creation({sim,table,tab,select='',watch,dialog,button,cost,on,cl
  const can=id=>sim.canLearn(id,table)&&sim.plenty(recipes[id].cost)
  function card(id){
   const r=recipes[id],w=weapons[id],n=tier(id),ok=can(id),batch=!ok&&sim.assembly(id,table)
-  const badge=d.p.learned?.includes(id)?'已掌握':levels[n]
+  const early=['cage','hareHouse'].includes(id)
+  const badge=d.p.learned?.includes(id)?'已掌握':n===2&&table?.t==='bench'&&sim.canLearn(id,table)?'水轮驱动':early?'接水营造台 / 潮轮工坊':levels[n]
   const header=name(id)+(r.qty?' ×'+r.qty:'')+'<span class="lifetime">'+badge+'</span>'+
    (w?'<span class="lifetime">伤害 '+w[0]+'</span>':'')+(life(id)&&id!=='bench'&&!armor[id]?.space?'<span class="lifetime">耐久 '+life(id)+'</span>':'')
   const raw=Object.entries(shortageFor(id,d.inv))
@@ -68,13 +69,13 @@ export function creation({sim,table,tab,select='',watch,dialog,button,cost,on,cl
   }
   collect(id)
   const gather=parts.length&&raw.length?'<div class="gather">'+raw.map(([k,n])=>'<span title="'+origin(k)+'">'+iconName(k)+' ×'+n+'</span>').join('')+'</div>':''
-  const prospect=gather&&raw.some(([k])=>k==='gold')?'<small>敲金矿，或在猪人房用齿轮换金。湖岸铲两次，拿 2 碎石点通水的沟也能淘金。</small>':''
+  const prospect=gather&&raw.some(([k])=>k==='gold')?'<small>用石镐敲金纹矿。湖岸铲两次，拿 2 碎石点通水的沟也能淘金。</small>':''
   const actions=parts.map(k=>{
    const make=can(k),what=!sim.canLearn(k,table)?'需'+levels[tier(k)]:'缺料'
    return '<button data-part="'+k+'" '+(make?'class="primary"':'disabled')+'>'+pic(k)+'<div>'+(make?'制作':'')+name(k)+(make&&!sim.fits(k)?' · 放在脚边':'')+(make?'':' · '+what)+cost(recipes[k].cost,true)+'</div></button>'
   }).join('')
   const auto=batch?'<div class="parts"><button data-batch="'+id+'" class="primary">'+pic(id)+'<div>连做'+name(id)+cost(batch.cost,true)+'<small>含 '+Object.entries(batch.parts).map(([k,v])=>name(k)+' ×'+v).join('、')+'</small></div></button></div>':''
-  return html+'<section class="needs">'+auto+(lock?'<b>首次制作要靠近'+tierNames[n]+'</b>':'')+shortage+gather+prospect+
+  return html+'<section class="needs">'+auto+(lock?'<b>首次制作要靠近'+(early?'通水的营造台或潮轮工坊':tierNames[n])+'</b>':'')+shortage+gather+prospect+
    (actions?'<div class="parts">'+actions+'</div>':'')+'</section>'
  }
  function render(){
@@ -90,8 +91,8 @@ export function creation({sim,table,tab,select='',watch,dialog,button,cost,on,cl
     '<span>'+name(id)+'</span></button>'
   }).join('')
   const tech=tab==='tech',rank=haveTier()
-  const summary=tech?'<div class="research"><div>'+benches.slice(1).map((k,i)=>'<span class="'+(rank>i?'lit':'')+'">'+pic(k)+levels[i+1]+'</span>').join('<i>›</i>')+'</div>在对应或更高阶机器旁首次制作，精神 +12。学会后可随身做。</div>':''
-  const station=table&&tech?'<small>研究台可重复使用，石锤拆除只掉部分材料</small>':''
+  const summary=tech?'<div class="research"><div>'+benches.slice(1).map((k,i)=>'<span class="'+(rank>i?'lit':'')+'">'+pic(k)+levels[i+1]+'</span>').join('<i>›</i>')+'</div>在对应工位首次制作，学会后可随身做。工位接水时，新图纸会分享给在线队友。</div>':''
+  const station=table&&tech?'<small>营造台直边接通水管，也能制作水选槽和育种温室</small>':''
   dialog((rank?tierNames[rank]:'制作')+'　'+occupied(d)+' / '+capacity(d)+' 格',
    '<div class="row craftTabs">'+tabs+'</div><div class="workbench"><div class="blueprints"><div class="recipeGrid">'+grid+
    '</div>'+summary+(tech&&watch?'<div class="row">'+button('兽踪与机芯 · 四季灯塔','researchCore')+'</div>':'')+station+

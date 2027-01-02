@@ -20,7 +20,7 @@ export function nightWatch({startHarbor,sim,dialog,button,on,close,refresh,build
   const home=L.pos&&!relocate&&!tower.near()?button('前往灯塔','goTower'):''
   const construction='<div class="row cookNow">'+(goal&&!relocate?cost(goal.cost):'')+
    (goal||relocate?action(reason||(relocate?'恢复塔身':'建造'+goal.name),'raiseTower',!reason):'')+home+'</div>'
-  const ports=L.stage<4?'<p class="provisions">在星纹台上建塔，保留全部研究功能。主镜完成后可运送当地特产，开通千穗岛、黑礁港和北星湾航路。</p>':
+  const ports=L.stage<4?'<p class="provisions">在星图仪上建塔，保留全部研究功能。主镜完成后可运送当地特产，开通千穗岛、黑礁港和北星湾航路。</p>':
    '<div class="driveTitle">远航 · '+routes.reduce((s,a)=>s+tower.rank(a.id),0)+' / 6 级<small>一艘船，次日返航</small></div><div class="driveGrid">'+routes.map(a=>{
     const hold=tower.shipping(a),back=L.ship?.id===a.id
     return '<section class="'+(back?'on':'')+'"><b>'+pic(a.icon)+a.name+' '+tower.rank(a.id)+'/2</b>'+
@@ -30,7 +30,7 @@ export function nightWatch({startHarbor,sim,dialog,button,on,close,refresh,build
   dialog('四季灯塔 · '+L.stage+' / 4','<div class="watchPanel">'+
    '<div class="row">'+button('返回兽踪','toWatch')+button('制作物资','supply')+'</div>'+
    (L.stage===4?ports:'')+stones+construction+(L.stage<4?ports:'')+
-   '<div class="driveTitle">邀战 · 1 金块<small>'+(blocked||'黄昏迎战')+'</small></div><small>第二年起，非守营日白天可在星纹台邀战。原定守营日期不变。</small>'+
+   '<div class="driveTitle">邀战 · 1 金块<small>'+(blocked||'黄昏迎战')+'</small></div><small>第二年起，非守营日白天可在星图仪邀战。原定守营日期不变。</small>'+
    '<div class="row rematches">'+choices.map(m=>action(challenges[m.id].name,'call-'+m.id,!blocked)).join('')+'</div></div>','watch')
   on('toWatch',panel);on('supply',()=>build(sim.benchNear(),'tech'))
   if(home)on('goTower',()=>{close();sim.approach(L.pos.x,L.pos.y)})
@@ -67,7 +67,7 @@ export function nightWatch({startHarbor,sim,dialog,button,on,close,refresh,build
      (lit&&n<3?'<div class="preview">升阶 · '+spec.next[n-1]+'</div>':'')+
      (id==='ward'&&lit?'<small>'+(w.covers(r.post)?'距守点 '+Math.ceil(Math.hypot(r.post.x-p.x,r.post.y-p.y))+' 格':'守点损毁 · 请迁移')+'</small>':'')+
      '<footer>'+(c?cost(c):'')+action(reason||label,'core-'+id,!reason)+'</footer></section>'
-   }).join('')+'</div><small>研制后永久保留。机器旁可免费换回已学机芯。研究台、炼金炉、星纹台依次开放一到三阶。</small>'
+   }).join('')+'</div><small>研制后永久保留。机器旁可免费换回已学机芯。营造台、潮轮工坊、星图仪依次开放一到三阶。</small>'
   dialog('兽踪与机芯','<div class="watchPanel">'+head+cook+charge+
    '<button class="beaconLink" id="voyage">'+pic('beacon')+'四季灯塔　'+L.stage+' / 4　<small>'+(L.stage<4?milestones[L.stage].name:L.ship?L.ship.back<=sim.day()?'已回港 · 去卸货':'第 '+L.ship.back+' 天回港':'装货远航')+'</small></button>'+tech+weather+
    '<div class="row">'+button('行迹','watchPaths')+button('制作与科技','watchCraft')+'</div></div>','watch')

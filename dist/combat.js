@@ -16,9 +16,9 @@ export const beasts={
  turkey:[37,0,0,0,0,0,['meat','feather','splint']],
  mole:[24,0,0,0,0,0,['flint','splint']],
  yak:[215,24,1.55,.84,1.35,1.93,['hide','hide','meat','meat','wool','fang']],
- pig:[115,16,1.27,.66,.99,2.1,['hide','meat','fang']],
- hare:[90,13,1.22,.58,.89,2.4,['hide','veg','wool']],
- fin:[98,14,1.33,.56,1.07,2.1,['perch','chitin']],
+ pig:[115,16,1.27,.66,.99,2.1,['stick','stone']],
+ hare:[90,13,1.22,.58,.89,2.4,['rush','seed']],
+ fin:[98,14,1.33,.56,1.07,2.1,['shell','rush']],
  guard:[16,0,0,0,0,0,['gland']],rack:[1,0,0,0,0,0,[]]
 }
 const raid=k=>k==='badger'||k==='kite'||k==='frost'

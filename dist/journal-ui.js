@@ -1,3 +1,4 @@
+import {supplied} from './farm.js'
 import {pic} from './icons.js'
 import {quests,badges,tracked,teamGoal} from './journal.js'
 import {recipes,name,DUSK,NIGHT} from './game.js'
@@ -7,7 +8,8 @@ const count=(b,q)=>Math.min(q[3],b.values[q[2]]||0)
 export function nightAdvice(sim){
  const t=sim.timeOfDay()
  if(t<DUSK||sim.lit||sim.data.dead)return null
- const {inv}=sim.data
+ const {inv,w,p}=sim.data
+ if(w&&p&&supplied(w,{x:Math.round(p.x),y:Math.round(p.y)}))return null
  const tool=inv.lantern?'lantern':inv.torch?'torch':''
  return {tool,label:(t<NIGHT?Math.ceil(NIGHT-t)+'秒入夜':'天黑了')+' · '+(tool==='lantern'?'提灯':tool?'点火把':'做火把')}
 }
@@ -53,7 +55,7 @@ export function openJournal({sim,dialog,on,button,close,build,setMode,refresh}){
    (route?button('查看配方','recipeLink',active):'')+(got>1?button('全领 ×'+got,'claimAll'):'')+'</div>'
   const alert=nightAdvice(sim)
   const help=alert?'<div class="nightHelp">'+button(pic(alert.tool||'torch')+(alert.tool?'拿起'+name(alert.tool):'火把配方'),'lightNow',true)+
-   '<span>入夜要留在火光里。'+(alert.tool?'拿起照明，收进包里就会熄灭。':'火把要 2 树枝、2 干草。也可以靠近队友的火光。')+'</span></div>':''
+   '<span>灯火或通水管道旁能避开霜风。'+(alert.tool?'拿起照明，收进包里就会熄灭。':'火把要 '+recipes.torch.cost.stick+' 树枝、'+recipes.torch.cost.fiber+' 干草。')+'</span></div>':''
   const focus='<section class="objective">'+help+'<div class="taskHead">'+pic(item)+'<div><strong>'+title+'</strong><small>'+(teamGoal(q)?'营地共享':'个人')+'　'+status+'</small></div></div>'+
    '<div class="taskScale"><span><i style="width:'+100*n/max+'%"></i></span><b>'+n+' / '+max+'</b></div><p>'+detail+'</p>'+
    (reward?'<div class="bounty">'+(b.claimed[id]?'已领取':'完成奖励')+pic(reward[0])+name(reward[0])+' ×'+reward[1]+'</div>':'')+actions+'</section>'

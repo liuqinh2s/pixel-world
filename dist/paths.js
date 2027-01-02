@@ -1,3 +1,4 @@
+import {supplied} from './farm.js'
 import {ruin} from './relief.js'
 import {at,cell,pathTo,key,xy,project,treeTypes,dirs,R} from './world.js'
 import {DAY} from './seasons.js'
@@ -10,14 +11,14 @@ import {hasPan,running} from './tide.js'
 import {occupied,capacity} from './packs.js'
 
 const gathering={twig:'stick',grass:'fiber',stone:'stone',flower:'herb',berry:'fruit',mush:'mush',reed:'rush',fungus:'mush',ripe:'veg'}
-const signals={yak:'牦牛足迹',web:'林间蛛丝',mudVent:'湿地泥泡',plug:'山岩裂响',pigHouse:'炊烟',bank:'萤光水岸'}
+const signals={yak:'帆角鹿足迹',web:'林间蛛丝',mudVent:'湿地泥泡',plug:'山岩裂响',pigHouse:'风车',bank:'萤光水岸'}
 const bearing=(x,y)=>{
  const [u,v]=project(x,y)
  return Math.hypot(u,v)<10?'脚下':['右','右下','下','左下','左','左上','上','右上'][(Math.round(Math.atan2(v,u)*4/Math.PI)+8)%8]
 }
 const camp=['tent','fire','campfire','lamp','chest','cellar','vault','bench','lab','altar','pot','bed','pump','sprayer','rotor','reaper','sprinkler','cage','trap','rack']
 const homes=['web','mudVent','pigHouse','plug','cave','hareHouse','fishHouse','moleHole','hive','pond','shellBed']
-const artwork={bank:'firefly',mudVent:'barb',web:'silk',cave:'fang',plug:'gear',pigHouse:'gold',hareHouse:'carrotSeed',fishHouse:'perch',moleHole:'stone',hive:'honey',pond:'reedRoot',shellBed:'shell'}
+const artwork={bank:'firefly',mudVent:'barb',web:'silk',cave:'fang',plug:'gear',pigHouse:'board',hareHouse:'carrotSeed',fishHouse:'perch',moleHole:'stone',hive:'honey',pond:'reedRoot',shellBed:'shell'}
 export function landmarks(sim){
  const {p,w,time}=sim.data
  const gap=o=>Math.hypot(o.x-p.x,o.y-p.y)
@@ -104,7 +105,7 @@ export function trails({sim,watch,mode,pref,toggle,dialog,button,on,close,setMod
   if(ice)card(jobs,'iceHole','ice','凿冰面',ice,go(ice,'pick'),inv.pick?'冰块 ×3':'需石镐',!inv.pick)
  }
  for(const a of w.eco.visitors.filter(a=>a.kind==='flies'&&!a.leaving&&dist(a)<10&&w.seen[key(a.x,a.y)]).sort((a,b)=>dist(a)-dist(b))){
-  card(jobs,'flies','firefly','网萤火虫',a,()=>{if(!inv.net)return note('先用蛛丝制作捕虫网');setMode('net');sim.catchBug(a)},inv.net?'挥网':'需网',!inv.net)
+  card(jobs,'flies','firefly','网萤火虫',a,()=>{if(!inv.net)return note('用芦苇秆、树枝和绳子制作捕虫网');setMode('net');sim.catchBug(a)},inv.net?'挥网':'需网',!inv.net)
  }
  for(const o of known){
   const t=o.t,log=treeTypes.includes(t),rock=t==='rock',tool=rock?'pick':log?'axe':'hand',need=tool!=='hand'&&!inv[tool]
@@ -115,11 +116,11 @@ export function trails({sim,watch,mode,pref,toggle,dialog,button,on,close,setMod
  }
  for(const a of [...w.eco.herds,...w.eco.visitors].filter(a=>!a.leaving&&w.seen[key(a.x,a.y)]).sort((a,b)=>dist(a)-dist(b))){
   if(a.kind==='yak'&&!(a.shorn>time)){
-   const shear=a.asleep&&inv.razor
-   card(hunt,'herd','wool',shear?'剪牦牛绒':'牦牛群',a,()=>{
+   const shear=a.shed&&inv.razor
+   card(hunt,'herd','wool',a.shed?'鹿绒团':'帆角鹿',a.shed||a,()=>{
     if(shear){setMode('razor');sim.shear(a)}
-    else{sim.approach(a.x,a.y);note('带上剃刀，夜里等牛群睡着再剪毛')}
-   },shear?'剪毛':a.asleep?'需剃刀':'夜里剪毛')
+    else{const q=a.shed||a;sim.approach(q.x,q.y);note('白天靠近鹿群，用梳绒耙收集落绒')}
+   },shear?'梳绒':a.shed?'需梳绒耙':'白天落绒')
   }
   if(a.kind==='rabbit'&&dist(a)<=8&&weapons[mode]&&mode!=='hand')
    card(hunt,'rabbit','hide','狩猎野兔',a,()=>sim.attack(a,mode),'兽皮')
@@ -136,11 +137,12 @@ export function trails({sim,watch,mode,pref,toggle,dialog,button,on,close,setMod
    card(base,'fire'+o.t,o.t,name(t)+'失火',o,sim.rush,'救火')
   }else if(camp.includes(t)){
    const beacon=t==='altar'&&d.log?.lightship?.pos?.x===o.x&&d.log.lightship.pos.y===o.y
-   card(base,t,beacon?'beacon':t,beacon?'星纹台 · 四季灯塔':o.prism?'星露灯':name(t),o,go(o),t==='sprinkler'?(o.off||!o.fuel?'停机 ':'运行 ')+Math.ceil(o.fuel||0)+' 秒':t==='lamp'?o.off?'熄灭':'亮着':t==='tent'?sim.watch?.danger()?'守夜':o.torn?'修补':sim.timeOfDay()<DUSK?'午睡':'过夜':'使用')
+   card(base,t,beacon?'beacon':t,beacon?'星图仪 · 四季灯塔':o.prism?'星露灯':name(t),o,go(o),t==='sprinkler'?!o.off&&supplied(w,o)?'管网供水':(o.off||!o.fuel?'停机 ':'运行 ')+Math.ceil(o.fuel||0)+' 秒':t==='lamp'?o.off?'熄灭':'亮着':t==='tent'?sim.watch?.danger()?'守夜':o.torn?'修补':sim.timeOfDay()<DUSK?'午睡':'过夜':'使用')
   }else{
    const id=o.bank?'bank':t,web=t==='web',vent=t==='mudVent',asleep=o.rest>time
    const armed=web&&weapons[mode]&&mode!=='hand',act=armed&&!asleep&&dist(o)<=10
-   const trade=!(o.again>time)&&(t==='pigHouse'&&inv.gear&&sim.timeOfDay()<DUSK?'gear':t==='hareHouse'&&inv.mush&&sim.timeOfDay()>=DUSK?'mush':'')
+   const trade=!(o.again>time)&&(t==='pigHouse'&&inv.wood>=2?'wood':t==='fishHouse'&&inv.rush>=2?'rush':
+    t==='hareHouse'?['veg','tomato','turnip','corn','pumpkin'].find(k=>inv[k]):'')
    const task=act?go(o,mode):armed?()=>sim.stalk(o):trade?go(o,trade):t==='plug'?go(o,'pick'):!vent&&!o.bank?go(o):()=>{
     const path=pathTo(w,p,o.x,o.y,true)
     if(!path)return note('水路阻隔，试试栈桥或木舟')
@@ -152,7 +154,7 @@ export function trails({sim,watch,mode,pref,toggle,dialog,button,on,close,setMod
    const rest=asleep?vent&&o.rest-time>60?
     '第'+(Math.floor(o.rest/DAY)+1)+'天 '+clock(o.rest)+' 苏醒':'休眠 '+Math.ceil(o.rest-time)+' 秒':''
    const hint=web&&!armed?ready?'抽丝':o.again>time?'等 '+Math.ceil(o.again-time)+' 秒':'查看':
-    act?'引蛛':armed?rest||'持械靠近':trade?trade==='gear'?'换金':'换种子':vent?rest||'留三格':o.bank?rest||'靠近':ready?'可采':'前往'
+    act?'引蛛':armed?rest||'持械靠近':trade?trade==='wood'?'锯板':trade==='rush'?'收鱼':'育种':vent?rest||'留三格':o.bank?rest||'靠近':ready?'可采':'前往'
    const waiting=web&&!armed?!ready:(vent||armed||o.bank)&&asleep
    card(hunt,id+(waiting?'rest'+(vent?key(o.x,o.y):''):''),artwork[id]||'map',o.bank?'水岸芦苇':name(t),o,task,hint,waiting)
    if(armed&&ready)card(hunt,'silk','silk','空手抽丝',o,go(o),'蛛丝 ×2')
@@ -166,13 +168,13 @@ export function trails({sim,watch,mode,pref,toggle,dialog,button,on,close,setMod
  const pages=[
   [jobs,'可回访探明的矿点，其他物资就近寻找。点选后带上工具走过去。'+button('木石落地就近收取 · '+(pref.gather===false?'关':'开'),'autoGather')],
   [base,'在湖岸铲两次，等沟渠通水后放入两块碎石。沉泥给两岸施肥。活水沟阻挡火星，点击火警可引水扑灭附近的火。'],
-  [hunt,'手持武器点蜘蛛巢引蛛，空手收丝。触手会连打两次，橙圈亮起按空格或点侧闪。闪避时按攻击，第二击后自动还手，青光时近战伤害增加一半。<div class="spoor">'+Object.keys(signals).filter(id=>hints[id]).map(id=>'<span>'+signals[id]+'　'+hints[id]+'</span>').join('')+'</div>']
+  [hunt,'手持武器点蜘蛛巢引蛛，空手收丝。沸泉蟹会连打两次，橙圈亮起按空格或点侧闪。闪避时按攻击，第二击后自动还手，青光时近战伤害增加一半。<div class="spoor">'+Object.keys(signals).filter(id=>hints[id]).map(id=>'<span>'+signals[id]+'　'+hints[id]+'</span>').join('')+'</div>']
  ]
  function open(i){
   const [rows,tip]=pages[i]
   const tally=rows=>'<small class="tally">'+rows.filter(([k])=>stats[k]).map(([k,label])=>'<span>'+label+' '+stats[k]+'</span>').join('')+'</small>'
-  const report=tally([['washed','淘金'],['doused','引水灭火'],['snowStops','雪球灭火'],['restored','修缮']])+
-   tally([['arms','击退触手'],['dodges','避开双击'],['ripostes','触手反击'],['flares','星火']])+
+  const report=tally([['washed','淘金'],['doused','引水灭火'],['snowStops','喷雾灭火'],['restored','修缮']])+
+   tally([['arms','击退沸泉蟹'],['dodges','避开双击'],['ripostes','沸泉蟹反击'],['flares','星火']])+
    tally([['badgers','猎獾'],['sidestepRush','闪开扑击'],['denCounters','趁隙反击'],['finishers','猎锋追斩']])
   dialog('行迹　'+occupied(d)+' / '+capacity(d)+' 格',header+'<div class="pathGrid">'+rows.join('')+'</div><div class="tracks">'+tip+'</div>'+report,'trails')
   ;['gatherPaths','basePaths','huntPaths'].forEach((id,j)=>{on(id,()=>open(j));document.getElementById(id).classList.toggle('primary',i===j)})

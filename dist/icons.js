@@ -9,22 +9,20 @@ import {sprite,vegetable} from './objects.js'
 import {crops,dishes,treeSeeds} from './seasons.js'
 import {mapColors} from './world.js'
 import {fishIcon} from './harbor.js'
-export {gauge} from './gauges.js'
+import {gauge} from './gauges.js'
+export {gauge}
 const cache=new Map(),urls=new WeakMap()
 export function inventoryCanvas(id){
  const alias={aimLight:'lamp',garden:'sod4',sow:'sapling',shovel:'dig'}
  id=alias[id]||id
+ if(['hp','mind','hunger'].includes(id))return gauge(id,1)
  if(cache.has(id))return cache.get(id)
  const c=surface(24,24),{poly,box,line,ellipse,dot,grid}=paint(c),cream='#fff0bf'
- const palette={k:dark,w:'#fff6ce',p:'#ff9391',l:'#ff624a',s:'#cc283b',r:'#801b37',b:'#ae4b51',c:'#fac794',m:'#eb847c'}
  if(!fieldIcon(paint(c),id)&&!newIcon(paint(c),id)&&!inventoryArt(paint(c),id))switch(id){
  case 'frost':case 'kite':solsticeIcon(paint(c),12,12,id);break
  case 'beacon':beaconIcon(paint(c),12,12);break
  case 'cellar':cellarIcon(paint(c),12,12);break
  case 'badger':case 'elder':badgerIcon(paint(c),12,12,id==='elder');break
- case 'hp':grid(3,4,['..pppp......pppp..','.plllls....plllls.','plwwllls..plllllls','plwlllllssllllllls','plwlllllllllllllls','plllllllllllllllls','slllllllllllllllss','slllllllllllllllsr','.slllllllllllllsr.','..slllllllllllsr..','...sslllllllssr...','....ssslllsssr....','.....sssssssr.....','......rssssr......','.......rssr.......','........rr........'],palette);break
- case 'mind':grid(3,4,['.....ppp..ppp.....','...ppwwpbpcwppp...','..pcpppmbpppppmp..','.pcpmmppbmpmmppmp.','.ppppbmmbmpbbmppp.','pcmmppppbppppmmpmp','pcmmpmppbmmpmpmmmp','ppppmbmmbmmmpmpppm','mpmpmpppbppmmbmmpm','.mpmbppmbpmpmmpmm.','.bmmmpmmbmpppmmmb.','..bppbppbbpmbppb..','...bmmpmbbmmmmm...','....bbbb..bbmm....','...........bcm....','............bm....'],palette);break
- case 'hunger':line(5,18,11,12,'#f0bb82',3);ellipse(4,17,2,2,cream);ellipse(7,20,2,2,cream);ellipse(14,9,7,7,B[2]);ellipse(13,9,7,6,'#e47629');ellipse(13,7,6,4,'#ffab39');box(8,10,8,3,'#c65922');box(8,8,5,3,'#f9972e');line(9,7,12,4,cream,2);box(14,4,2,1,cream);break
  case 'expand':case 'shrink':
   for(const i of [-1,1])for(const j of [-1,1]){
    const x=11+i*(id==='expand'?8:3),y=11+j*(id==='expand'?8:3),k=id==='expand'?-1:1
@@ -53,15 +51,17 @@ export function inventoryCanvas(id){
   poly([7,6,11,1,15,4,11,9],R[3],dark);line(8,5,11,2,cream)
   poly([13,12,17,6,22,10,18,16],R[2],dark);line(14,11,17,7,R[4],2);line(14,11,17,7,cream)
   line(12,10,15,6,'#ffba3d',2);dot(14,7,cream);break
- case 'pigHouse':case 'hareHouse':{
-  const hare=id==='hareHouse'
-  box(5,12,15,10,'#713442');box(6,13,13,7,'#df8e45');box(6,17,13,1,'#ad593a')
-  box(8,15,5,7,'#572439');box(9,15,3,6,'#974b32');dot(11,18,cream);box(15,15,3,3,'#ffed86')
-  if(hare)for(const i of [8,14]){box(i,1,3,7,cream);box(i+1,3,1,4,'#ec8882')}
-  else{box(15,3,4,7,'#743a3f');box(15,3,4,2,'#fbb065')}
-  poly([2,13,10,5,14,5,22,13],hare?'#c28c28':'#c3352c',dark)
-  line(3,12,10,5,hare?'#fff5ad':'#ff9952',2);line(5,12,19,12,hare?'#fbd554':'#fd6f32')
-  box(10,8,5,3,hare?cream:'#ffaca0');dot(11,9,dark);dot(13,9,dark);break
+ case 'pigHouse':case 'hareHouse':case 'fishHouse':{
+  box(4,14,16,8,B[1]);box(5,15,14,5,B[4]);box(5,18,14,1,B[2])
+  if(id==='pigHouse'){
+   box(8,6,8,15,B[3]);poly([5,9,12,2,19,9],'#ce4931',dark)
+   line(4,3,19,17,cream,3);line(5,17,19,3,cream,3);ellipse(12,10,2,2,B[0]);dot(12,10,T[4])
+  }else{
+   box(4,9,16,8,'#43b2ac');poly([2,10,9,4,17,4,22,10],'#99eddc',dark)
+   for(const x of [6,11,16]){line(x,8,x,16,'#26656e');ellipse(x+2,15,2,2,G[3])}
+   ellipse(10,4,3,1,G[3]);ellipse(15,2,2,1,G[4])
+  }
+  break
  }
  case 'axe':
   line(2,19,13,3,B[1],3);line(2,18,13,3,B[4],2);line(3,18,13,3,T[4])
@@ -316,7 +316,7 @@ export function inventoryCanvas(id){
    poly([2,10,12,5,21,10,21,15,12,20,2,15],B[3],dark);poly([2,10,12,5,21,10,12,15],mapColors[+id[3]||1],dark);box(7,8,4,1,cream);box(13,10,3,1,G[1]);box(5,14,3,1,B[4]);break
   }
   const type=id==='herb'?'flower':id,o=sprite(type)
-  const [w,h]=({pump:[29,32],pipe:[18,11],sprayer:[20,21],rotor:[26,21],reaper:[30,30],campfire:[29,31],sprinkler:[32,41],lab:[36,43],trap:[27,18],cage:[24,35],pot:[35,31],tent:[56,53],lamp:[22,29],fire:[30,28],ashes:[30,20],bed:[44,24],stone:[17,12],grass:[27,21],reed:[26,38],flower:[17,17],mush:[18,15]})[type]||(treeSeeds[id]?[14,15]:[22,22])
+  const [w,h]=({pump:[29,32],pipe:[18,11],sprayer:[20,21],rotor:[26,21],reaper:[30,30],campfire:[29,31],sprinkler:[32,41],lab:[36,43],trap:[27,32],cage:[24,35],pot:[35,31],tent:[56,53],lamp:[22,29],fire:[30,28],ashes:[30,20],bed:[44,24],stone:[17,12],grass:[27,21],reed:[26,38],flower:[17,17],mush:[18,15]})[type]||(treeSeeds[id]?[14,15]:[22,22])
   const a=20/Math.max(w,h)
   c.drawImage(o.img,o.cx-w/2,o.cy-h+(type==='bed'?12:type==='tent'?12:type==='fire'||type==='ashes'||type==='pot'?7:3),w,h,Math.round(12-w*a*.5),Math.round(12-h*a*.5),Math.round(w*a),Math.round(h*a))
  }

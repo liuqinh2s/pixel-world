@@ -93,11 +93,11 @@ test('all five crops grow at different rates, survive saves and return a seed wi
 test('recipe order, fallback, fuel, hot food, save and serve once',()=>{
  for(const [id,r] of Object.entries(dishes))if(r.cost){
   let list=Object.entries(r.cost).flatMap(([k,n])=>Array(n).fill(k)).reverse()
-  assert.equal(matchDish(list),id);assert.equal(matchDish(list.slice(1)),null)
+  assert.equal(matchDish(list),id);assert.notEqual(matchDish(list.slice(1)),id)
  }
  assert.equal(matchDish(['mush','herb','veg','herb']),'mash')
  const d=newGame(91),s=session(d),b=put(d.w,1,0,'pot',{dish:null})
- const slots=['veg','mush','mush','veg']
+ const slots=['veg','mush','mush']
  Object.assign(d.inv,{veg:2,mush:2})
  s.brew(b,slots);assert.equal(b.dish,null);assert.equal(d.inv.veg,2)
  d.inv.wood=2;s.brew(b,slots);s.brew(b,slots)

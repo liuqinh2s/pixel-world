@@ -56,12 +56,12 @@ Object.assign(shapes,{
  cave:'...kkk.../..kwiuk../.kiivvuk./.kukkkuk./kvkdddkuk/kukdddkuk/kkdddddkk/.kkkkkkk.',
  lab:'..kkk.../.kyyyk../.kyiky.k/.kyyykkk/kaaaaayk/kokyykok/kkkoookk/kk....kk',
  campfire:'....kk./...kfk./.kkfykk/kfycyfk/.kfffrk/kbbkkbbk',
- cage:'...kkk.../..kyyyk../.kykykyk./kykykykyk/kykykykyk/koaaaaaok/.kkkkkkk.',
- trap:'...kkk../..koook./.kok.kok/kkkkkkkk/kyaaaayk/.kkkkkk.',
+ cage:'.....kkk./....koyk./....kxak./.kkknkkk./kcnnxnnck/ktttttttk/.kyaayak./..kkkkk..',
+ trap:'kkrrrfkk/kykkkkyk/kackkcak/kyaccayk/.kbyybk./..kkkk..',
  shellBed:'..kk.kk../.kwwkfck./kfwfwfwfk/kffrfrffk/.krfrfrk./..krfrk../..kaoak../...kkk...',
- pigHouse:'....kk.../...krsk../..kfrrsk./.kfaaafsk/kssoooosk/.kaakcyk./.kokdkok./.kokdkok./.kkkkkkk.',
- hareHouse:'..kk.kk../..kwkwk../..kwkwk../.klyyyak./klyyyyylk/.kaaoaok./.kokdkok./.kokdkok./.kkkkkkk.',
- fishHouse:'..kjkjjk./...kkk.../..kitjk../.kitttjk./ktppppptk/.kaakcyk./.kokdkok./.kkkkkkk./..k...k..'
+ pigHouse:'kk..kk.kk/kwkkfkkwk/.kwfsfwk./..kbybk../.kwfofwk./kwkoookwk/kkkoaokkk/..kbbbk../..kkkkk..',
+ hareHouse:'..kk.kk../..klkhk../..kkgkk../.kwnnnxk./kwnnxnnxk/kxpgpgptk/kjlhlhljk/koaaaaoak/.kkkkkkk.',
+ fishHouse:'..kk...../..ksfk.../..ka..kk./.kwnwnyk./kxwxwxwxk/.ko..kok./.ktnxxtk./koaaaaook/.kkkkkkk.'
 })
 const memo=new Map()
 export const landmarks=['altar','cellar','vault','chest','rack','pigHouse','hareHouse','fishHouse','cave','plug','apiary','lab','campfire','sprinkler','trap','cage','bench','fire','tent','pot','lamp','bed','ripe']

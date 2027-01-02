@@ -17,16 +17,16 @@ export function hint(id,data){
  if(data.time>=630&&raw?.id===id&&raw.n>=2)return remaining(data,id)+' · 已吃腻 · 饱食只加 '+Math.floor(food[id][0]/3)+'，换种食物即可恢复'
  const info={
   poultice:'点自己包扎 · 生命 +24',flask:'点自己饮用 · 生命 +70',rack:'点空地摆放 · 用石锤拆除',
-  seed:'点空田试种，或给捕鸟陷阱放饵',bird:'放入鸟笼',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作灭火器',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'精炼成莎草纸',gold:'制作齿轮研究台与电子元件',gear:'白天点猪人房换 2 块金，也可留作灭火器零件',comb:'制作蜂箱',veil:'点自己戴上',razor:'点熟睡的牦牛剪毛',
-  net:'持网遮住随身灯火 · 点击飞虫捕捉',butterfly:'点草甸或林地种花',bee:'四只野蜂可入住蜂箱',lantern:'再点收起，节省灯光',firefly:'可做提灯',
-  apiary:'摆在花和菜圃旁',fruit:'点自己吃，喂兔或点猪人房',silk:'织捕虫网、陷阱或蜂帽',wool:'与尾羽做披肩',feather:'与牛绒做披肩',
-  shell:'做鱼饵，也可拿去鱼人房换鱼',salve:'点自己敷药',lining:'点自己披上',lure:'点自己装饵',
-  wood:'点石灶添柴 105 秒',charcoal:'点石灶添柴 150 秒',stone:'点引水沟淘金 · 消耗 2 碎石',fiber:'可制作，点石灶添柴 22 秒',
+  seed:'点空田试种，或到水选槽筛种',bird:'拿到风籽网或水选槽旁放飞',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作水雾塔',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'压滤纸，或拿两根去码头收鱼',gold:'制作营造台与控水芯',gear:'用在收种机或水雾塔',comb:'可作燃料 · 石灶添柴 30 秒',veil:'点自己戴上',razor:'白天走近鹿群，点地上落绒',
+  net:'持网遮住随身灯火 · 点击飞虫捕捉',butterfly:'点生长中的庄稼放飞授粉',bee:'搭配花瓣制作蜂箱',lantern:'再点收起，节省灯光',firefly:'可做提灯',
+  apiary:'摆在花和菜圃旁',fruit:'点自己吃，喂兔或制作浆果苗',silk:'制作钓竿或蜂帽',wool:'与潮羽做披肩',feather:'与鹿绒做披肩',
+  shell:'做鱼饵或建育种温室',salve:'点自己敷药',lining:'点自己披上',lure:'点自己装饵',
+  wood:'点石灶添柴 105 秒，或拿两根去锯坊锯板',charcoal:'点石灶添柴 150 秒',stone:'点引水沟淘金 · 消耗 2 碎石',fiber:'可制作，点石灶添柴 22 秒',
   hoe:'点地或拖动开垦 · 石镐还原空田',pump:'紧贴湖岸或活水沟放置',pipe:'沿直边拖动铺管，连接水泵和洒水器',
   sprayer:'接入管网 · 浇灌 3×3 格',rotor:'接入管网 · 浇灌 5×5 格',reaper:'紧挨箱子放置 · 5×5 格收割复种',
   hammer:'点建筑或栈桥拆除 · 只掉部分材料',axe:'点树砍伐，或攻击巢穴',pick:'点岩石开采',shovel:'铲地皮，再铲挖沟',cube:'点坑或水沟回填',
   rod:'点水面下竿',can:'水 '+data.p.water+'/3 · 点水面装水，点地浇水',umbrella:'再点收伞',
-  bench:'点空地摆放',torch:data.p.torch>0?'再点收起 · 点树或草引火':'拿起照明，收起保留时长',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
+  bench:'靠近制作 · 接水可分享新图纸',torch:data.p.torch>0?'再点收起 · 点树或草引火':'拿起照明，收起保留时长',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
   study:'点地面、植物或水面观察',aimLight:'点灯要照亮的那一侧'
  }
  if(info[id])return (remaining(data,id)?remaining(data,id)+' · ':'')+info[id]

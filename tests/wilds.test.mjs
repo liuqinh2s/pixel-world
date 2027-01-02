@@ -49,10 +49,10 @@ test('wild resources and homes follow biome boundaries on seven seeds',()=>{
  for(const id of Object.keys(homeTips))assert.ok(markTypes.includes(id),id)
 })
 
-test('empty pack to a planted butterfly using the real opening on 731',()=>{
+test('empty pack to butterfly pollination using the real opening on 731',()=>{
  const {w,d,s,act,run,inv,log}=setup(0,0)
  assert.deepEqual(inv,{})
- for(const [x,y] of [[2,0],[1,-1],[0,-2],[3,1],[2,-3],[3,3],[-10,1]])act(x,y)
+ for(const [x,y] of [[2,0],[1,-1],[0,-2],[3,1],[2,-3],[3,3],[0,4]])act(x,y)
  assert.ok(s.craft('axe'));assert.ok(s.craft('pick'))
  act(0,3,'pick');s.collect(d.loot.find(o=>o.id==='gold'));run(3)
  act(-2,-1,'axe');run(2);s.collect(d.loot.find(o=>o.id==='wood'));run(3)
@@ -61,8 +61,9 @@ test('empty pack to a planted butterfly using the real opening on 731',()=>{
  assert.equal(inv.net,1,log.at(-1))
  const insect=w.eco.visitors.find(a=>a.kind==='butterfly'&&a.home.x===-2)
  assert.ok(insect);s.catchBug(insect);run(3)
- assert.equal(inv.butterfly,1,log.at(-1));act(0,1,'butterfly')
- assert.equal(at(w,0,1).t,'flower');assert.equal(inv.butterfly,0)
+ assert.equal(inv.butterfly,1,log.at(-1));act(0,1,'butterfly');assert.equal(inv.butterfly,1)
+ assert.ok(s.craft('hoe'));act(0,1,'hoe');act(0,1,'carrotSeed');act(0,1,'butterfly')
+ assert.ok(at(w,0,1).pollinated);assert.equal(inv.butterfly,0)
  assert.equal(condition(d,'net'),life('net')-1)
 })
 test('net use is atomic on a miss, an interrupted swing and a repeated capture',()=>{
@@ -97,14 +98,14 @@ test('bees require actual visits to flowers, then deposit and refill honey',()=>
 })
 test('catch a bee, build a new apiary, harvest and dismantle it without duplicates',()=>{
  const {w,s,item,run,act,find,inv,d}=setup()
- put(w,1,0,'hive');put(w,0,1,'flower');item('net');item('board',2);item('comb');item('shovel');put(w,1,1,'lab')
+ put(w,1,0,'hive');put(w,0,1,'flower');item('net');item('board');item('rope');item('shovel');put(w,1,1,'lab')
  run(2.1);s.catchBug(find('bee'));run(1);assert.equal(inv.bee,1)
  assert.ok(!s.craft('apiary'))
- for(let i=0;i<3;i++){run(5);s.catchBug(find('bee'));run(1)}
+ item('herb',3)
  assert.ok(s.craft('apiary'));act(-1,0,'apiary');run(11)
  assert.equal(at(w,-1,0).t,'apiary');assert.ok(at(w,-1,0).honey)
  assert.ok(s.check(-1,0,'shovel'));item('hammer');act(-1,0,'hammer');assert.ok(!at(w,-1,0));assert.ok(!inv.apiary);assert.ok(s.data.loot.some(a=>a.id==='honey'))
- assert.ok(!find('bee'))
+ assert.ok(!w.eco.visitors.some(a=>a.kind==='bee'&&!a.leaving&&a.home.x===-1&&a.home.y===0))
 })
 test('flower visitors pollinate a planted bed',()=>{
  const {w,run}=setup()
@@ -118,21 +119,26 @@ test('a burrow cannot produce a second copy of the companion after feeding',()=>
  assert.equal(d.log.pet.den,key(1,0));assert.ok(!find('rabbit'))
  assert.equal(loadData(saveData(d,true)).log.pet.den,key(1,0))
 })
-test('maple berry harvest drops a feather once and the shrub survives',()=>{
- const {w,run,act,find,inv}=setup(0,3)
- put(w,1,0,'berry');run(2.1);assert.ok(find('turkey'));act(1,0)
- assert.equal(inv.feather,1);assert.equal(inv.fruit,1);assert.equal(at(w,1,0).t,'bush')
- assert.ok(!find('turkey'));act(1,0);assert.equal(inv.feather,1)
+test('berries only yield fruit and startled coastal gulls leave one feather per bank per day',()=>{
+ const {w,d,run,act,find,inv}=setup(0,3)
+ put(w,1,0,'berry');run(2.1);assert.ok(!find('turkey'));act(1,0)
+ assert.ok(!inv.feather);assert.equal(inv.fruit,1);assert.equal(at(w,1,0).t,'bush')
+ const bank=put(w,0,1,'shellBed');run(2.4)
+ assert.ok(find('turkey'));assert.ok(bank.moltAt>d.time)
+ run(6);assert.equal(d.loot.filter(o=>o.id==='feather').length,1)
 })
-test('social yaks roam the meadow without a home and only sleeping yaks can be shorn',()=>{
+test('deer shed a stationary tuft in daylight and it can be gathered only once, even after reload',()=>{
  const {w,run,inv,d,s,item,settle}=setup()
  const a=w.eco.herds[0]
  assert.ok(a&&!a.home&&w.eco.herds.filter(m=>m.herd===a.herd).length>=3)
+ a.x=1;a.y=0;delete a.from
  item('razor');s.shear(a);assert.ok(!inv.wool)
- d.time=148;d.p.x=a.x;d.p.y=a.y;run(1.1);assert.ok(a.asleep)
+ run(1.1);assert.ok(a.x!==1||a.y!==0);assert.deepEqual(a.shed,{x:1,y:0})
+ assert.deepEqual(loadData(saveData(d)).w.eco.herds[0].shed,a.shed)
  s.shear(a);settle();s.shear(a);settle()
- assert.equal(inv.wool,3);assert.ok(a.shorn>d.time+DAY*2)
+ assert.equal(inv.wool,2);assert.ok(a.shorn>d.time+DAY-2);assert.ok(!a.shed)
  assert.ok(loadData(saveData(d)).w.eco.herds[0].shorn)
+ d.time=148;run(1.1);assert.ok(a.asleep);s.shear(a);settle();assert.equal(inv.wool,2)
 })
 test('a spider nest is safe in dry daylight but guarded in rain',()=>{
  const {w,run,act,find,inv}=setup(0,2)
@@ -161,14 +167,14 @@ test('wetland frog and ridge mole share the same ownership rules',()=>{
  assert.equal(inv.stone,2);delete w.nodes[key(1,0)];run(3);assert.ok(!find('frog'))
 })
 for(const [house,[cost,n,reward,m]] of Object.entries(exchange)){
- test(house+' accepts its own currency during waking hours and rests between trades',()=>{
+ test(house+' processes only its inputs and rests between batches in both shifts',()=>{
   const night=house==='hareHouse'
   const {w,run,inv,item,act,find}=setup(night?125:0)
   put(w,1,0,house);item(cost,n*2);run(2.1)
   assert.ok(find(({hareHouse:'hare',pigHouse:'pig',fishHouse:'fin'})[house]))
   act(1,0,cost);act(1,0,cost);assert.equal(inv[cost],n);assert.equal(inv[reward],m)
   const other=setup(night?0:125)
-  put(other.w,1,0,house);other.item(cost,n);other.act(1,0,cost);assert.ok(!other.inv[reward])
+  put(other.w,1,0,house);other.item(cost,n);other.act(1,0,cost);assert.equal(other.inv[reward],m)
  })
 }
 test('harvested shell, wool, feather, silk and honey all have functional recipes',()=>{
@@ -251,19 +257,19 @@ test('a v4 delta save gets homes only in free unseen cells, once',()=>{
  assert.ok(count>0);assert.deepEqual(loadData(saveData(b,true)).w.nodes,b.w.nodes)
 })
 
-test('map shows current harvest, danger and trading window without claiming items',()=>{
+test('map shows current harvest, danger and production status without claiming items',()=>{
  const {d,w}=setup()
  const h=put(w,1,0,'hive',{honey:2}),web=put(w,0,1,'web')
  const shop=put(w,2,0,'pigHouse',{again:10}),pond=put(w,3,0,'pond')
  const before=saveData(d,true)
  assert.match(destination(d,h),/网捉野蜂/)
  assert.doesNotMatch(destination(d,h),/可取蜂蜜/)
- assert.match(destination(d,shop),/清晨至黄昏.*浆果×2.*木材×3.*10 秒/)
+ assert.match(destination(d,shop),/木材 ×2.*木板 ×1.*接水增产.*10 秒/)
  assert.match(destination(d,web),/可取蛛丝/)
  assert.match(destination(d,pond),/青蛙在水边捕虫/)
  assert.equal(saveData(d,true),before)
  d.time=153
  assert.match(destination(d,web),/林蛛出巢/)
  assert.doesNotMatch(destination(d,shop),/再等/)
- assert.match(destination(d,put(w,2,1,'hareHouse')),/黄昏至清晨.*蘑菇/)
+ assert.match(destination(d,put(w,2,1,'hareHouse')),/任意蔬菜.*接水增产/)
 })

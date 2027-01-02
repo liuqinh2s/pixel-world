@@ -1,6 +1,6 @@
 import {pull} from './pantry.js'
 import {ground} from './packs.js'
-import {R,cell,pass,clamp} from './world.js'
+import {R,cell,pass,clamp,key} from './world.js'
 import {armor} from './arsenal.js'
 import {life,take} from './gear.js'
 
@@ -20,6 +20,14 @@ export function fall(data,reason){
  center??={x:ox,y:oy}
  // All equipment and provisions land on the same reachable tile.
  const spirit={x,y,grave,age:0}
+ // A lit prism gives the airship a closer landing point. Lock it on collapse
+ // so the target cannot switch as the basket moves across the world.
+ let distance=24
+ for(const lamp of Object.values(w.nodes)){
+  if(lamp.t!=='lamp'||!lamp.prism||lamp.off||lamp.burn)continue
+  const gap=Math.hypot(lamp.x-x,lamp.y-y)
+  if(gap<=distance){distance=gap;spirit.beacon=key(lamp.x,lamp.y)}
+ }
  data.dead=reason||'倒下了'
  let n=0
  for(const slot of ['body','head']){
@@ -38,27 +46,22 @@ export function fall(data,reason){
  }
  Object.assign(p,{spirit,hp:0,walking:false,aboard:false,umbrella:false,lantern:false,torch:0,bait:0,wrap:0,veil:0})
 }
-export const shrine=d=>d.w.nodes[d.home]?.t==='tent'?d.w.nodes[d.home]:{x:0,y:0}
+export function landing(d){
+ const lamp=d.w.nodes[d.p.spirit?.beacon]
+ if(lamp?.t==='lamp'&&lamp.prism&&!lamp.off&&!lamp.burn)return lamp
+ const tent=d.w.nodes[d.home]
+ return tent?.t==='tent'&&!tent.burn?tent:{x:0,y:0}
+}
 export function drift(data,dt,input,revive,sound){
  const p=data.p,s=p.spirit
  const age=s.age;s.age+=dt
  if(age<.42&&s.age>=.42)sound('spill')
- if(age<1.14&&s.age>=1.14)sound('ghost')
- if(s.age<2.3)return
- if(input&&(input[0]||input[1])){
-  delete s.returning;delete s.goal
-  const len=Math.hypot(...input)
-  s.goal={x:p.x+input[0]/len,y:p.y+input[1]/len}
- }
- const to=s.returning?shrine(data):s.goal
- if(!to)return
- const dx=to.x-p.x,dy=to.y-p.y,d=Math.hypot(dx,dy)
- if(d<.08){
-  if(s.returning)revive()
-  else delete s.goal
-  return
- }
- const f=Math.min(1,dt*(s.returning?Math.max(7,d*1.6):5)/d)
- p.x=clamp(p.x+dx*f,-R+1,R-1);p.y=clamp(p.y+dy*f,-R+1,R-1)
+ if(age<1.14&&s.age>=1.14)sound('bell')
+ delete s.goal
+ if(s.age<2.3||!s.returning)return
+ const to=landing(data),dx=to.x-p.x,dy=to.y-p.y,d=Math.hypot(dx,dy)
+ if(d<.08)return revive()
+ const f=Math.min(1,dt*Math.max(7,d*1.6)/d)
+ p.x=clamp(p.x+dx*f,-R,R);p.y=clamp(p.y+dy*f,-R,R)
  p.flip=dx<0
 }

@@ -1,69 +1,8 @@
 // Local integer coordinates. The base of a den is (0,0), like every other field prop.
 import {dark as K,bark as B,tan as T,slate as S,greens as G} from './pixels.js'
 const cream='#fff3c4',gold='#ffbf32',sea='#288586',rose='#ee7966'
-const roofs={
- pigHouse:['#772e31','#ac3926','#e06328','#ff9c41','#ffcf65'],
- hareHouse:['#575030','#897435','#bb9f48','#e9bf4e','#ffe18d'],
- fishHouse:['#243b54','#24596a','#28878b','#44ad95','#87dfb9']
-}
-function hut({box,line,ellipse,poly,dot},t,v){
- const colors=roofs[t],fish=t==='fishHouse',hare=t==='hareHouse'
- // Raised timber floor, staves, recessed door and lit lattice window.
- for(const x of [-12,8,13]){box(x,-10,4,12,B[1]);box(x,-7,2,8,B[4])}
- box(-14,-22,30,19,B[1])
- for(let i=0;i<7;i++){
-  const x=-13+i*4
-  box(x,-21,3,17,B[3+(i+v)%2]);box(x,-19,1,13,B[4]);dot(x+1,-5,B[1])
- }
- box(10,-20,6,17,B[2]);box(12,-19,1,15,B[1])
- box(-15,-6,31,3,B[1]);box(-14,-6,29,1,B[5])
- ellipse(-5,-13,6,6,B[1]);box(-11,-13,13,10,B[1])
- ellipse(-5,-12,4,5,K);box(-9,-12,9,9,K);box(-9,-13,2,10,B[2])
- box(-8,-11,1,8,B[4]);dot(-7,-7,gold)
- for(let i=0;i<2;i++){box(-11-i,-4+i*3,13+2*i,3,B[2]);box(-11-i,-4+i*3,13+2*i,1,B[5])}
- box(1,-16,8,9,B[1]);box(2,-15,6,6,T[4]);box(2,-15,6,2,cream)
- box(4,-15,1,6,B[2]);box(2,-13,6,1,B[2]);box(0,-9,10,2,B[4])
- if(hare){
-  for(const x of [-8,2]){
-   const d=x<0?-1:1
-   line(x,-31,x+3*d,-43,B[1],6);line(x+1,-31,x+3*d+1,-43,cream,4)
-   line(x+2,-35,x+3*d+2,-41,rose,2)
-  }
- }else if(!fish){
-  box(6,-37,6,14,B[1]);box(7,-36,4,12,B[3]);box(5,-37,8,3,B[2]);box(5,-37,8,1,B[5])
- }
- // Four staggered courses, broken edges on straw and rounded ends on tile.
- for(let j=3;j>=0;j--){
-  const y=-35+j*5,r=6+j*4
-  poly([-r+4,y-5,r-4,y-5,r,y,-r,y],colors[0])
-  for(let x=-r+2,i=0;x<r;x+=4,i++){
-   const h=(j+i+v)%3
-   if(hare){
-    line(x,y-4,x-2,y+1+h,colors[0],3)
-    line(x,y-4,x-2,y+h,colors[2+h%2],2)
-    dot(x-1,y-1,colors[4])
-   }else{
-    ellipse(x,y,2,2,colors[0]);box(x-2,y-4,4,5,colors[2])
-    box(x-2,y-3,1,4,colors[1]);box(x-1,y-3,2,3,colors[3])
-    box(x-1,y,2,1,colors[4])
-   }
-  }
- }
- box(-5,-40,10,3,colors[1]);box(-5,-40,10,1,colors[4])
- if(fish){
-  box(0,-44,1,5,K);poly([-8,-46,-8,-40,-3,-43],gold,B[1]);ellipse(1,-43,5,3,B[1])
-  ellipse(1,-43,4,2,'#79daba');dot(3,-44,K);box(0,-42,4,1,cream)
- }else if(hare){
-  line(-4,-26,0,-24,G[2],3);line(1,-24,4,-27,G[3],2)
-  poly([-4,-23,3,-24,1,-16],'#f8812a',B[1]);box(-2,-22,3,1,T[5])
- }else{
-  ellipse(-1,-23,6,4,B[1]);ellipse(-1,-23,5,3,'#fa9982')
-  box(-4,-25,6,1,'#ffcca3');box(-4,-23,2,3,B[1]);box(1,-23,2,3,B[1])
- }
-}
 export function homeArt(d,t,v){
  const {box,dot,ellipse,line,poly}=d
- if(Object.hasOwn(roofs,t)){hut(d,t,v);return true}
  switch(t){
  case 'moleHole':case 'burrow':{
   const mole=t==='moleHole',b=mole?-4:-2

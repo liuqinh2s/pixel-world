@@ -104,14 +104,19 @@ test('cutting grass gives carrot seeds; perching birds can leave actual seed, ex
  const cold=clearing(43,3);play(cold).run(32)
  assert.ok(!cold.loot.some(o=>o.id==='seed'))
 })
-test('bait to bird to cage to specific seeds has no repeatable free exchange',()=>{
- const d=clearing();Object.assign(d.inv,{seed:1,tomato:1})
- const trap=put(d.w,3,0,'trap'),cage=put(d.w,0,1,'cage')
- const {s,act,run}=play(d)
- act(3,0,'seed');act(0,0);run(17);assert.ok(trap.bird&&!trap.bait)
- act(3,0);s.takeBird(trap);s.takeBird(trap);assert.equal(d.inv.bird,1)
- act(0,1,'bird');assert.ok(cage.bird);act(0,1,'tomato');act(0,1,'tomato')
- assert.equal(d.inv.tomatoSeed,2);assert.equal(d.inv.tomato,0)
+test('wind net stores one harvest and the sieve needs water, not birds or crops',()=>{
+ const d=clearing();Object.assign(d.inv,{tomato:1})
+ const net=put(d.w,1,0,'trap'),sieve=put(d.w,0,1,'cage')
+ const {s,act}=play(d)
+ s.takeBird(net);s.takeBird(net);assert.equal(d.inv.seed,2)
+ assert.equal(net.again,d.time+DAY/2)
+ act(0,1,'seed');assert.equal(d.inv.seed,2)
+ d.w.tiles[key(0,2)]=0
+ act(0,1,'seed');assert.equal(d.inv.tomatoSeed,1)
+ act(0,1,'tomato');assert.equal(d.inv.tomato,1)
+ sieve.bird=true;net.bait=true
+ s.takeBird(sieve);s.takeBird(sieve);s.takeBird(net);s.takeBird(net)
+ assert.equal(d.inv.feather,1);assert.equal(d.inv.seed,2);assert.ok(!d.inv.bird)
 })
 test('wild hives give no free honey, breaking one draws defenders and leaves a single comb',()=>{
  const d=clearing(),h=put(d.w,1,0,'hive',{honey:3});d.inv.axe=1
@@ -127,25 +132,25 @@ test('expedition resources exist and the two tiers use real ingredients; knowled
  const ore=Object.values(d.w.nodes).filter(o=>o.t==='rock').map(o=>vein(d.w,o.x,o.y))
  for(const id of ['ice','gear','gold'])assert.ok(ore.filter(v=>v===id).length>=5)
  const z=clearing(),w=z.w;put(w,1,0,'bench',{unit:{left:24}})
- Object.assign(z.inv,{wood:16,stone:18,gold:8,gear:2,ice:15})
+ Object.assign(z.inv,{wood:9,stone:15,gold:1,gear:1,ice:4,pipe:1,fiber:2,flint:1})
  const {s,act}=play(z)
- for(const id of ['board','cut','circuit'])for(let i=0;i<(id==='cut'?6:4);i++)assert.ok(s.craft(id))
+ for(const [id,n] of [['board',3],['cut',5],['circuit',1],['rope',1]])for(let i=0;i<n;i++)assert.ok(s.craft(id))
  assert.ok(s.craft('lab'));assert.ok(!s.craft('sprinkler'))
  act(0,1,'lab');assert.ok(s.craft('sprinkler'));assert.equal(z.inv.ice,0)
  const e=copy(z);e.p.x=6;const p=play(e);assert.ok(!p.s.benchNear())
  assert.ok(p.s.canLearn('sprinkler'));assert.ok(!p.s.canLearn('apiary'))
- assert.deepEqual(recipes.apiary.cost,{board:2,bee:4,comb:1})
+ assert.deepEqual(recipes.apiary.cost,{board:1,bee:1,herb:3,rope:1})
 })
-test('a lethal night attack spills stacks once; reloading during collapse, travelling as a ghost, reviving and recovering are atomic',()=>{
- const d=clearing(NIGHT);d.p.hp=39;Object.assign(d.inv,{can:1,axe:2,wood:16})
+test('a lethal frost gust spills stacks once, reloading the rescue and collecting the drops are atomic',()=>{
+ const d=clearing(NIGHT);d.p.hp=20;Object.assign(d.inv,{can:1,axe:2,wood:16})
  const {run,events}=play(d)
  d.kit.axe[0].left=13;d.p.water=d.kit.can[0].water=2
  for(let i=0;i<500&&!d.dead;i++)run(.02)
  assert.ok(d.dead&&d.p.spirit);assert.equal(d.inv.axe,0)
  assert.ok(events.some(([k,o])=>k==='sound'&&o.id==='collapse'))
  const z=copy(d),p=play(z);p.run(4)
- assert.equal(z.loot.filter(o=>o.grave).length,3);assert.ok(p.events.some(([k,o])=>k==='sound'&&o.id==='ghost'))
- p.s.tick(.2,[1,0]);assert.ok(z.p.x>0);z.p.spirit.returning=true;p.run(2)
+ assert.equal(z.loot.filter(o=>o.grave).length,3);assert.ok(p.events.some(([k,o])=>k==='sound'&&o.id==='bell'))
+ p.s.tick(.2,[1,0]);assert.equal(z.p.x,0);z.p.spirit.returning=true;p.run(2)
  assert.ok(!z.dead&&!z.p.spirit&&!z.inv.wood);assert.equal(p.s.day(),2)
  const b=z.loot.find(o=>o.grave);p.s.collect(b);p.finish();p.s.collect(b);p.finish()
  assert.equal(z.inv.wood,16);assert.deepEqual(z.kit.axe.map(v=>v.left),[13,36]);assert.equal(z.p.water,2)
@@ -169,4 +174,79 @@ test('wooden refining benches can burn, lose prototype access, and be saved with
  assert.ok(s.canLearn('cage'));act(1,0,'torch');assert.ok(bench.burn.lit)
  assert.ok(!s.canLearn('cage'));act(1,0,'ice')
  assert.ok(!bench.burn);assert.ok(s.canLearn('cage'));assert.equal(d.inv.ice,0)
+})
+
+test('seasonal water sorting checks live pressure on each batch and never consumes seed on a dry line',async()=>{
+ const {plumb}=await import('../dist/farm.js')
+ for(const [season,id] of ['tomatoSeed','cornSeed','pumpkinSeed','turnipSeed'].entries()){
+  const d=clearing(0,season),{w,inv}=d
+  const {s,act}=play(d)
+  w.tiles[key(4,0)]=0
+  put(w,3,0,'pump');put(w,2,0,'pipe');put(w,1,0,'cage');inv.seed=2
+  w.eco.ice=false;plumb(w)
+  assert.equal(s.check(1,0,'seed'),'')
+  act(1,0,'seed');assert.equal(inv[id],2,id);assert.equal(inv.seed,1)
+  delete w.nodes[key(2,0)];plumb(w)
+  act(1,0,'seed');assert.equal(inv[id],2);assert.equal(inv.seed,1)
+ }
+})
+test('pressure controls cooking time and fuel, tool cooling, and unattended fire protection',async()=>{
+ const {plumb}=await import('../dist/farm.js')
+ const d=clearing(),{w,inv}=d
+ w.tiles[key(3,0)]=0
+ const tower=put(w,1,1,'sprinkler',{fuel:0,off:true}),pot=put(w,0,1,'pot')
+ put(w,2,0,'pump');put(w,1,0,'pipe');put(w,0,-1,'mudVent')
+ const {s,run,act}=play(d)
+ plumb(w);s.toggleMachine(tower);assert.equal(tower.off,false)
+ const pane=put(w,0,2,'pipe')
+ w.tiles[key(-2,2)]=0;put(w,-1,2,'pump');plumb(w)
+ Object.assign(inv,{fruit:1,herb:1})
+ s.brew(pot,['fruit','herb']);assert.equal(pot.dish,'tea');assert.equal(pot.finish,3.5)
+ assert.ok(!inv.wood&&!inv.herb&&!inv.fruit)
+ run(4);s.serve(pot);s.serve(pot);assert.equal(inv.tea,1)
+ delete w.nodes[key(pane.x,pane.y)];plumb(w);Object.assign(inv,{fruit:1,herb:1})
+ s.brew(pot,['fruit','herb']);assert.ok(!pot.dish);assert.equal(inv.herb,1)
+ storeItem(d,'can',1);d.p.water=d.kit.can[0].water=2
+ act(0,-1,'can');act(0,-1,'can');assert.equal(inv.barb,1);assert.equal(d.p.water,1)
+ assert.ok(at(w,0,-1).rest>d.time)
+})
+test('frost travels on a fixed course, misses a sidestep and dissipates beside running pipes',async()=>{
+ const {plumb}=await import('../dist/farm.js')
+ const d=clearing(NIGHT),{w,p}=d,{s,run}=play(d)
+ run(3.3);const a={...s.shades[0]}
+ assert.ok(Number.isFinite(a.dx)&&Number.isFinite(a.dy))
+ p.x-=a.dy*2.3;p.y+=a.dx*2.3;run(1.3)
+ const b=s.shades[0]
+ assert.ok(Math.abs((b.x-a.x)*a.dy-(b.y-a.y)*a.dx)<1e-6)
+ run(3);assert.equal(p.hp,100)
+ p.x=p.y=0;w.tiles[key(3,0)]=0;put(w,2,0,'pump');put(w,1,0,'pipe');plumb(w)
+ run(10);assert.equal(s.shades.length,0);assert.equal(p.hp,100)
+ delete w.nodes[key(2,0)];plumb(w);run(4);assert.equal(s.shades.length,1)
+})
+test('air rescue finds an active prism and returns to camp if its beacon is demolished mid-trip',async()=>{
+ const {landing,fall}=await import('../dist/afterlife.js')
+ for(const dismantle of [true,false]){
+  const d=clearing(),{w,p}=d
+  p.x=7;d.home=key(-4,0);put(w,-4,0,'tent')
+  put(w,6,0,'lamp',{off:true,prism:true});put(w,3,0,'lamp',{prism:true})
+  fall(d,'冻伤')
+  const saved=copy(d),{run}=play(saved)
+  assert.equal(landing(saved).x,3)
+  run(3);saved.p.spirit.returning=true;run(.1)
+  if(dismantle)delete saved.w.nodes[key(3,0)]
+  run(4)
+  assert.ok(!saved.dead);assert.ok(Math.abs(saved.p.x-(dismantle?-4:3))<=1)
+ }
+})
+
+test('converting an occupied old trap gives its contents once and starts a full wind cycle',()=>{
+ const d=clearing(25)
+ put(d.w,-1,0,'trap',{bait:true})
+ put(d.w,1,0,'cage',{bird:true})
+ const restored=copy(d),s=session(restored)
+ for(const x of [-1,1,-1,1])s.takeBird(at(restored.w,x,0))
+ const again=copy(restored),a=session(again)
+ a.takeBird(at(again.w,-1,0))
+ assert.equal(again.inv.feather,1);assert.equal(again.inv.seed,1)
+ assert.equal(at(again.w,-1,0).again,again.time+DAY/2)
 })

@@ -24,7 +24,7 @@ function run(d,n,move=()=>{},busy=()=>false){
 }
 test('land animals keep running in front of a pursuer beyond their home range',()=>{
  const d=field()
- for(const k of ['rabbit','mole','turkey','yak','pig','hare','fin','frog']){
+ for(const k of ['rabbit','mole','turkey','yak','frog']){
   const a=critter(k,1)
   d.w.eco.visitors=[a]
   let before=1;d.p.x=0

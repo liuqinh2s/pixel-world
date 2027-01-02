@@ -9,7 +9,7 @@ import {at,cell,pass,put,key,xy,hash,clamp,treeTypes,dirs,R} from './world.js'
 import {DAY,growthRate,climate} from './seasons.js'
 export const roots={reedRoot:'芦苇根',daisy:'雏菊种',spore:'菌种',logBed:'菌木',berrySeed:'浆果苗'}
 export const plantTips={reedRoot:'种在水边或湿地，留根再生',daisy:'向阳的草地开花，蜜蜂会来采蜜',spore:'接种在树桩或菌木上，菌丝喜阴湿',logBed:'用一块木材铺在林下，等待腐朽',berrySeed:'用两份浆果在林地或草甸育苗'}
-export const habitatNotes=['水边能润湿近处的泥土','草间能找兔洞、蜂巢和牦牛盐石','林下出菇。找白色蛛网，白天可取丝','浆果丛里藏着火鸡。找猪人换木材','留意蛙塘、鱼人房和冒泡的泥地','鼹鼠翻出碎石，裂隙岩下藏着蝠洞','退潮会留下彩贝，能制鱼饵','可以开沟、铺地或堆放菌木','栈桥下的水仍可流通']
+export const habitatNotes=['水边能润湿近处的泥土','草间能找兔洞、蜂巢和帆角鹿盐石','林下出菇。找白色蛛网，白天可取丝','浆果丛里藏着潮羽鸥。找铆钉车换木材','留意蛙塘、潮汐码头和冒泡的泥地','鼹鼠翻出碎石，裂隙岩下藏着蝠洞','退潮会留下彩贝，能制鱼饵','可以开沟、铺地或堆放菌木','栈桥下的水仍可流通']
 const drain=[0,1,.54,.86,.24,1.6,2.2,1.25,0],fertility=[0,62,84,74,48,14,19,32,0]
 const orth=dirs.slice(0,4),inside=(x,y)=>Math.max(Math.abs(x),Math.abs(y))<R
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)

@@ -31,11 +31,13 @@ export function rabbit(g,x,y,b,tm,clock){
   g.grid(x-3,y-(b.running?25:23)-Math.round(8*h),['.rr.rr.','rwwrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...'],{r:'#f8444d',w:'#ffebbf'})
  }
 }
-export function spectre({line,ellipse,box},x,y,t){
- for(let i=-2;i<=2;i++)line(x+i*3,y-8,x+i*3+Math.sin(t*6+i)*3,y+Math.cos(i+t*4)*3,'#2b1a48',3)
- ellipse(x,y-10,8,8,'#19142e');ellipse(x,y-9,7,6,'#362550')
- for(let a of [-1,1]){
-  line(x+a*5,y-13,x+a*8,y-20,'#19142e',2)
-  box(x+a*3-1,y-10,3,2,'#ff4971');box(x+a*3,y-10,1,1,'#fff5a7')
+export function frostWind({line,box},x,y,t,[dx,dy]){
+ const d=Math.hypot(dx,dy)||1,u=dx/d,v=dy/d
+ for(let i=-3;i<=3;i++){
+  const a=Math.round(x-v*i*4),b=Math.round(y-6+u*i*4+Math.cos(t*6+i)*2)
+  const len=14+Math.sin(i+t*4)*7
+  line(a-u*len,b-v*len,a,b,'#305779',3)
+  line(a-u*(len-2),b-v*(len-2)-1,a,b-1,i%2?'#7adbfa':'#c9ffff')
+  if(i%2===0){box(a-2,b,5,1,'#fffdeb');box(a,b-2,1,5,'#fffdeb')}
  }
 }

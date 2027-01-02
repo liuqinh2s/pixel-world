@@ -64,7 +64,7 @@ export function frontier(d,{benchNear,msg,fx,sound,eco,stow,burning,fireNearby})
  const maxCharge=()=>tower.rank('forge')===2?5:3
  const forecastType=()=>r.running?r.type||'den':r.call||forecast(d,r.next)
  const boss=kind=>kind==='kite'||kind==='frost'
- const rematchReason=()=>blocked()?'需要上岸':r.running||r.call||due()?'今天已有守营安排':day()<13?'第二年起开放':d.time%DAY>120?'明早再来':benchNear()?.t!=='altar'?'靠近星纹台':!inv.gold?'缺 1 金块':''
+ const rematchReason=()=>blocked()?'需要上岸':r.running||r.call||due()?'今天已有守营安排':day()<13?'第二年起开放':d.time%DAY>120?'明早再来':benchNear()?.t!=='altar'?'靠近星图仪':!inv.gold?'缺 1 金块':''
  function call(kind){
   if(kind==='flood'&&day()<25||rematchReason()||!Object.hasOwn(challenges,kind))return
   spend({gold:1});r.call=kind;r.after=r.next;r.next=day();r.warned=false
@@ -74,7 +74,7 @@ export function frontier(d,{benchNear,msg,fx,sound,eco,stow,burning,fireNearby})
   const n=r.levels[id]||0,installed=id===r.active,table=benchNear()
   const tier=stationTier[table?.t]||0,move=id==='ward'&&installed&&table&&gap(table,r.post)>0
   const rank=installed&&!move?n+1:n||1,cost=rank>n?drives[id].cost[n]:{}
-  const reason=blocked()?'需要上岸':rank>3?'已满阶':!installed&&r.fitted===day()?'明晨可换装':tier<(rank>n?rank:1)?['','靠近研究台','靠近炼金炉','靠近星纹台'][rank>n?rank:1]:!afford(cost)?'材料不足':''
+  const reason=blocked()?'需要上岸':rank>3?'已满阶':!installed&&r.fitted===day()?'明晨可换装':tier<(rank>n?rank:1)?['','靠近营造台','靠近潮轮工坊','靠近星图仪'][rank>n?rank:1]:!afford(cost)?'材料不足':''
   return {reason,rank,cost,move,label:move?'迁移守点':installed?'升至'+rank+'阶':n?'换装':'研制并装配'}
  }
  function install(id){

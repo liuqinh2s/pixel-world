@@ -54,7 +54,7 @@ export function plumb(w,devices=Object.values(w.nodes).filter(o=>port(o.t))){
   if(o.burn)continue
   sides.forEach(([i,j],b)=>{
    const a=at(w,o.x+i,o.y+j)
-   if((port(a?.t)||['bench','lab','altar'].includes(a?.t))&&!a.burn)o.mask|=1<<b
+   if((port(a?.t)||['bench','lab','altar','pot','sprinkler','cage','pigHouse','hareHouse','fishHouse'].includes(a?.t))&&!a.burn)o.mask|=1<<b
   })
   if(o.t==='pump'&&!w.eco.ice&&sides.some(([i,j])=>{
    const c=w.eco.cuts[key(o.x+i,o.y+j)]
@@ -136,6 +136,6 @@ export function machineTip(w,o){
  if(w.eco.ice)return '水面封冻 · 解冻后自动供水'
  if(o.t==='pump')return o.flow?'水轮运转中 · 沿直边接输水管':'缺水 · 接通湖水或引水沟'
  if(!o.flow)return '缺水 · 沿直边用管道连到岸上水泵'
- if(o.t==='pipe')return '水流畅通 · 可分支连接洒水器'
+ if(o.t==='pipe')return '水流畅通 · 可连喷头、工坊和焖煮炉，夜间能挡霜风'
  return '正在灌溉 · 覆盖 '+(o.t==='rotor'?'5×5':'3×3')+' 格'
 }

@@ -63,11 +63,6 @@ export function animals(data,{sound,msg}){
    if(now<a.land)continue
    const q=closest(people,a.x,a.y),startled=q&&dist(q,a)<2.7
    if(alert&&!startled)continue
-   if(!startled&&o?.t==='trap'&&!o.bird&&!o.burn&&now>=a.land+1){
-    o.bird=true;delete o.bait;e.birds.splice(i,1)
-    if(!sleeping&&dist(p,a)<9){sound('snap');msg('陷阱合上了 · 空手取鸟')}
-    continue
-   }
    if(!a.fed&&!startled&&now>=a.land+1){
     const j=loot.findIndex(b=>b.id==='seed'&&!b.grave&&dist(a,b)<.6)
     if(j>=0){loot.splice(j,1);a.fed=true}
@@ -87,9 +82,8 @@ export function animals(data,{sound,msg}){
   e.nextBird=now+7+Math.floor(r*6)
   const focus=people[Math.floor(r*people.length)]
   const spots=neighbors(focus,5).filter(a=>people.every(q=>dist(q,a)>2.85)&&dist(focus,a)<5.7&&cell(w,a.x,a.y)&&cell(w,a.x,a.y)!==8&&pass(w,a.x,a.y)&&!e.birds.some(b=>dist(a,b)<1.5))
-  const trap=spots.find(a=>{const o=at(w,a.x,a.y);return o?.t==='trap'&&!o.bird&&!o.burn&&(o.bait||r<.24)})
   const free=spots.filter(a=>!at(w,a.x,a.y))
-  const target=trap||free.find(a=>loot.some(b=>b.id==='seed'&&!b.grave&&dist(a,b)<.6)&&r<.32)||free[Math.floor(r*free.length)]
+  const target=free.find(a=>loot.some(b=>b.id==='seed'&&!b.grave&&dist(a,b)<.6)&&r<.32)||free[Math.floor(r*free.length)]
   if(!target)return
   e.birds.push({...target,since:data.time,land:now+2,leave:now+5+Math.floor(r*3),roll:hash(now,w.seed,902),side:r<.5?-1:1})
  }

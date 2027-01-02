@@ -30,19 +30,21 @@ export function outdoorArt(g,id){
   box(7,-23,6,6,s[2]);box(8,-22,4,3,red)
   break
  case 'trap':
-  poly([-11,-1,1,-5,12,-1,0,4],b[2],b[0])
-  for(const i of [-8,-4,0,4,8])line(i,-3,i+1,1,y[4])
-  line(8,0,7,-11,y[4],2)
-  for(const i of [-10,-5,0,5,10])line(i,-10,i-1,-6,y[3])
-  for(const d of [-10,-6]){box(-11,d,23,2,b[1]);box(-11,d,22,1,b[4])}
+  for(const i of [-9,8]){box(i,-22,3,24,b[1]);box(i,-22,1,22,y[3]);ellipse(i+1,-22,2,2,y[4])}
+  for(let i=0;i<5;i++){
+   line(-8,-21+i*3,0,-16+i*3,'#f2d594');line(0,-16+i*3,8,-21+i*3,'#f2d594')
+   line(-6+i*3,-19,-4+i*2,-6,b[3])
+  }
+  poly([-8,-23,7,-26,7,-21,0,-22,-4,-20],red,b[1]);line(-6,-23,6,-25,y[4])
+  ellipse(0,-4,7,4,b[1]);ellipse(0,-5,7,2,y[3]);ellipse(0,-5,5,1,b[2])
   break
  case 'cage':
-  ellipse(0,-1,10,4,b[0]);ellipse(0,-2,10,3,y[3]);ellipse(0,-3,9,2,b[2])
-  for(let i=-8;i<=8;i+=4){
-   box(i,-17,1,15,b[1]);box(i+1,-18,1,14,y[4]);line(i,-18,i*.5,-23,y[4])
-  }
-  box(-9,-18,19,2,y[3]);box(-9,-18,12,1,y[5]);box(-7,-7,15,1,y[2])
-  ellipse(0,-23,5,2,b[3]);ellipse(0,-24,4,1,y[5]);ellipse(0,-27,2,2,y[3]);dot(0,-27,k)
+  for(const i of [-9,6]){box(i,-9,4,12,b[1]);box(i,-8,2,10,b[3])}
+  box(-10,-12,21,10,teal);box(-9,-8,19,1,aqua)
+  ellipse(0,-12,12,5,b[1]);ellipse(0,-13,12,4,y[3]);ellipse(0,-13,10,3,teal);ellipse(0,-13,9,2,aqua)
+  for(let i=-6;i<=7;i+=3){line(i-1,-14,i+2,-12,w);dot(i,-13,b[2])}
+  box(6,-22,4,10,b[2]);box(7,-22,2,9,y[4]);box(-1,-23,11,3,s[1]);box(-1,-23,10,1,s[4])
+  box(0,-20,2,6,'#52cfff');dot(0,-18,w);box(-4,-9,6,6,b[1]);box(-3,-8,4,4,y[4])
   break
  case 'deck':box(-9,-1,19,3,b[1]);box(-8,-1,18,1,b[4]);break
  default:return false
@@ -53,7 +55,9 @@ export function newIcon(g,id){
  const {line,box,poly,ellipse,dot,grid}=g
  switch(id){
  case 'razor':
-  line(4,19,16,6,b[1],3);line(5,19,16,7,y[3]);poly([4,12,12,3,19,5,10,14],s[3],k);line(10,13,17,6,w,2);dot(6,19,w);break
+  line(4,21,15,9,b[1],3);line(4,20,15,8,y[3])
+  for(let j=0;j<5;j++)line(10+j*2,4+j*2,7+j*2,7+j*2,s[4],2)
+  line(9,3,20,14,b[2],3);line(10,3,20,13,y[4]);break
  case 'stick':case 'rush':
   for(let i=0;i<3;i++){
    const u=3+4*i,v=18+i
@@ -116,15 +120,14 @@ export function mineral(g,wld,o,x,y){
  }
 }
 const yellow='#dc8e42'
-export function machine(g,x,y,o,time,screen){
+export function machine(g,x,y,o,time,screen,water=false){
  const {box,ellipse}=g
- box(x+7,y-13,3,5,blue);box(x+8,y-12,2,3,!o.fuel||o.off?red:'#a2ff82')
+ box(x+7,y-13,3,5,blue);box(x+8,y-12,2,3,!water&&!o.fuel||o.off?red:'#a2ff82')
  if(!o.shot)return
  const v=clamp((time-o.shot.start)/.52,0,1),[a,h]=screen(o.shot.x,o.shot.y)
- for(let j=3;j>=0;j--){
-  const u=Math.max(0,v-j*.05),px=x+10+(a-x-10)*u,py=y-30+(h-y+22)*u-15*4*u*(1-u)
-  ellipse(px,py,3-j,3-j,j?'#98d7ee':'#e9ffff')
-  if(!j)box(px-2,py-1,2,1,w)
+ for(let j=0;j<15;j++){
+  const u=Math.max(0,v-j*.021),px=x+10+(a-x-10)*u,py=y-30+(h-y+25)*u-9*4*u*(1-u)
+  box(px+Math.sin(j*7)*u*5,py+Math.cos(j*5)*u*4,2,2,j%2?'#67d0ff':'#d2fffb')
  }
 }
 export function perched(g,x,y,left=false){g.grid(x-6,y-8,sparrow,plumage,left)}
@@ -148,7 +151,6 @@ export function flockArt(g,e,time,t,screen){
   guardBee(g,i,j,t,a.seed)
  }
 }
-const ghost=['.....mmmmmm.....','...mwwwwwwwm....','..mwwwccccccm...','.mwwcccccccccm..','.mwccccccccccm..','mwccccccccccccm.','mwcckkcccckkccm.','mwcckkcccckkccm.','mcccbbccccbbccm.','mcccccppppccccm.','mcsccccccccccsm.','mcssccccccccssm.','.mssccccccccsm..','.msssssccsssm...','..mssssssssm....','..mmssssssm.....','....msssm.......','....msm.........']
 export function spiritArt(g,p,screen,t){
  const {c,ellipse,box,grid}=g,{age}=p.spirit
  const [x,y]=screen(p.x,p.y)
@@ -164,15 +166,15 @@ export function spiritArt(g,p,screen,t){
   if(r<.8)for(let j=0;j<7;j++)box(x+Math.cos(j*6.28/7)*r*23,y-14+Math.sin(j*6.28/7)*r*15,2,2,j%2?'#ff7752':w)
  }
  if(age<1)return
- const f=clamp((age-1)/1.25,0,1),u=x+Math.round(Math.sin(t*2)*2),v=y-4-Math.round(15*f+2*Math.sin(t*3))
- c.save()
- c.globalAlpha=f*.85
- for(const i of [19,14,11])ellipse(u,v-3,i,i,'#789de626')
- grid(u-8,v-11,ghost,{m:'#6788bf',w:'#fffdf0',c:'#c6fff3',k:blue,p:'#836793',b:'#e58e94',s:'#87cde0'},p.flip)
- for(const i of [-1,1])ellipse(u+i*9,v+Math.sin(t*4+i)*2,2,3,'#dcfffa')
- for(let j=0;j<8;j++){
-  const q=(j*.133+t*.41)%1
-  box(x+Math.sin(3*j+t)*15,y-40*q,1,2,q<.6?aqua:blue)
- }
+ const f=clamp((age-1)/1.25,0,1),u=x+Math.round(Math.sin(t*2)*2),v=y-6-Math.round(6*f+2*Math.sin(t*3))
+ c.save();c.globalAlpha=f
+ ellipse(x,y,9,3,'#21213969')
+ for(const i of [-1,1])g.line(u+i*8,v-20,u+i*5,v,b[1],2)
+ ellipse(u,v-26,12,13,k);ellipse(u,v-27,11,12,red);ellipse(u,v-26,7,12,y[4])
+ ellipse(u,v-26,4,12,'#ff763b');box(u-7,v-35,3,2,w)
+ box(u-5,v-28,11,3,w);box(u-1,v-32,3,11,w)
+ box(u-5,v-15,11,4,b[1]);box(u-4,v-15,9,1,y[5]);box(u-1,v-11,3,3,y[4])
+ ellipse(u,v-5,5,5,k);ellipse(u,v-5,4,4,'#efae77');box(u-4,v-8,9,2,w);box(u-2,v-5,5,1,b[1])
+ box(u-7,v-4,15,8,k);box(u-6,v-3,13,6,b[3]);box(u-6,v-2,13,2,y[4]);box(u-2,v-3,5,4,teal)
  c.restore()
 }

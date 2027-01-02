@@ -43,7 +43,6 @@ export function applyOrder(sim,line){
  const item=k=>validKey(k)&&d.inv[k]>0
  if(d.dead){
   if(op==='revive'&&p.spirit?.age>=2.3)p.spirit.returning=true
-  if(op==='ghost'&&within(a)&&within(b)&&p.spirit)p.spirit.goal={x:a,y:b}
   return
  }
  if(boxes.has(op)){
@@ -51,8 +50,8 @@ export function applyOrder(sim,line){
   if(!o||op!=='stalk'&&distance(p,o)>1.85)return
   if(op==='turnLamp'&&o.t==='lamp'&&(b==='off'||b==='all'||Array.isArray(b)&&b.length===2&&b.every(n=>Number.isFinite(n)&&Math.abs(n)<=1)))return sim.turnLamp(o,b)
   if(op==='fuel'&&item(b))return sim.fuel(o,b)
-  if(op==='brew'&&Array.isArray(b)&&b.length===4&&b.every(item))return sim.brew(o,b)
-  if(op==='stalk'&&o.t==='web'||op==='takeBird'&&o.t==='cage'||op==='serve'&&o.t==='pot'||op==='toggleMachine'&&o.t==='sprinkler'||op==='inlay'&&o.t==='lamp'||['repair','clearRuin'].includes(op))return sim[op](o)
+  if(op==='brew'&&Array.isArray(b)&&b.length>=2&&b.length<=4&&b.every(item))return sim.brew(o,b)
+  if(op==='stalk'&&o.t==='web'||op==='takeBird'&&['trap','cage'].includes(o.t)||op==='serve'&&o.t==='pot'||op==='toggleMachine'&&o.t==='sprinkler'||op==='inlay'&&o.t==='lamp'||['repair','clearRuin'].includes(op))return sim[op](o)
   return
  }
  const w=sim.watch

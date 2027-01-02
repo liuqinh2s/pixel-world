@@ -1,12 +1,13 @@
 import {at,key,xy,pathTo,solid,wouldTrapPlayer} from './world.js'
+import {DAY} from './seasons.js'
 import {running} from './tide.js'
 
 // Only the frame survives a fire. A repaired machine can never return
 // more materials than went into the repair, even after another fire.
 export const repairs={
  chest:{wood:3},bench:{wood:2,stone:2},lab:{wood:4,stone:3,gold:1},
- lamp:{wood:2,stone:2,firefly:1},tent:{stick:2,fiber:4,silk:2},
- bed:{wood:1,fiber:1},rack:{fiber:2,wood:1},trap:{stick:1,silk:2},cage:{gold:2,stick:3}
+ lamp:{wood:2,stone:2,firefly:1},tent:{wood:3,fiber:2,rush:2},
+ bed:{wood:1,fiber:1},rack:{fiber:2,wood:1},trap:{stick:1,rush:1,fiber:2},cage:{wood:2,stone:2,rush:1}
 }
 export const ruin=o=>o?.t==='stump'&&o.charred&&repairs[o.tree]?o.tree:null
 const camp=o=>o&&(repairs[o.t]||['cellar','altar','vault','pot','fire','sprinkler','apiary'].includes(o.t))
@@ -65,6 +66,7 @@ export function relief(data,eco,burning,{msg,sound,fx}){
   const {x,y,frame}=o
   delete o.tree;delete o.charred;delete o.frame;delete o.rot
   Object.assign(o,{t:type,paid:cost})
+  if(type==='trap')o.again=data.time+DAY/2
   if(type==='bench')o.unit={left:frame?.left||6,water:0}
   if(type==='bed')Object.assign(o,{growth:0,moist:0})
   if(type==='tent')data.home=key(x,y)

@@ -1,4 +1,4 @@
-import {exchange,homeTips,awake,gardenProducts,hasProduct} from './wilds.js'
+import {exchange,homeTips,gardenProducts,hasProduct} from './wilds.js'
 import {climate} from './seasons.js'
 import {key,xy,cell,pass,groundNames,treeTypes,clamp,R} from './world.js'
 import {name,DAY,DUSK} from './game.js'
@@ -156,18 +156,15 @@ export function destination(data,node){
  let note=''
  if(exchange[t]){
   const [id,n,reward,m]=exchange[t]
-  const hours=t==='hareHouse'?'黄昏至清晨':'清晨至黄昏'
-  note=hours+' · '+name(id)+'×'+n+' 换 '+name(reward)+'×'+m
-  if(t==='pigHouse')note+='，齿轮×1 换 金块×2'
-  note+=' · 石锤可拆'
-  if(awake(t,night)&&node.again>now)note+='（再等 '+Math.ceil(node.again-now)+' 秒）'
+  note=(t==='hareHouse'?'任意蔬菜 ×1 育同种种苗':name(id)+' ×'+n+' 加工成 '+name(reward)+' ×'+m)+' · 接水增产 · 石锤可拆'
+  if(node.again>now)note+='（再等 '+Math.ceil(node.again-now)+' 秒）'
  }else if(hasProduct(node,now,climate(data))){
   const n=node.honey||(t==='moleHole'||t==='web'?2:1)
   note='可取'+name(gardenProducts[t])+' ×'+n
  }else if(t==='web'&&(night||climate(data).wet))note='林蛛出巢，带上灯火'
  else if(t==='cave'&&night)note='洞蝠出没，带上灯火'
  else if(node.again>now)note='还需 '+Math.ceil(node.again-now)+' 秒'
- else note=({plug:'用石镐敲开',burrow:'白天带浆果或胡萝卜来',pond:data.w.eco.ice?'池面结冰':'青蛙在水边捕虫',mudVent:'泥地冒泡时退开',hive:'网捉野蜂，用武器攻巢',apiary:'留花等蜂蜜'})[t]
+ else note=({plug:'用石镐敲开',burrow:'白天带浆果或胡萝卜来',pond:data.w.eco.ice?'池面结冰':'青蛙在水边捕虫',mudVent:'用水壶冷却可得螯刺',hive:'网捉野蜂，用武器攻巢',apiary:'留花等蜂蜜'})[t]
  return note?place+'\n'+note:place
 }
 

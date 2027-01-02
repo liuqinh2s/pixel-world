@@ -70,7 +70,7 @@ test('occupied ground, delayed harvest and recovery',()=>{
 test('cancel before contact, no duplication after contact',()=>{
  let d=newGame(2233),s=session(d);s.order(-1,1);run(s,.12);s.stop();assert.ok(!d.inv.fruit)
  act(s,-1,1);act(s,-1,1);assert.equal(d.inv.fruit,1)
- Object.assign(d.inv,{wood:2,fiber:1,stone:12})
+ Object.assign(d.inv,{wood:2,fiber:1,stone:6,flint:1})
  assert.ok(s.craft('fire'));s.order(0,0,'fire');run(s,.12);s.stop();assert.equal(d.inv.fire,1);assert.ok(!at(d.w,0,0))
 })
 test('bridge and night torch unlock movement',()=>{

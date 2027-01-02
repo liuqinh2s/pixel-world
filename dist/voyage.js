@@ -47,7 +47,7 @@ export function voyage(d,r,{benchNear,afford,spend,notify,stow,fx,blocked}){
   const table=tower?at(d.w,tower.x,tower.y):benchNear()
   const goal=milestones[log.stage]
   const reason=blocked()?'需要上岸':r.running?'先结束守营':!relocate&&!goal?'灯塔已建成':
-   table?.t!=='altar'||tower&&!near()?'靠近'+(tower?'灯塔':'星纹台'):
+   table?.t!=='altar'||tower&&!near()?'靠近'+(tower?'灯塔':'星图仪'):
    relocate?'':!log.marks[goal.id]?'尚缺守夜记录':!mastered(r,log.stage===3?3:1)?log.stage===3?'三种机芯须满阶':'一枚机芯须满阶':
    !log.stage&&!channel(table)?'台边缺水沟':!afford(goal.cost)?'还缺材料':''
   return {table,relocate,reason,goal}

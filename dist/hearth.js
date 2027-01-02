@@ -1,3 +1,4 @@
+import {supplied} from './farm.js'
 import {repairs} from './relief.js'
 import {running} from './tide.js'
 import {at,key,cell,put,treeTypes,hash,dirs} from './world.js'
@@ -126,7 +127,7 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
    else if(treeTypes.includes(t)||structures.includes(t))msg('地上留下了木炭')
   }
  }
- function defend(o,silent){
+ function defend(o,silent,water){
   if(at(w,o.x,o.y)!==o){machines.delete(o);return}
   if(o.shot){
    if(o.shot.until>data.time)return
@@ -139,7 +140,7 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
    }
    eco.patch(x,y).wet=100
   }
-  if(o.off||o.fuel<=0||o.reload>data.time)return
+  if(o.off||!water&&o.fuel<=0||o.reload>data.time)return
   let first
   for(const a of active){
    if(Math.hypot(o.x-a.x,o.y-a.y)>range)continue
@@ -153,11 +154,12 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
  }
  function step(sky,silent=false,dt=0){
   for(const m of machines){
-   if(!m.off&&m.fuel>0){
+   const water=supplied(w,m)
+   if(!m.off&&!water&&m.fuel>0){
     m.fuel=Math.max(0,m.fuel-dt)
-    if(!m.fuel&&!silent&&distance(m)<9)msg('灭火器没燃料了！')
+    if(!m.fuel&&!silent&&distance(m)<9)msg('水雾塔没燃料了！')
    }
-   defend(m,silent)
+   defend(m,silent,water)
   }
   for(const o of active){
    if(at(w,o.x,o.y)!==o){clear(o);continue}

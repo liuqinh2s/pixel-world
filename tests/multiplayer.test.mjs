@@ -285,3 +285,36 @@ test('a guest can cancel an order before the first movement packet arrives',asyn
  s.receive([packet(ops)],0)
  assert.equal(participant(s).target,null)
 })
+
+test('only linked stations share new blueprints, pressure and learning survive a guest round trip',async()=>{
+ const {plumb}=await import('../dist/farm.js')
+ const {s,d,g}=team(),w=d.w
+ const table=put(w,1,0,'bench')
+ put(w,2,0,'pump');w.tiles[key(3,0)]=w.edits[key(3,0)]=0;plumb(w)
+ assert.ok(s.sim.canLearn('cage',table));assert.ok(s.sim.canLearn('hareHouse',table))
+ assert.ok(!s.sim.canLearn('reaper',table))
+ Object.assign(d.inv,{wood:6,stone:6,rush:2,fiber:6})
+ const mind=d.p.mind
+ assert.ok(s.sim.assembly('cage',table,true))
+ assert.equal(d.p.mind,mind)
+ for(const id of ['cage','board','cut','paper'])assert.ok(g.p.learned.includes(id))
+ const client=mirror(await frame(s),id,noop,noop)
+ assert.ok(client.sim.canLearn('cage',null))
+ delete w.nodes[key(2,0)];plumb(w)
+ assert.ok(!s.sim.canLearn('hareHouse',table));assert.ok(s.sim.canLearn('cage',null))
+ assert.ok(s.sim.craft('rope',table));assert.ok(!g.p.learned.includes('rope'))
+})
+test('two players taking one harvest and a two-ingredient meal cannot duplicate either',()=>{
+ const {s,d,g}=team(),w=d.w
+ g.p.x=g.p.y=0
+ const guest=participant(s),net=put(w,0,1,'trap')
+ applyOrder(guest,['takeBird',[0,1,'trap']]);s.sim.takeBird(net)
+ assert.equal(g.inv.seed,2);assert.ok(!d.inv.seed)
+ const pot=put(w,1,0,'pot')
+ Object.assign(g.inv,{fruit:1,herb:1,wood:1})
+ applyOrder(guest,['brew',[1,0,'pot'],['fruit','herb']])
+ assert.equal(pot.dish,'tea')
+ advance(s,6)
+ s.sim.serve(pot);applyOrder(guest,['serve',[1,0,'pot']])
+ assert.equal(d.inv.tea,1);assert.ok(!g.inv.tea)
+})

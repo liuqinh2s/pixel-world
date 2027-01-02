@@ -3,18 +3,18 @@ import {addFood} from './pantry.js'
 import {arms} from './arsenal.js'
 export const tools={
  ...arms,
- torch:{label:'火把',life:85,cost:{stick:2,fiber:2},desc:'拿起照明，收起熄灭，剩余时长保留。雨中烧得快，点可燃物引火。'},
+ torch:{label:'火把',life:85,cost:{stick:1,fiber:2},desc:'拿起照明，收起熄灭，剩余时长保留。雨中烧得快，点可燃物引火。'},
  hoe:{label:'石锄',life:64,cost:{stick:2,flint:1},desc:'点草甸、林地或裸土开垦。拖动连锄，拿石镐点空田还原地面。'},
  hammer:{label:'石锤',life:48,cost:{stick:3,stone:3,fiber:2},desc:'点已放置的建筑、栈桥或房屋，敲三下拆除，只掉部分建材。'},
  axe:{label:'石斧',life:36,cost:{stick:1,flint:1},desc:'点树砍伐。斧刃亮起时再点树，可以重击。'},
- pick:{label:'石镐',life:36,cost:{stick:2,flint:2},desc:'点岩石开采。冬天可凿冰，每处得 3 块。'},
- shovel:{label:'铲子',life:48,cost:{stick:2,flint:2},table:true,desc:'连铲两次挖沟。引入湖水后，拿 2 碎石点沟淘金。'},
- bench:{label:'齿轮研究台',life:24,cost:{wood:4,stone:4,gold:1},desc:'一本 · 永久可用。落地后靠近，研制装备、精炼材料与蒸汽炼金炉。'},
- net:{label:'捕虫网',life:18,cost:{stick:4,silk:2,rope:1},table:true,desc:'拿网时随身照明缩到脚边，方便捕萤。捉到才扣耐久。'},
- lantern:{label:'提灯',life:360,cost:{wood:1,firefly:1},desc:'拿在手中照明，驱散夜魇。收起就不消耗灯光。'},
- razor:{label:'剃刀',life:30,cost:{stick:2,flint:2},table:true,desc:'等牛群入睡，靠近牦牛剪毛。三天后绒毛长齐。'},
- rod:{label:'钓竿',life:24,cost:{stick:2,silk:2},table:true,desc:'点水面下竿，鱼漂下沉时按住收线。'},
- can:{label:'浇水壶',life:48,cost:{wood:2,stone:2,fiber:1},desc:'点水面装水，点农田或拖动连续浇水。每壶可浇三次。'},
+ pick:{label:'石镐',life:36,cost:{stick:2,flint:1,stone:1},desc:'点岩石开采。冬天可凿冰，每处得 3 块。'},
+ shovel:{label:'铲子',life:48,cost:{stick:1,stone:2,rope:1},table:true,desc:'连铲两次挖沟。引入湖水后，拿 2 碎石点沟淘金。'},
+ bench:{label:'营造台',life:24,cost:{wood:3,stone:3,gold:1},desc:'接水可提前做水选槽和温室。在台旁加工材料，制作工具和潮轮工坊。'},
+ net:{label:'捕虫网',life:18,cost:{stick:2,rush:2,rope:1},table:true,desc:'捕蝶为农田授粉，也能捉蜂和萤火虫。捉到才扣耐久。'},
+ lantern:{label:'提灯',life:360,cost:{wood:1,firefly:1},desc:'拿在手中照明，驱散霜风。收起就不消耗灯光。'},
+ razor:{label:'梳绒耙',life:30,cost:{stick:2,rope:1,stone:1},table:true,desc:'白天靠近帆角鹿，它跑开时会落绒。拿耙点鹿或地上的绒团。'},
+ rod:{label:'钓竿',life:24,cost:{stick:1,rope:1,silk:1},table:true,desc:'点水面下竿，鱼漂下沉时按住收线。'},
+ can:{label:'浇水壶',life:48,cost:{wood:2,stone:2,fiber:1},desc:'点水面装水，点田或拖动浇水。也能冷却沸泉，每壶三次。'},
  umbrella:{label:'雨伞',life:180,cost:{wood:2,fiber:4,herb:1},table:true,desc:'选中撑伞，挡雨、遮阳。仅在雨中或酷暑消耗耐久。'},
  boat:{label:'木舟',life:20,cost:{wood:8,fiber:4},table:true,desc:'点岸边的水下水，点水面划行，点岸上收船。每次上岸消耗一次耐久。'}
 }

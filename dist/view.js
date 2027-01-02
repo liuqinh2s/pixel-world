@@ -1,5 +1,5 @@
 import {till,waterRing,plumbing,machineMotion} from './farm-art.js'
-import {sprinklerRange,farmNames} from './farm.js'
+import {supplied,sprinklerRange,farmNames} from './farm.js'
 import {localAnimal,interpolate,housing,homeTips,durability} from './wilds.js'
 import {ruin} from './relief.js'
 import {drawSieve,hasPan,radius,starGlow} from './tide.js'
@@ -16,11 +16,11 @@ import {drawResident} from './resident-art.js'
 import {makeExposure,exposure,screenRim} from './exposure.js'
 import {wildlife,signs,colony,iris} from './living.js'
 import {paint,surface} from './pixels.js'
-import {mineral,machine,perched,flockArt,spiritArt} from './frontier-art.js'
+import {mineral,machine,flockArt,spiritArt} from './frontier-art.js'
 import {fireLevel,fireRadius,onFire,quickFuel,structures,isHearth,range as reach} from './hearth.js'
 import {smoke,burningPlant} from './flames.js'
 import {terrain,shadow,castTree,tileMark as diamond} from './terrain.js'
-import {hero,spectre,rabbit} from './actors.js'
+import {hero,frostWind,rabbit} from './actors.js'
 import {sprite} from './objects.js'
 import {project,unproject,hash,key,at,pass,clamp,treeTypes,R,iso,TILE} from './world.js'
 import {DUSK,NIGHT,DAY} from './game.js'
@@ -121,6 +121,10 @@ export function createView(canvas,sim,overlay){
    if(item)return {x:item.d.x,y:item.d.y}
    tool='tile'
   }
+  if(tool==='can'){
+   const vent=items.find(i=>i.animal?.kind==='arm'&&!i.animal.leaving&&Math.abs(i.x-u)<17&&v>=i.y-23&&v<=i.y+2)
+   if(vent)return at(w,vent.animal.home.x,vent.animal.home.y)
+  }
   if(weapons[tool]&&sim.combat){
    for(const a of w.eco.swarm||[]){
     if(a.start>sim.data.time)continue
@@ -130,6 +134,7 @@ export function createView(canvas,sim,overlay){
    for(let i=items.length-1;i>=0;i--){
     const it=items[i],a=it.animal||it.rabbit?.source
     if(!a||!sim.combat.alive(a))continue
+    if(tool==='hand'&&['pig','hare','fin'].includes(a.kind))continue
     const dy=it.y-v,bat=a.kind==='bat',big=giant(a.kind)||a.kind==='yak'||a.kind==='badger'
     if(Math.abs(it.x-u)<(giant(a.kind)?23:big?16:11)&&dy>=(bat?10:-3)&&dy<(giant(a.kind)?48:bat||big?31:a.kind==='rabbit'?15:23))return {x:a.x,y:a.y,t:a.kind,foe:a}
    }
@@ -145,6 +150,12 @@ export function createView(canvas,sim,overlay){
     if(!o.bug.leaving&&d<r){r=d;hit=o}
    }
    if(hit)return {...hit.bug.home,bug:hit.bug,t:hit.bug.kind}
+  }
+  if(tool==='razor'){
+   for(const a of w.eco.herds)if(a.shed){
+    const [x,y]=screen(a.shed.x,a.shed.y)
+    if(Math.abs(u-x)<8&&Math.abs(v-y)<6)return {...a.shed,yak:a,t:'yak'}
+   }
   }
   if(['study','hand','fruit','shell','mush','razor'].includes(tool)){
    const it=items.find(it=>it.animal&&!it.animal.leaving&&Math.abs(it.x-u)<(['yak','badger','frost','kite'].includes(it.animal.kind)?16:9)&&Math.abs(it.y-(it.animal.kind==='bat'?20:9)-v)<10)
@@ -205,7 +216,7 @@ export function createView(canvas,sim,overlay){
    return elapsed<.29?Math.round(Math.sin(elapsed*38)*(big?4:2)*(1-elapsed/.29)):0
   }
   const lightship=towerAt(sim.data),stage=sim.data.log.lightship?.stage
-  const objects=[],lights=[],range=iso?Math.ceil(W/48+H/24)+6:Math.ceil(Math.max(W,H)/(TILE*2))+6
+  const flows=[],objects=[],lights=[],range=iso?Math.ceil(W/48+H/24)+6:Math.ceil(Math.max(W,H)/(TILE*2))+6
   let focus=pointer&&pick(...pointer)
   for(let j=Math.floor(p.y-range);j<=p.y+range;j++)for(let i=Math.floor(p.x-range);i<=p.x+range;i++){
    if(i < -R||i>R||j < -R||j>R)continue
@@ -216,6 +227,7 @@ export function createView(canvas,sim,overlay){
    if(hasPan(cPan))drawSieve(g,x,y,cPan,t,reduce)
    const o=at(w,i,j);if(!o)continue
    let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
+   if((o.t==='pipe'||o.t==='pump')&&o.flow&&!o.burn)flows.push([x,y])
    if(isHearth(o.t)&&o.fuel>0||onFire(o))lights.push([x,y-4,Math.round(fireRadius(o)*TILE),null,true])
    if(lightship&&lightship.x===o.x&&lightship.y===o.y&&stage>=2)lights.push([x,y,(stage===4?8:5)*TILE,null,true,true,'beacon'])
    if(o.t==='pot'&&o.finish>sim.data.time)lights.push([x,y,41,null,true])
@@ -369,6 +381,11 @@ export function createView(canvas,sim,overlay){
     g.box(x+i-1,j-1,1,1,'#fff5ba')
    }
    g.box(x-6,y-3,13,1,'#ffcb74')
+  }
+  for(const a of w.eco.herds)if(a.shed){
+   const [x,y]=screen(a.shed.x,a.shed.y)
+   g.ellipse(x,y,5,2,'#62402a');g.ellipse(x,y-2,4,2,'#e6a76c')
+   g.ellipse(x-1,y-3,2,2,'#fff1c0');g.box(x+2,y-4,2,2,'#fff1c0')
   }
   for(const a of [...w.eco.visitors,...w.eco.herds,...(sim.watch?.pack||[])]){
    if(!localAnimal(a.kind))continue
@@ -529,8 +546,15 @@ export function createView(canvas,sim,overlay){
     g.line(x-2,y-12,x+2,y-16,'#f0a253');g.line(x-3,y-12,x+1,y-16,'#ffdf7c')
     g.line(x-1,y-18,x+3,y-14,'#e9ffff');g.line(x,y-18,x+3,y-15,'#a5ceea')
    }
-   if(o.t==='sprinkler')machine(g,x,y,o,sim.data.time,screen)
-   if(o.bird)perched(g,x,y-(o.t==='trap'?1:7),Math.floor(t*.54)%2)
+   if(['pigHouse','hareHouse','fishHouse','pot','cage','bench','lab','altar'].includes(o.t)&&supplied(w,o)){
+    const left=housing.includes(o.t)?-6:0
+    g.box(x+left-2,y-5,5,4,'#114056');g.box(x+left-1,y-4,3,2,'#64eeed')
+    g.dot(x+left,y-5,'#efffff')
+   }
+   if(o.t==='sprinkler')machine(g,x,y,o,sim.data.time,screen,supplied(w,o))
+   if(o.t==='trap'&&!(o.again>sim.data.time)){
+    g.ellipse(x,y-9,3,2,'#d59531');g.box(x-1,y-11,2,2,'#fff69a')
+   }
    if(o.bait)g.ellipse(x,y-2,2,1,'#ffdf82')
    if(o.t==='rock'&&o.hits){
     g.line(x-4,y-13,x,y-8,'#353248');g.line(x,y-8,x-2,y-4,'#353248')
@@ -597,6 +621,13 @@ export function createView(canvas,sim,overlay){
    }
    // A light boundary is measured at the feet. Keep the head, the
    // weapon and nearby attack windups legible on the lit side of it.
+   if(night>.01&&!sim.lit){
+    // Only reveal footing, not a light source for crops or moths.
+    const sheltered=supplied(w,{x:Math.round(p.x),y:Math.round(p.y)})
+    const r=sheltered?80:54,halo=veil.createRadialGradient(px,py-8,8,px,py-8,r)
+    halo.addColorStop(0,sheltered?'#000b':'#0008');halo.addColorStop(.68,sheltered?'#0007':'#0004');halo.addColorStop(1,'#0000')
+    veil.fillStyle=halo;veil.fillRect(px-r,py-r-8,2*r,2*r)
+   }
    if(night>.01&&sim.lit){
     const hole=veil.createRadialGradient(px,py-19,6,px,py-19,31)
     hole.addColorStop(0,'#000c');hole.addColorStop(.64,'#0009');hole.addColorStop(1,'#0000')
@@ -608,6 +639,9 @@ export function createView(canvas,sim,overlay){
     c.globalCompositeOperation='source-over'
    }
    c.drawImage(veil.canvas,0,0)
+   if(night>.3)for(const [x,y] of flows){
+    g.box(x-3,y-2,7,1,'#338ba6');g.box(x-1,y-3,3,2,'#82e7e5')
+   }
   }
   c.globalCompositeOperation='screen'
   for(let [x,y,r,beam,hearth,cool,worn] of lights){
@@ -666,7 +700,7 @@ export function createView(canvas,sim,overlay){
    }
   }
   if(p.spirit)spiritArt(g,p,screen,t)
-  else for(let s of sim.shades){let [x,y]=screen(s.x,s.y);spectre(g,x,y+Math.sin(t*4)*2,t)}
+  else for(let s of sim.shades){let [x,y]=screen(s.x,s.y);frostWind(g,x,y,t,project(s.dx,s.dy))}
   if(sim.job&&['axe','pick'].includes(sim.job.tool)){
    const j=sim.job,[x,y]=screen(j.x,j.y)
    const ready=j.progress>=.43&&!j.perfect&&(!j.hit||j.count>1)

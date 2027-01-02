@@ -135,11 +135,11 @@ test('the club interrupts a spider windup and raw spoils heal after cooking or r
 })
 test('three research stations can be built in order and the first prototype is retained away from camp and on reload',()=>{
  const {s,d,p,supply,build}=explore()
- supply({wood:20,stone:16,gold:5,stick:2,flint:1,fiber:3})
+ supply({wood:20,stone:16,gold:5,stick:2,flint:3,fiber:3})
  assert.ok(s.craft('bench'));assert.ok(!s.craft('rope'))
  const bench=build('bench',1,0);assert.ok(s.craft('rope'))
  assert.ok(s.craft('spear'));assert.equal(bench.unit.left,24)
- for(const [id,n] of [['board',4],['cut',4],['circuit',2],['lab',1]])for(let i=0;i<n;i++)assert.ok(s.craft(id),id)
+ for(const [id,n] of [['board',3],['cut',3],['circuit',1],['lab',1]])for(let i=0;i<n;i++)assert.ok(s.craft(id),id)
  supply(recipes.altar.cost)
  assert.equal(s.craft('altar'),false)
  const lab=build('lab',-1,0)
@@ -219,10 +219,10 @@ test('all weapon grips paint on valid pixels in each facing, with helmet and arm
  }
 })
 
-test('the furnace material list accounts for shared stone and finished parts',()=>{
- assert.deepEqual(shortageFor('lab',{}),{wood:16,stone:12,gold:4})
+test('the tidal workshop material list accounts for shared stone and finished parts',()=>{
+ assert.deepEqual(shortageFor('lab',{}),{wood:9,stone:9,gold:1,flint:1,fiber:2})
  const inv={board:1,wood:3,cut:1,stone:1,circuit:1,gold:1}
- assert.deepEqual(shortageFor('lab',inv),{wood:9,stone:5,gold:1})
+ assert.deepEqual(shortageFor('lab',inv),{wood:3,stone:2,fiber:2})
  assert.equal(inv.cut,1)
  assert.deepEqual(shortageFor('lab',recipes.lab.cost),{})
 })
@@ -250,23 +250,20 @@ test('explored ore markers identify each deposit before walking there and disapp
  assert.equal(found.size,4)
 })
 
-test('a spare gear buys gold during the day, sharing the house cooldown with fruit and surviving a reload',async()=>{
+test('sawing uses less timber than hand crafting, cooldown survives saving and runs at night',async()=>{
  const {s,d,advance,supply}=explore()
  const shop=put(d.w,1,0,'pigHouse')
  const {destination}=await import('../dist/atlas.js')
- assert.match(destination(d,shop),/齿轮×1 换 金块×2/)
- supply({gear:1,fruit:2})
+ assert.match(destination(d,shop),/木材 ×2.*木板 ×1.*接水增产/)
+ supply({gear:1,wood:4,fruit:2})
  s.order(1,0,'gear');advance(1.7)
- assert.equal(d.inv.gear,0);assert.equal(d.inv.gold,2)
- s.order(1,0,'fruit');advance(1.5)
- assert.equal(d.inv.fruit,2)
+ assert.equal(d.inv.gear,1);assert.ok(!d.inv.gold)
+ s.order(1,0,'wood');advance(1.4)
+ s.order(1,0,'wood');advance(1.4)
+ assert.equal(d.inv.wood,2);assert.equal(d.inv.board,1)
  const restored=resume(d)
- assert.equal(restored.inv.gold,2)
+ assert.equal(restored.inv.board,1)
  assert.ok(at(restored.w,1,0).again>restored.time)
- advance(43);s.order(1,0,'fruit');advance(1.4);assert.equal(d.inv.wood,3)
- supply({gear:1})
- d.time=125
- s.order(1,0,'gear');advance(1.5)
- assert.equal(d.inv.gear,1)
- assert.equal(d.inv.gold,2)
+ d.time=125;s.order(1,0,'wood');advance(1.5)
+ assert.equal(d.inv.wood,0);assert.equal(d.inv.board,2)
 })
