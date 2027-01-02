@@ -282,6 +282,44 @@ test('zoom changes the indoor viewport without stretching the grid or pulling a 
  }finally{setProjection(false)}
 })
 
+test('both room sizes stop at the side walls, slide along them and recover old wall saves in place',()=>{
+ const {s,d,o}=enter()
+ // Leave the two outside aisles clear like the room with the lamp by the bed.
+ assert.ok(s.indoor('move',6,-2,-6,o.revision))
+ for(const large of [false,true]){
+  if(large)expand(s)
+  const [w,h]=limits(o)
+  for(const sign of [-1,1]){
+   const edge=sign*w,r=d.p.inside
+   s.indoor('go',edge,-2);play(s,4)
+   assert.deepEqual([r.x,r.y],[edge,-2])
+   for(const dt of [1/60,.02,.05]){
+    for(let i=0;i<8;i++)s.tick(dt,[sign,0])
+    assert.equal(r.x,edge)
+    assert.equal(d.p.walking,false)
+   }
+   for(let i=0;i<14;i++)s.tick(.02,[sign,-1])
+   assert.equal(r.x,edge)
+   assert.ok(r.y< -2.7&&d.p.walking)
+   // Positions within the former foot-sized collision margin stay in their cell.
+   const legacy=loadData(saveData(d,true))
+   legacy.p.inside.x=edge+sign*.33
+   const restored=session(legacy)
+   assert.deepEqual([legacy.p.inside.x,legacy.p.inside.y],[edge,r.y])
+   restored.tick(.02,[-sign,0])
+   assert.ok(Math.abs(legacy.p.inside.x)<w)
+   s.indoor('go',0,-h);play(s,4)
+   for(let i=0;i<10;i++)s.tick(.02,[0,-1])
+   assert.ok(r.y>=-h-.25&&r.y<=-h)
+   s.indoor('go',1,0);play(s,4)
+   for(let i=0;i<10;i++)s.tick(.02,[0,1])
+   assert.ok(r.y<=.25&&r.y>=0)
+  }
+ }
+ s.indoor('exit');play(s,2)
+ assert.ok(!d.p.inside)
+})
+
 test('square room tiles and multi-cell furniture agree on collision, use and clearance',()=>{
  const {s,d,o,events}=enter()
  setProjection(false)

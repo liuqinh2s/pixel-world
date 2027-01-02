@@ -131,6 +131,25 @@ function roomLayer(o,m,sky,night){
  cabin(paint(layer),o,{...m,map:floorMap(m.s,m.v,m.h,x,y)},sky,night)
  return {img:layer.canvas,x,y}
 }
+// A side sitter's toes reach 18px from the chair centre. Set the whole
+// chair back in its cell if it faces straight into a wooden post.
+function chairInset(x,dir,l){
+ if(iso||dir==null)return 0
+ const dx=facing[dir][0]
+ return x===dx*l?-6*dx:0
+}
+function actorX(m,x,shift=0){
+ if(iso)return x+shift
+ // The post extends two pixels onto the floor and a headlamp reaches 14.
+ const limit=m.width/2-17
+ // Turn a guest's separation offset inwards over the last tile instead
+ // of letting it push them through the wall or snap to the other side.
+ if(shift){
+  const room=limit-Math.sign(shift)*(x-m.cx)
+  shift=Math.round(shift*clamp(2*room/m.s-1,-1,1))
+ }
+ return clamp(x+shift,m.cx-limit,m.cx+limit)
+}
 // The side profile bends five pixels forward of the hips. Put that bend
 // at the ten-pixel lip and follow the cushion's slope in diamond view.
 function seatOffset(dir){
@@ -154,7 +173,8 @@ export function roomScene(c){
  let cache,m,entities=[],room,poses=new Map()
  // Occupancy changes immediately on the host. Ease the single step between
  // the walkable neighbour and the seat in room space, even during zoom.
- function seating(people,pieces,time,reduced){
+ function seating(people,o,time,reduced){
+  const [l]=limits(o)
   const next=new Map()
   for(const a of people){
    const r=a.p.inside,old=poses.get(a.id)
@@ -164,7 +184,8 @@ export function roomScene(c){
    const t=start?Math.min(1,(time-start.time)/.18):1
    const k=(1-t)**2
    const x=r.x+((start?.x??r.x)-r.x)*k,y=r.y+((start?.y??r.y)-r.y)*k
-   const [u,v]=seatOffset(pieces[r.seat]?.[3])
+   const dir=o.pieces[r.seat]?.[3],[offset,v]=seatOffset(dir)
+   const u=offset+chairInset(r.x,dir,l)
    const ox=Math.round(u+((start?.ox??u)-u)*k),oy=Math.round(v+((start?.oy??v)-v)*k)
    const pose={x,y,ox,oy,seat:r.seat,serial:r.serial,start:t<1?start:null,lift:Math.round(Math.sin(Math.PI*t)*4),bent:t>.48}
    next.set(a.id,pose)
@@ -194,7 +215,8 @@ export function roomScene(c){
  }
  function piece(map,R,id,x,y,index,dir,clock,dish){
   const [sx,sy]=id==='bunk'?map(x-.5,y-.5):map(x,y)
-  return {id,x,y,sx,sy,index,dir,sprite:model(id,R,dir)??fixture(id,R,clock,dish,iso)}
+  const inset=id==='chair'?chairInset(x,dir,m.l):0
+  return {id,x,y,sx:sx+inset,sy,index,dir,sprite:model(id,R,dir)??fixture(id,R,clock,dish,iso)}
  }
  function drawPiece(g,a,now,reduced){
   const {sx:x,sy:y,sprite:t,sitter}=a
@@ -212,7 +234,7 @@ export function roomScene(c){
   const d=sim.data,p=d.p,o=currentHouse(d),r=p.inside
   if(!o)return
   const people=[{id:'local',p,job:sim.job},...(d.friends||[]).filter(a=>a.p.inside?.site===r.site)]
-  seating(people,o.pieces,time,reduced)
+  seating(people,o,time,reduced)
   m=roomGeometry(W,H,o,poses.get('local'))
   const {map,cx,cy}=m,g=paint(c),night=sim.timeOfDay()>=DUSK
   const token=[iso,o.level,o.style,sim.sky.weather,night].join()
@@ -231,7 +253,7 @@ export function roomScene(c){
     chair.sitter={...a,x:sx+pos.ox,y:sy+pos.oy-pos.lift,bent:pos.bent}
     continue
    }
-   entities.push({actor:a,sx:sx+pos.ox+(a.shift||0),sy:sy+pos.oy,lift:pos.lift})
+   entities.push({actor:a,sx:actorX(m,sx+pos.ox,a.shift),sy:sy+pos.oy,lift:pos.lift})
   }
   entities.sort((a,b)=>a.sy-b.sy||a.sx-b.sx)
   const focus=pointer?hit(...pointer,held?move:false):null

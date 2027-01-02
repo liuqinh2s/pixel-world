@@ -1,4 +1,4 @@
-import {at,cell,pass,key,put,R,dirs,project} from './world.js'
+import {at,cell,pass,key,put,R,dirs,project,clamp} from './world.js'
 
 // The front door is the exterior anchor. The five other masonry tiles and
 // the walkable doorstep reserve real terrain, including across save deltas.
@@ -88,6 +88,13 @@ function grid(o,skip=-1){
  return (x,y)=>Math.abs(x)<=w&&y<=0&&y>=-h&&!filled.has(coord(x,y))
 }
 const canStand=(clear,x,y)=>[.15,-.15].every(i=>[.15,-.15].every(j=>clear(Math.round(x+i),Math.round(y+j))))
+// Furniture only needs foot clearance. At the walls leave half a tile
+// for the head and pack, and a quarter tile for the feet and their shadow.
+// Every cell centre remains reachable, including the doorstep and corners.
+function roomPoint(o,x,y){
+ const [w,h]=limits(o)
+ return [clamp(x,-w,w),clamp(y,-h-.25,.25)]
+}
 // Flood from a fixed cell. Calibrated to the same corner clearance as the
 // analogue controls so a new piece cannot seal a cupboard or trap anyone.
 function spread(o,x,y){
@@ -170,6 +177,8 @@ export function household(d,{stop,fx,msg,sound,plenty,pay,supplied}){
    delete r.seat;delete r.from
   }
   if(!Number.isFinite(r.x)||!Number.isFinite(r.y)||!canStand(grid(o),r.x,r.y))r.x=r.y=0
+  // Old saves can be standing partway into a post. Keep their floor cell.
+  else [r.x,r.y]=roomPoint(o,r.x,r.y)
  }
  validate()
  function enter(o){
@@ -290,11 +299,12 @@ export function household(d,{stop,fx,msg,sound,plenty,pay,supplied}){
    if(!manual&&len<1e-5){path.shift();continue}
    const f=(manual?budget:Math.min(budget,len))/(len||1),a=r.x,b=r.y
    if(!manual&&!ok(x,y)){cancel();break}
-   if(ok(a+dx*f,b))r.x+=dx*f
-   if(ok(r.x,b+dy*f))r.y+=dy*f
+   const [nextX,nextY]=roomPoint(o,a+dx*f,b+dy*f)
+   if(ok(nextX,b))r.x=nextX
+   if(ok(r.x,nextY))r.y=nextY
    const moved=Math.hypot(r.x-a,r.y-b)
    if(moved<1e-7){cancel();break}
-   const [u,v]=project(dx,dy)
+   const [u,v]=project(r.x-a,r.y-b)
    if(u)p.flip=u<0
    p.face=Math.abs(u)>.9*Math.abs(v)?1:v<0?2:0
    p.step+=moved*1.65;p.walking=true;budget-=moved

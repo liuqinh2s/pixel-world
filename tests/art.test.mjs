@@ -428,6 +428,56 @@ test('continuous lodge pinch keeps one floor layer aligned with furniture, taps 
  }
 })
 
+test('walking, turning and sitting beside either post keep the whole sprite on the room side',t=>{
+ raster(t)
+ const start=iso
+ t.after(()=>setProjection(start))
+ setProjection(false)
+ const d=homesteadStart(),s=session(d),p=d.p
+ const play=()=>{for(let i=0;i<130;i++)s.tick(.02)}
+ s.order(1,1,'lodge');play()
+ s.order(1,2,'hand');play()
+ const o=at(d.w,1,1),canvas=destination(),scene=roomScene(canvas.getContext('2d'))
+ const frames=[]
+ canvas.capture=(img,x,y)=>{if(img.width===128&&img.height===110)frames.push({img,x,y})}
+ const check=(sign,W,H)=>{
+  frames.length=0
+  scene.draw(s,W,H,1,null,null,true)
+  const [wall]=scene.screen({x:sign*4.5,y:-2})
+  assert.equal(frames.length,1+d.friends.length)
+  for(const {img,x} of frames){
+   let outer=-Infinity
+   for(let i=3;i<img.pixels.length;i+=4)if(img.pixels[i])outer=Math.max(outer,sign*(x+(i-3)/4%img.width-wall))
+   assert.ok(Number.isFinite(outer)&&outer< -2,'stay clear of the inner two pixels of timber')
+  }
+ }
+ for(const sign of [-1,1]){
+  const edge=4*sign
+  s.indoor('go',edge,-2);play()
+  for(let i=0;i<10;i++)s.tick(.02,[sign,0])
+  d.friends=[{id:'guest',p:{...p,inside:{...p.inside}},shift:17*sign}]
+  for(const flip of [false,true])for(const hair of [3,4]){
+   p.look={...p.look,hair,hairColor:7,glasses:2,bag:2}
+   p.worn.head=hair===3?{id:'miner'}:null
+   Object.assign(p,{walking:true,face:1,flip})
+   for(let n=0;n<8;n++){
+    p.step=n/.4/8
+    check(sign,225,390)
+   }
+  }
+  d.friends=[]
+  s.indoor('go',0,-2);play()
+  assert.ok(s.indoor('place',4,[edge,-2],sign<0?1:3,o.revision))
+  s.indoor('go',edge,-2);play()
+  assert.equal(p.inside.seat,4)
+  check(sign,440,320)
+  const {img,x,y}=frames[0]
+  const toe=img.pixels.findLastIndex((a,i)=>a&&i%4===3)
+  assert.equal(scene.hit(x+Math.floor(toe/4)%img.width,y+Math.floor(toe/4/img.width)).index,4)
+  s.indoor('stand')
+ }
+})
+
 test('side seats keep shins outside the cushion and boots tappable through meals and reloads',t=>{
  raster(t)
  const start=iso
