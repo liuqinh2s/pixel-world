@@ -61,15 +61,19 @@ export function advance(sim,seconds,input,paused){
 // backups otherwise easily exhaust mobile storage after the map expansion.
 const originals=new WeakMap()
 function remember(w){
- originals.set(w,Object.fromEntries(Object.entries(w.nodes).map(([k,o])=>[k,o.t])))
+ const cells=Object.keys(w.nodes).map(Number),types=[]
+ for(const k of cells)types[k]=w.nodes[k].t
+ originals.set(w,{cells,types})
  return w
 }
+// A removed delta means "restore the seeded tile", including empty ground.
+export const originalType=(w,k)=>originals.get(w)?.types[k]
 function changes(w){
- const base=originals.get(w),nodes={}
- for(const k in base)if(!w.nodes[k])nodes[k]=null
- for(const k in w.nodes){
-  const o=w.nodes[k]
-  if(base[k]!==o.t||Object.keys(o).length>3)nodes[k]=o
+ const {cells,types}=originals.get(w),nodes={}
+ for(const k of cells)if(!w.nodes[k])nodes[k]=null
+ for(const o of Object.values(w.nodes)){
+  const k=key(o.x,o.y)
+  if(types[k]!==o.t||Object.keys(o).length>3)nodes[k]=o
  }
  return nodes
 }
@@ -80,7 +84,12 @@ export function newGame(seed,firstSeason=0){
  reveal(w,p)
  return {w,p,firstSeason,log:newLog(),loot:[],falls:[],inv:{},kit:Object.fromEntries(Object.keys(tools).map(id=>[id,[]])),slots:[],time:0,started:false,dead:false,guide:0,stats:{eaten:0,fires:0,digs:0,laid:0},home:null}
 }
-export function saveData({w,p,log,inv,kit,slots,time,started,dead,guide,stats,home,firstSeason,loot,falls},compact=false){
+export function saveData(data,compact=false){
+ return JSON.stringify(worldState(data,compact))
+}
+// The room encoder serializes immediately. Keep transient references local
+// to that call and avoid a save / parse round trip for each outgoing frame.
+export function worldState({w,p,log,inv,kit,slots,time,started,dead,guide,stats,home,firstSeason,loot,falls},compact=false){
  let seen
  if(compact){
   const runs=[]
@@ -91,7 +100,7 @@ export function saveData({w,p,log,inv,kit,slots,time,started,dead,guide,stats,ho
   }
   seen={runs}
  }else seen=Array.from(w.seen)
- return JSON.stringify({v:ARCHIVE,legacy:w.legacy,classic:w.classic,delta:true,eco:w.eco,log,kit,slots,seed:w.seed,nodes:changes(w),seen,edits:w.edits,p,inv,time,started,dead,guide,stats,home,firstSeason,loot,falls})
+ return {v:ARCHIVE,legacy:w.legacy,classic:w.classic,delta:true,eco:w.eco,log,kit,slots,seed:w.seed,nodes:changes(w),seen,edits:w.edits,p,inv,time,started,dead,guide,stats,home,firstSeason,loot,falls}
 }
 export function loadData(str){
  const o=migrateMap(JSON.parse(str))
@@ -496,10 +505,13 @@ export function session(data,event=()=>{}){
   if(added<1){msg(name(o.t)+'已满 · 没有消耗燃料');return false}
   const cold=!o.fuel,shown=Math.ceil(o.fuel+added)-Math.ceil(o.fuel)
   take(data,id);o.fuel+=added;data.started=true
+  // Normal stoking feeds large logs in stages. Burning valuable equipment
+  // is still a deliberate, high-heat action from the confirmation menu.
+  if(o.t==='campfire'&&o.fuel>=100)o.banked=quickFuel(id)
   if(o.t==='sprinkler'){sound('snap');msg('燃料 '+Math.ceil(o.fuel)+' 秒'+(o.off?' · 点灭火器开机':''))}
   else{
    fx('burst',{x:o.x,y:o.y,t:'ignite'});sound(cold?'ignite':'stoke')
-   msg(o.t==='campfire'&&o.fuel>=100?'营火过旺！火星会引燃周围':name(id)+' +'+shown+' 秒 · '+levels[fireLevel(o.fuel)].title+' '+Math.ceil(o.fuel/burnRate(sky))+' 秒')
+   msg(o.banked?'已分批添柴 · 还可燃烧 '+Math.ceil(o.fuel/burnRate(sky))+' 秒':o.t==='campfire'&&o.fuel>=100?'营火过旺！火星会引燃周围':name(id)+' +'+shown+' 秒 · '+levels[fireLevel(o.fuel)].title+' '+Math.ceil(o.fuel/burnRate(sky))+' 秒')
   }
   fx('save');return true
  }
@@ -1310,9 +1322,13 @@ export function session(data,event=()=>{}){
   }
   return best
  }
- function walk(dx,dy,dt,auto,dash=false){
-  let v=p.aboard?5:3.9*(!w.eco.ice&&!cell(w,p.x,p.y)?.65:cell(w,p.x,p.y)===4?.79:1),l=Math.hypot(dx,dy)||1
+ function stride(){
+  let v=p.aboard?5:3.9*(!w.eco.ice&&!cell(w,p.x,p.y)?.65:cell(w,p.x,p.y)===4?.79:1)
   if(!p.aboard&&p.worn.body?.id==='hauler')v*=.91
+  return v
+ }
+ function walk(dx,dy,dt,auto,dash=false){
+  let v=stride(),l=Math.hypot(dx,dy)||1
   const [u,vv]=project(dx,dy)
   if(u!==0)p.flip=u<0
   p.face=Math.abs(u)>Math.abs(vv)*.9?1:vv<0?2:0
@@ -1360,6 +1376,7 @@ export function session(data,event=()=>{}){
    if(lastSecond%DAY===NIGHT&&!litHere())msg(inv.lantern?'天黑了，拿起提灯照路':'天黑了，靠近火光或点火把')
    if(lastSecond%DAY===0&&lastSecond)msg(seasonNames[sky.season]+' · '+weatherNames[sky.weather]+' · 第 '+day()+' 天')
   }
+  if(!secondary)fauna.avoid(sky,combat.engaged)
   if(data.dead){
    if(!secondary)watch.tick(dt)
    drift(data,dt,input,revive,sound);return
@@ -1533,6 +1550,7 @@ export function session(data,event=()=>{}){
    sky=climate(data)
    if(rebuild)lights.splice(0,lights.length,...Object.values(w.nodes).filter(o=>isHearth(o.t)||o.t==='lamp'))
   },trackQuest:book.trackQuest,claimQuest:book.claimQuest,repair,clearRuin,get counter(){return !!counter},warning,dodge,stalk,assembly,inlay,withdraw,gatherNearby,attack,...bags,fits:(id,cost=recipes[id].cost)=>fits(data,id,{cost,qty:recipes[id].qty}),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,revive,lightTorch,plenty,timeOfDay,day,dark,
+  get leg(){return p.walking&&route.length&&!p.aboard?[...route[0],stride()]:null},
   get job(){return job},get target(){return target},get shades(){return shades},get lit(){return litHere()},get hurt(){return hurt},
   get byFire(){return fireNearby()},get fireVolume(){return fireVolume()}}
 }

@@ -1,4 +1,4 @@
-import {DAY,NIGHT,newGame,session,saveData,loadData} from './game.js'
+import {DAY,NIGHT,newGame,session,saveData,loadData,worldState} from './game.js'
 import {actors,applyOrder} from './orders.js'
 import {pass,cell,at,pathTo} from './world.js'
 import {restoreTools} from './gear.js'
@@ -68,7 +68,7 @@ function actorState(s){
  const j=s.job&&limitKeys(s.job,['x','y','mode','item','tool','progress','dx','dy','count','length','perfect','hit','filling'])
  const swing=s.combat.swing&&limitKeys(s.combat.swing,['id','start','progress','dx','dy','x','y'])
  return {p:limitKeys(p,['x','y','look','flip','walking','step','face','worn','hand','umbrella','lantern','torch','aboard','spirit','hp','heat','wet','veil']),
-  job:j,swing,repel:s.repel,fishing:s.fishing,hurt:s.hurt}
+  leg:s.leg,job:j,swing,repel:s.repel,fishing:s.fishing,hurt:s.hurt}
 }
 export function hostParty(save,name,handle,changed=()=>{}){
  const d=save.world,roster=new Map(),rest=new Map(save.players),resumes=new Map()
@@ -127,19 +127,20 @@ export function hostParty(save,name,handle,changed=()=>{}){
   handle('note',{text:r.name+' 离开了营地'});changed()
  }
  function receive(guests,now,paused=false){
+  let changedInput=false
   for(const id of roster.keys())if(!guests.some(r=>r.id===id))disconnect(id)
   for(const {id,packet:p,age} of guests){
    if(!/^[a-f0-9]{64}$/.test(id)||!p||p.v!==1||!Array.isArray(p.ops)||typeof p.run!=='string'||!/^[a-f0-9]{16}$/.test(p.run))continue
    const r=roster.get(id)||connect(id,p)
    if(!r)continue
-   if(r.run!==p.run){r.run=p.run;r.ack=0;r.events=[];r.event=0;r.sim.stop()}
+   if(r.run!==p.run){changedInput=true;r.run=p.run;r.ack=0;r.events=[];r.event=0;r.sim.stop()}
    r.events=r.events.filter(([i])=>i>p.seen)
    r.last=now-age;r.dir=Array.isArray(p.dir)&&p.dir.length===2&&p.dir.every(v=>Number.isFinite(v)&&Math.abs(v)<10000)?p.dir:null
    r.gather=p.gather!==false;r.hold=!!p.hold
    if(paused||age>5000){r.dir=r.tap=null;r.hold=false;continue}
    for(const action of p.ops.slice(0,32)){
     if(!Array.isArray(action)||action[0]!==r.ack+1)continue
-    r.ack=action[0]
+    r.ack=action[0];changedInput=true
     try{
      const cmd=action[1]
      if(Array.isArray(cmd)&&cmd[0]==='step'&&cmd.length===3&&cmd.slice(1).every(n=>Number.isFinite(n)&&Math.abs(n)<=10000)){
@@ -153,6 +154,7 @@ export function hostParty(save,name,handle,changed=()=>{}){
    }
    organize(r.sim.data)
   }
+  return changedInput
  }
  function tick(dt,dir,now){
   hub.steered.clear()
@@ -174,7 +176,7 @@ export function hostParty(save,name,handle,changed=()=>{}){
  function frame(paused){
   assign()
   const players=renderList(),states={}
-  const world=JSON.parse(saveData(d,true))
+  const world=worldState(d,true)
   for(const k of ['p','inv','stats','home','dead','kit','slots'])delete world[k]
   world.log={dens:d.log.dens,lightship:d.log.lightship}
   for(const [id,r] of roster)if(id!=='host'){

@@ -59,8 +59,8 @@ export function drawTreeFall(g,x,y,f,time,season,variant){
 }
 export function farm(g,x,y,o,sky){
  if(o.moist>0||sky.wet){
-  g.ellipse(x,y,11,8,'#381c3366')
-  g.box(x-6,y+5,3,1,'#e4b289');g.dot(x+5,y-5,'#fff2c2')
+  const r=(o.x*31+o.y*17)&7
+  g.box(x-9+r,y+4,3,1,'#b3896a');g.dot(x+6,y-6+r,'#edd4a1')
  }
  if(!o.crop)return
  const stage=o.t==='ripe'?3:o.growth>.52?2:o.growth>.13?1:0

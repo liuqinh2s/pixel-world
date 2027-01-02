@@ -2,7 +2,7 @@ import {inLight} from './voyage.js'
 import {sediment,radius} from './tide.js'
 import {lampRadius} from './arsenal.js'
 import {fireRadius} from './hearth.js'
-import {residents} from './wilds.js'
+import {residents,observers,closest} from './wilds.js'
 // Ecology uses the game clock and integer cells, so sleep, pause, save and projection
 // changes do not cause a separate world to appear under the camera.
 import {at,cell,pass,put,key,xy,hash,clamp,treeTypes,dirs,R} from './world.js'
@@ -277,16 +277,17 @@ export function nature(data,lights,event){
  }
  function fauna(sky,now){
   const tw=now%DAY,night=tw>=121||sky.wet,visitors=e.visitors
-  const all=Object.values(w.nodes).filter(o=>near(o,p,20)||o.born!=null&&!o.wild||o.t==='bed'||o.t==='bush')
+  const people=observers(data),local=(o,r)=>people.some(q=>near(o,q,r))
+  const all=Object.values(w.nodes).filter(o=>local(o,20)||o.born!=null&&!o.wild||o.t==='bed'||o.t==='bush')
   residents(data,all,sky,now,bright)
   const damp=all.filter(o=>o.t==='stump'&&o.rot>15||o.t==='bed'&&o.crop)
-  const hosts=all.filter(o=>o.t==='reed'&&near(o,p,19)).sort((a,b)=>dist(a,p)-dist(b,p))
+  const hosts=all.filter(o=>o.t==='reed'&&local(o,19)).sort((a,b)=>dist(a,closest(people,a.x,a.y))-dist(b,closest(people,b.x,b.y)))
   const point=o=>({x:o.x,y:o.y})
   function attract(kind,o,food,r){
    if(visitors.length>=72||visitors.some(a=>a.kind===kind&&!a.leaving&&near(a.home,o,r)))return
    visitors.push({kind,home:point(o),...point(o),food:food?point(food):null,since:now,wait:now+2})
   }
-  if(night)for(const o of lights)if(o.t==='lamp'&&!o.prism&&!o.off&&near(o,p,20))attract('moth',o,null,1)
+  if(night)for(const o of lights)if(o.t==='lamp'&&!o.prism&&!o.off&&local(o,20))attract('moth',o,null,1)
   if(!sky.cold){
    for(const o of hosts){
     const edge=dirs.map(([i,j])=>({x:o.x+i,y:o.y+j})).filter(a=>inside(a.x,a.y)&&!cell(w,a.x,a.y))
@@ -297,19 +298,19 @@ export function nature(data,lights,event){
     if(sky.season!==1&&tw<110&&sky.weather!=='storm'&&edge.length>=2&&
        hosts.some(b=>b!==o&&b.t==='reed'&&near(o,b,3.3))){
      const perch=edge.find(a=>fishWater(a.x,a.y)&&!near(a,p,1.6))
-     if(perch)attract('egret',o,perch,7)
+     if(perch&&!local(o,2.65))attract('egret',o,perch,7)
     }
    }
    if(now%13===0)for(const o of damp){
     const s=survey(o.x,o.y,sky)
-    if(s.moist>64&&s.canopy&&near(o,p,20))attract('snail',o,null,2.1)
+    if(s.moist>64&&s.canopy&&local(o,20))attract('snail',o,null,2.1)
    }
   }
   for(let i=visitors.length-1;i>=0;i--){
    const a=visitors[i],h=a.home,t=at(w,h.x,h.y)
    if(a.leaving){if(now>=a.until)visitors.splice(i,1);continue}
    if(a.resident)continue
-   if(!near(h,p,23)){visitors.splice(i,1);continue}
+   if(!local(h,23)&&!local(a,20)){visitors.splice(i,1);continue}
    function depart(){a.from=point(a);a.leaving=now;a.until=now+3}
    function next(o,secs){a.from=point(a);Object.assign(a,point(o));a.move=now;a.stop=now+secs;a.wait=a.stop+1}
    if(a.kind==='moth'){
@@ -318,16 +319,22 @@ export function nature(data,lights,event){
     if(!night&&!moonlit(h.x,h.y)||sky.cold||t?.t!=='reed'||!water(a.food.x,a.food.y)||bright(a.food.x,a.food.y,true,true)||bright(h.x,h.y,true,true))depart()
    }else if(a.kind==='frog'){
     if(sky.cold||at(w,a.food.x,a.food.y)?.t!=='reed'||!water(h.x,h.y)){depart();continue}
+    if(a.dash>now||a.dash&&a.wait>now)continue
     const prey=visitors.find(b=>(b.kind==='snail'||b.kind==='moth')&&!b.leaving&&near(b,a.food,3.2))
     if(prey){
      next(prey,.7);prey.leaving=now;prey.until=now+1;a.meal=now
      const plant=at(w,prey.x,prey.y);if(plant)delete plant.grazed
-    }else if(now>=a.wait){next(near(a,h,.1)?a.food:h,.6);a.wait=now+4}
+    }else if(now>=a.wait&&!local(h,2.25)&&!local(a.food,2.25)){
+     const goal=near(a,h,.1)?a.food:h
+     const step=dist(a,goal)>1.6?dirs.map(([i,j])=>({x:a.x+i,y:a.y+j})).filter(b=>!local(b,2.25)&&(water(b.x,b.y)||pass(w,b.x,b.y))).sort((i,j)=>dist(i,goal)-dist(j,goal))[0]:goal
+     if(step)next(step,.6)
+     a.wait=now+4
+    }
    }else if(a.kind==='snail'){
     if(!t||sky.cold||survey(h.x,h.y,sky).moist<55){depart();continue}
     if(now-a.since>=3)t.grazed=now+4
    }else if(a.kind==='egret'){
-    if(t?.t!=='reed'||sky.season===1||sky.cold||tw>=110||sky.weather==='storm'||near(a,p,1.34)||!fishWater(a.food.x,a.food.y)){depart();continue}
+    if(t?.t!=='reed'||sky.season===1||sky.cold||tw>=110||sky.weather==='storm'||!fishWater(a.food.x,a.food.y)){depart();continue}
     if(now-a.since<4)continue
     if(!a.move)next(a.food,1)
     else if(now>=(a.meal||a.since)+16){

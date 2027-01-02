@@ -73,7 +73,7 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
    sound('quench');fx('burst',{x:o.x,y:o.y,t:'water'});msg('火灭了')
   }
  }
- const dry=o=>o&&!o.burn&&!o.charred&&kindling(o.t)&&(e.soil[key(o.x,o.y)]?.wet||0)<=40
+ const dry=o=>o&&!o.burn&&!o.charred&&kindling(o.t)&&!(['bed','ripe'].includes(o.t)&&o.moist>0)&&(e.soil[key(o.x,o.y)]?.wet||0)<=40
  function smoke(o,cause,silent){
   if(!dry(o))return
   // Moving water wets both banks. Rain pools and winter ice cannot
@@ -175,7 +175,8 @@ export function vegetationFire(data,lights,eco,{sound,fx,msg,removeHost,edit}){
    if(!isHearth(f.t))continue
    const before=f.fuel
    f.fuel=Math.max(0,f.fuel-dt*burnRate(sky))
-   if(f.t==='campfire'&&f.fuel>=100&&!sky.wet&&!sky.snow&&!(f.spark>data.time)){
+   if(f.banked&&f.fuel<100)delete f.banked
+   if(f.t==='campfire'&&!f.banked&&f.fuel>=100&&!sky.wet&&!sky.snow&&!(f.spark>data.time)){
     spread(f,silent);f.spark=data.time+4
    }
    if(!f.fuel){

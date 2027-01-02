@@ -297,3 +297,23 @@ test('field grass stays short and reed plumes are tall, legible and inside their
   }
  }
 })
+
+import {soilPixels} from '../dist/farm-art.js'
+test('tilled plots join without gridded seams and round off exposed and missing corners',()=>{
+ const alpha=(tile,x,y)=>tile.data[4*(x+y*tile.width)+3]
+ const tile=m=>soilPixels(0,0,m,false,false)
+ const island=tile(0),bend=tile(1|4),middle=tile(255)
+ assert.equal(alpha(island,14,14),255)
+ assert.equal(alpha(island,2,2),0)
+ assert.equal(alpha(bend,27,27),0)
+ assert.equal(alpha(middle,27,27),255)
+ assert.notDeepEqual(island.data,soilPixels(5,5,0,false,false).data)
+ const left=tile(1),right=soilPixels(1,0,2,true,false)
+ for(let i=7;i<21;i++){
+  assert.equal(alpha(left,27,i),255);assert.equal(alpha(right,0,i),255)
+ }
+ // Projected cells abut along a sloping edge, including the diamond tips.
+ const iso=soilPixels(0,0,255,true,true)
+ for(let y=12;y<24;y++)for(let x=24;x<48;x++)
+  assert.equal(alpha(iso,x,y)+alpha(iso,x-24,y-12),255)
+})

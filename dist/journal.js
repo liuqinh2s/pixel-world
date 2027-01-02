@@ -1,22 +1,22 @@
 import {DAY,crops} from './seasons.js'
 // id, label, tracked counter, target, icon, instructions, reward, category
 export const quests=[
- ['gather','捡枯枝和碎石','supplies',2,'stick','空手点地上的枯枝和碎石，各捡一次。树枝和燧石可以做斧头。',['fiber',2],'hand'],
- ['chop','拿石斧砍树','chopped',1,'axe','在制作的随手页做石斧，选中后点树。等树倒下，靠近拾取木材。',['stick',2],'hand'],
- ['light','点起第一堆火','lit',1,'campfire','割草拿干草，用 3 干草和 2 木材做营火。找空地放下，夜晚记得添柴。',['wood',2],'hand'],
- ['till','用石锄开一块田','tilled',1,'hoe','捡枯枝和碎石。在农耕页做石锄，在水边的草甸或林地上点一下，也可以拖出整行。',['carrotSeed',2],'farm'],
- ['sow','播下第一颗种子','sown',1,'carrotSeed','第一次割草可得两颗胡萝卜种子。拿起种子点空田，或直接空手点田选种。',['stone',2],'farm'],
+ ['gather','捡枯枝和碎石','supplies',2,'stick','空手捡枯枝和地上的小碎石。灰色大岩石要用石镐。联机可以分头捡，奖励各领一份。',['fiber',2],'hand'],
+ ['chop','拿石斧砍树','firstTree',1,'axe','在制作的随手页做石斧，选中后点树。等树倒下，靠近拾取木材。',['stick',2],'hand'],
+ ['light','点起第一堆火','lit',1,'campfire','割草后用 3 干草和 2 木材做营火。空地上点火即可。营火只能烧一阵，入夜前备好木材或火把。',['wood',2],'hand'],
+ ['till','用石锄开一块田','tilled',1,'hoe','用 2 树枝、1 燧石做石锄。在水边的草甸或林地点地，拖动连锄三格。给水泵、喷头和箱子留空位。',['carrotSeed',2],'farm'],
+ ['sow','播下第一颗种子','sown',1,'carrotSeed','首次割草和开田领奖都给胡萝卜种子。拿种子拖过空田，一次种三格正好浇一壶。',['stone',2],'farm'],
  ['water','给作物浇水','wetCrop',1,'can','做浇水壶，点湖面装水，再点播过种的田。湿润的土颜色更深。下雨和接通洒水器也能补水。',['fiber',3],'farm'],
- ['pick','收获第一茬','picked',1,'veg','泥土变浅就要补水。空手点田可以看进度，有金色闪光时再点收获。收下的种子可以继续播种。',['tomatoSeed',2],'farm'],
- ['science','建齿轮研究台','bench',1,'bench','用石镐开采有金纹的矿石，凑齐 4 木材、4 碎石、1 金块。在科技页做研究台，摆到基地。',['rope',2],'tech'],
- ['store','放一个储物箱','storage',1,'chest','在研究台旁精炼两块木板，在营地页做储物箱，放在田边。点箱子打开，存入同类可以一次放好收获。',['wood',3],'camp'],
+ ['pick','收获第一茬','picked',1,'veg','空手点田看进度，土变浅就补水。等菜时做石镐，去敲金纹矿石。金光闪起就收菜，吃一份再留种播下。',['tomatoSeed',2],'farm'],
+ ['science','建齿轮研究台','bench',1,'bench','用 2 树枝、2 燧石做石镐，采金纹矿石。凑齐 4 木材、4 碎石、1 金块，做研究台放在田边。',['rope',2],'tech'],
+ ['store','放一个储物箱','storage',1,'chest','在研究台旁用 8 木材连做储物箱。放到田边，箱子上下左右留一格给收种机。队友也能放入食物和建材。',['wood',3],'camp'],
  ['waterway','在岸边安水泵','pump',1,'pump','靠近研究台，在农耕页做水轮泵。沿湖岸或已通水的沟放置，进水口要和水面共边。',['pipe',2],'farm'],
  ['spray','让洒水器通水','heads',1,'sprayer','从水轮泵沿格子直边铺输水管，末端放洒水器。管中蓝线亮起表示通水。水泵也可以紧挨喷头。',['cornSeed',2],'farm'],
  ['irrigate','让管网浇到庄稼','irrigated',1,'pipe','在通水的洒水器周围八格内锄地播种，等水珠落上田。斜角的管道不能接通。',['pumpkinSeed',2],'farm'],
- ['pot','支起烹饪锅','pot',1,'pot','用火把点燃远离营地的一棵树，熄灭后拾取木炭。靠近研究台做锅并放下。',['wood',3],'camp'],
+ ['alchemy','建蒸汽炼金炉','lab',1,'lab','靠近研究台，用 16 木材、12 碎石和 4 金块连做炼金炉。白天拿齿轮找猪人房换金，也能在活水沟淘金。',['gear',1],'tech'],
+ ['auto','自动收种并入箱','automated',1,'reaper','先领炼金炉任务的齿轮。再备 12 木材、3 碎石、2 金块，在炉旁连做收种机。紧贴箱子直边摆放，覆盖两格内的田，收成入箱后会复种。',['circuit',1],'farm'],
+ ['pot','支起烹饪锅','pot',1,'pot','晴天拿火把点燃远离营地的孤树。烧尽后收炭，攒 6 木炭、6 树枝、9 碎石，靠近研究台连做烹饪锅。',['wood',3],'camp'],
  ['soup','开锅取一次菜','cooked',1,'meal','空手点锅，放 4 份食材，用 1 木材生火。听见铃声后再点锅直接取菜。',['turnipSeed',2],'camp'],
- ['alchemy','建蒸汽炼金炉','lab',1,'lab','在研究台旁精炼木板、石砖和电子元件。材料够时可以连做，在基地放下炼金炉。',['gear',1],'tech'],
- ['auto','自动收种并入箱','automated',1,'reaper','在炼金炉旁制作收种机。和箱子共边摆放，让成熟作物落在机器周围两格内。箱满就停，腾出格子会继续。',['circuit',1],'farm'],
  ['diverse','收获五种作物','variety',5,'pumpkin','胡萝卜、番茄、玉米、南瓜、雪萝卜各收获一次。杂种子可以试种新作物，喂笼中鸟也能换种子。',['gold',2],'farm'],
  ['network','同时接通三台洒水器','heads',3,'rotor','水管可以分叉，一台水泵能带多台喷头。旋臂洒水器能浇 5×5 格。',['board',3],'farm'],
  ['village','为邻居造一间房','village',1,'pigHouse','在炼金炉旁学做猪人房或兔人房，在营地放下。白天找猪人换货，黄昏后找兔人。',['silk',3],'camp'],
@@ -46,7 +46,7 @@ export const badges=[
  ['veteran','岁月有痕','days',24,'tent','世界度过两年'],
  ['complete','荒野开拓者','finished',quests.length,'star','完成全部任务']
 ]
-const shared=new Set(['lit','tilled','sown','wetCrop','picked','storage','bench','pump','heads','irrigated','pot','cooked','lab','automated','variety','village','altar','days'])
+const shared=new Set(['supplies','firstTree','lit','tilled','sown','wetCrop','picked','storage','bench','pump','heads','irrigated','pot','cooked','lab','automated','variety','village','altar','days'])
 export const teamGoal=q=>shared.has(q[2])
 export function tracked(d){
  const b=d.stats.book
@@ -74,7 +74,12 @@ export function journal(d,{stow,fx,sound,msg}){
   const f=w.eco.farm||{}
   if(inv.stick||inv.axe||s.chopped)v.sticks=1
   if(inv.flint||inv.axe||s.chopped)v.flints=1
-  peak('supplies',(v.sticks||0)+(v.flints||0))
+  // A group can divide the first tools and gathering. Only the starter
+  // objectives are pooled. The ten-tree badge stays personal.
+  if(v.sticks)f.foundStick=1
+  if(v.flints)f.foundFlint=1
+  if(s.chopped)f.firstTree=1
+  peak('supplies',(f.foundStick||0)+(f.foundFlint||0))
   peak('lit',s.fires||f.campfire||f.fire)
   peak('storage',f.chest||f.vault||f.cellar)
   peak('village',f.pigHouse||f.hareHouse)

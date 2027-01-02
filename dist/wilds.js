@@ -61,17 +61,36 @@ export function homeInfo(o,now){
  if(o.t==='apiary')return (o.honey?'可取蜂蜜 ×'+o.honey+'。':'')+tip
  return tip
 }
+// Alert distance, distance before resting, burst speed (tiles per second).
+export const flight={
+ rabbit:[3.05,4.35,6.4],turkey:[2.9,4.15,6.1],mole:[2.45,3.6,5.6],
+ yak:[2.8,4.25,5.1],frog:[2.25,3.3,5.25],
+ pig:[1.95,2.95,4.65],hare:[2.45,3.6,5.45],fin:[2.15,3.2,4.85]
+}
+export const observers=({p,group})=>[p,...(group?.others(p)||[])].filter(b=>!b.spirit)
+export function closest(people,x,y){
+ let best=Infinity,q
+ for(const p of people){
+  const d=(x-p.x)**2+(y-p.y)**2
+  if(d<best){best=d;q=p}
+ }
+ return q
+}
+export const wary=(a,people,x,y)=>flight[a.kind]&&people.some(p=>(p.x-x)**2+(p.y-y)**2<flight[a.kind][0]**2)
 export function interpolate(a,time){
  const u=a.stop>a.move?clamp((time-a.move)/(a.stop-a.move),0,1):1
- const f=u*u*(3-2*u)
- return a.from&&u<1?[a.from.x+(a.x-a.from.x)*f,a.from.y+(a.y-a.from.y)*f,u]:[a.x,a.y,1]
+ const f=a.dash>time?u:u*u*(3-2*u)
+ const x=a.from&&u<1?a.from.x+(a.x-a.from.x)*f:a.x
+ const y=a.from&&u<1?a.from.y+(a.y-a.from.y)*f:a.y
+ return [x+(a.offset?.x||0),y+(a.offset?.y||0),u]
 }
 const point=o=>({x:o.x,y:o.y})
 const near=(a,b,r)=>Math.abs(a.x-b.x)<=r&&Math.abs(a.y-b.y)<=r&&(a.x-b.x)**2+(a.y-b.y)**2<=r*r
 export function residents(data,all,sky,now,bright){
  const {w,p}=data,list=w.eco.visitors
+ const people=observers(data),local=(o,r)=>people.some(q=>near(o,q,r))
  const dusk=now%DAY>=121,day=!dusk&&!sky.wet&&!sky.cold
- const flowers=all.filter(o=>o.t==='flower'&&near(o,p,24))
+ const flowers=all.filter(o=>o.t==='flower'&&local(o,24))
  const beds=all.filter(o=>(o.t==='bed'&&o.crop||o.t==='bush')&&!o.pollinated)
  const occupied=new Set()
  for(const a of list)if(!a.leaving)occupied.add(a.kind+key(a.home.x,a.home.y))
@@ -86,7 +105,7 @@ export function residents(data,all,sky,now,bright){
  }
  function visit(a){
   const h=a.home,o=at(w,h.x,h.y),kind=a.kind
-  if(!o||resident[o.t]!==kind||paused(o,kind)||!near(h,p,22)){
+  if(!o||resident[o.t]!==kind||paused(o,kind)||!local(h,22)&&!local(a,20)){
    a.leaving=now;a.until=now+2;return
   }
   if(now<a.wait||a.warn)return
@@ -127,21 +146,26 @@ export function residents(data,all,sky,now,bright){
    if(door)goal(a,{x:h.x+door[0],y:h.y+door[1]},.64)
    return
   }
-  const flee=near(p,a,1.75)&&['rabbit','turkey','mole'].includes(kind)
-  if(!flee&&r<.26)return
+  const roaming=flight[kind]&&!near(a,h,2.9)
+  if(!roaming&&r<.26)return
   const options=[]
   for(let n=0;n<8;n++){
    const [i,j]=dirs[(n+turn)%8],x=a.x+i,y=a.y+j
-   if(!near({x,y},h,kind==='bat'?3.9:2.9))continue
+   if(!roaming&&!near({x,y},h,kind==='bat'?3.9:2.9)||wary(a,people,x,y))continue
    if(kind!=='bat'&&(!pass(w,x,y)||!cell(w,x,y)||i&&j&&(!pass(w,x,a.y)||!pass(w,a.x,y))))continue
    if(kind==='bat'&&bright(x,y))continue
    options.push({x,y})
   }
-  if(flee)options.sort((a,b)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(p.x-a.x,p.y-a.y))
-  if(options.length)goal(a,options[0],flee?.53:kind==='rabbit'||kind==='frog'?.78:1.25)
+  if(roaming){
+   const d=b=>Math.hypot(h.x-b.x,h.y-b.y)
+   options.sort((a,b)=>d(a)-d(b))
+   if(!options.length||d(options[0])>=d(a))return
+  }
+  if(options.length)goal(a,options[0],kind==='rabbit'||kind==='frog'?.78:1.25)
  }
  for(const a of list)if(a.resident&&!a.leaving)visit(a)
- const homes=all.filter(o=>resident[o.t]&&near(o,p,18)).sort((a,b)=>(a.x-p.x)**2+(a.y-p.y)**2-(b.x-p.x)**2-(b.y-p.y)**2)
+ const range=o=>{const q=closest(people,o.x,o.y);return (o.x-q.x)**2+(o.y-q.y)**2}
+ const homes=all.filter(o=>resident[o.t]&&local(o,18)).sort((a,b)=>range(a)-range(b))
  for(const o of homes){
   const kind=resident[o.t],id=kind+key(o.x,o.y)
   if(list.length>=64)break

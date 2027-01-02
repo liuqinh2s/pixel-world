@@ -1,28 +1,81 @@
-import {dirs,at,project,iso} from './world.js'
+import {surface} from './pixels.js'
+import {dirs,at,project,iso,hash} from './world.js'
 const ink='#302036',shade='#623641',iron='#41617d',silver='#9bc3cb',light='#fff1bc',gold='#ffba45',copper='#c36536',blue='#33c4ee',foam='#b6fffb',teal='#0f6179'
 const field=t=>t==='bed'||t==='ripe'
-// The soil is painted on the ground plane. Only exposed edges have a lip.
-export function till(g,w,x,y,o){
- const {box,dot,line,poly}=g,wet=o.moist>0
- const [soil,furrow,top,speck]=wet?['#805044','#4c3037','#a96648','#c08051']:['#b87544','#824332','#dd9958','#ffd57e']
- const a=iso?[[0,-12],[24,0],[0,12],[-24,0]]:[[-14,-14],[14,-14],[14,14],[-14,14]]
- if(iso)poly(a.flatMap(([u,v])=>[x+u,y+v]),soil,soil)
- else box(x-14,y-14,28,28,soil)
- for(let i=-10;i<=11;i+=7){
-  const [u,v]=project(-.44,i/28),[r,s]=project(.44,i/28)
-  line(x+u,y+v,x+r,y+s,furrow,2);line(x+u,y+v+2,x+r,y+s+2,top)
-  for(let l=0;l<3;l++){
-   const q=((o.x*23+o.y*17+l*7+i*9)&31)/32
-   box(x+u+(r-u)*q,y+v+(s-v)*q+3,2,1,l?top:speck)
+// Sample one continuous field in world pixels. A missing diagonal cuts a
+// concave corner. An exposed pair of sides rounds off a convex corner.
+// Connected plots never have a frame or a one-pixel crack between them.
+const plots=new Map()
+const soilPalettes=[
+ [0x61372f,0x83442d,0xa65b35,0xbf7140,0xd48549,0xe69b56,0xffbf70,0x925131],
+ [0x432737,0x593039,0x703e38,0x87503e,0x9f6445,0xb27a53,0xd1996a,0x69403b]
+]
+export function soilPixels(col,row,mask,wet,skew){
+ const width=skew?48:28,height=skew?24:28
+ const pal=soilPalettes[wet?1:0],data=new Uint8ClampedArray(width*height*4)
+ const turn=skew?1:0
+ // The same integer sample is shared by either end of a long furrow.
+ const uneven=(a,b)=>1.35+hash(a>>2,b>>2,231)*1.9+hash(a>>1,b>>1,53)*1.5
+ function depth(u,v,X,Y){
+  const left=u<0,up=v<0,side=mask&(left?2:1),end=mask&(up?8:4)
+  const dx=14-Math.abs(u),dy=14-Math.abs(v)
+  const rim=uneven(X,Y)+.58*Math.sin(X*.27+Y*.11)+.5*Math.sin(Y*.25-X*.13)
+  if(!side&&!end){
+   const radius=12.5+1.2*hash(col,row,65)
+   const a=Math.min(0,dx-radius),b=Math.min(0,dy-radius)
+   return radius-Math.hypot(a,b)-rim
   }
+  // Arc the exposed edge slightly inwards as it meets an inside bend.
+  if(!side)return dx-rim-(mask&(up?(left?128:32):(left?64:16))?Math.max(0,4-dy)*.38:0)
+  if(!end)return dy-rim-(mask&(up?(left?128:32):(left?64:16))?Math.max(0,4-dx)*.38:0)
+  if(mask&(up?(left?128:32):(left?64:16)))return 20
+  return Math.hypot(dx,dy)-rim-1.5
  }
- for(const [index,b] of [3,0,2,1].entries()){
-  const [i,j]=dirs[b]
-  if(field(at(w,o.x+i,o.y+j)?.t))continue
-  const [u,v]=a[index],[r,s]=a[(index+1)%4]
-  line(x+u,y+v,x+r,y+s,furrow,2);line(x+u,y+v-1,x+r,y+s-1,index===0||index===3?top:soil)
+ for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+  const x=i+.5-width/2,y=j+.5-height/2
+  const u=skew?x*7/12+y*7/6:x,v=skew?-x*7/12+y*7/6:y
+  if(u< -14||u>=14||v< -14||v>=14)continue
+  const X=Math.floor(u)+col*28,Y=Math.floor(v)+row*28
+  const z=depth(u,v,X,Y),p=hash(X>>1,Y>>1,11),n=hash(X,Y,17)
+  const face=v+(turn?u:0)
+  let ink
+  if(z<0){
+   // Loose earth just outside the edge, with occasional blades of grass.
+   if(z< -2.5||p<.8||n<.25)continue
+   ink=n>.73?5:2
+  }else if(z<1.05)ink=face>0?0:1
+  else if(z<2.25)ink=face>0?1:p>.42?5:4
+  else{
+   const band=Math.floor((Y+14)/7)
+   const meander=Math.sin(X*.19+band*4)*.9+Math.sin(X*.47+band)*.47
+   const m=Math.floor(Y+4200+meander)%7,clod=hash(X>>2,band,74)
+   ink=[2,2,3,4,4,3,3][m]
+   if(m<2&&clod<.16)ink=3
+   if(m===0&&clod>.47&&n>.14)ink=1
+   if((m===3||m===4)&&p>.62)ink=5
+   if(p>.82&&n>.77)ink=6
+   else if(p<.12&&n<.57)ink=7
+   if(z<3&&p>.56)ink=3
+  }
+  const tone=pal[ink],k=4*(j*width+i)
+  data[k]=tone>>16;data[k+1]=tone>>8&255;data[k+2]=tone&255;data[k+3]=255
  }
- if(wet){box(x-7,y+3,4,1,'#a79886');dot(x+5,y-3,foam)}
+ return {data,width,height}
+}
+export function till(g,w,x,y,o){
+ let mask=0
+ for(let i=0;i<8;i++)if(field(at(w,o.x+dirs[i][0],o.y+dirs[i][1])?.t))mask|=1<<i
+ const wet=o.moist>0
+ const id=(((o.y+108)*217+(o.x+108))*1024)+mask+(iso?256:0)+(wet?512:0)
+ let img=plots.get(id)
+ if(!img){
+  const {width,height,data}=soilPixels(o.x,o.y,mask,wet,iso)
+  const ctx=surface(width,height),map=ctx.createImageData(width,height)
+  map.data.set(data);ctx.putImageData(map,0,0);img=ctx.canvas
+  if(plots.size>=768)plots.delete(plots.keys().next().value)
+  plots.set(id,img)
+ }
+ g.c.drawImage(img,Math.round(x-img.width/2),Math.round(y-img.height/2))
 }
 export function device(g,t,v){
  const {box:b,line:l,ellipse:e,dot,poly}=g

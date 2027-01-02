@@ -213,3 +213,8 @@ test('co-op field work is shared, tracked objectives and rewards belong to each 
  assert.ok(resumed.players[0][1].stats.book.claimed.till)
  assert.equal(resumed.world.stats.book.claimed.till,undefined)
 })
+
+test('automatic harvesting follows irrigation and alchemy without a charcoal detour',()=>{
+ const path=quests.map(q=>q[0])
+ assert.deepEqual(path.slice(path.indexOf('waterway'),path.indexOf('pot')),['waterway','spray','irrigate','alchemy','auto'])
+})

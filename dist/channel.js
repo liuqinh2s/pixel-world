@@ -28,6 +28,7 @@ export async function encodeFrame(frame){
  if(!globalThis.CompressionStream)return 'j'+raw
  const data=await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
  const b=new Uint8Array(data)
+ if(b.toBase64)return 'z'+b.toBase64()
  let s=''
  for(let i=0;i<b.length;i+=16384)s+=String.fromCharCode(...b.subarray(i,i+16384))
  return 'z'+btoa(s)
@@ -40,7 +41,12 @@ function safe(k,v){
 export async function decodeFrame(frame){
  let raw=frame.slice(1)
  if(frame[0]==='z'){
-  const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0))
+  let bytes
+  if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(raw)
+  else{
+   const decoded=atob(raw);bytes=new Uint8Array(decoded.length)
+   for(let i=0;i<bytes.length;i++)bytes[i]=decoded.charCodeAt(i)
+  }
   const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
   const blocks=[]
   for(let n=0;;){
@@ -49,9 +55,19 @@ export async function decodeFrame(frame){
    if((n+=value.length)>2400000){await reader.cancel();throw Error('frame too long')}
    blocks.push(value)
   }
-  raw=await new Blob(blocks).text()
+  raw=blocks.length===1?new TextDecoder().decode(blocks[0]):await new Blob(blocks).text()
  }
- const parsed=JSON.parse(raw,safe)
+ // A JSON reviver visits every number as a separate JS callback. Validate
+ // each key and string before admitting the packet to the live mirror.
+ const parsed=JSON.parse(raw),todo=[parsed]
+ while(todo.length){
+  const obj=todo.pop()
+  if(obj==null||typeof obj!=='object')continue
+  for(const k of Object.keys(obj)){
+   const v=safe(k,obj[k])
+   if(v&&typeof v==='object')todo.push(v)
+  }
+ }
  if(parsed?.v!==1||!Array.isArray(parsed.players)||parsed.players.length>4||!Array.isArray(parsed.world?.seen?.runs))throw Error('frame')
  return parsed
 }
@@ -65,12 +81,21 @@ export async function createRoom(){
 export function channel({code,secret,owner,name,input,receive,frame,status,ended}){
  const run=hex(8)
  let since=-1,seen=0,seq=0,ops=[],timer,stopped=false,busy=false,pending=false,fail=0,hasGuests=false
- let lastGood=performance.now(),known=false
+ let lastGood=performance.now(),known=false,due=Infinity
+ // A late browser timer need not stall a foreground client that is still
+ // drawing frames. Both callbacks share one deadline and one request.
+ function schedule(ms){
+  clearTimeout(timer);due=performance.now()+ms
+  timer=setTimeout(poll,ms)
+ }
+ function pump(){
+  if(!stopped&&!busy&&performance.now()>=due)poll()
+ }
  const call=(op,extra={})=>exchange(op,{code,secret,...extra})
  const kick=()=>{
   if(stopped)return
   if(busy){pending=true;return}
-  clearTimeout(timer);timer=setTimeout(poll,0)
+  schedule(0)
  }
  function stop(notify=true){
   if(stopped)return
@@ -79,14 +104,16 @@ export function channel({code,secret,owner,name,input,receive,frame,status,ended
  }
  async function poll(){
   if(busy||stopped)return
-  busy=true;pending=false
+  clearTimeout(timer);due=Infinity;busy=true;pending=false
   const before=performance.now()
   try{
    if(owner){
     const state=hasGuests?await encodeFrame(frame()):''
     const r=await call('host',{frame:state})
     if(stopped)return
-    receive(r.guests,before)
+    // A command just reached the host. Return its result without waiting
+    // another full polling interval. Retries have already been filtered.
+    if(receive(r.guests,before))pending=true
     if(!hasGuests&&r.guests.length)pending=true
     hasGuests=!!r.guests.length
    }else{
@@ -118,7 +145,7 @@ export function channel({code,secret,owner,name,input,receive,frame,status,ended
    busy=false
    if(!stopped){
     const delay=fail?Math.min(3200,420*fail):pending?5:owner&&!hasGuests?620:Math.max(18,135-(performance.now()-before))
-    timer=setTimeout(poll,delay)
+    schedule(delay)
    }
   }
  }
@@ -127,5 +154,5 @@ export function channel({code,secret,owner,name,input,receive,frame,status,ended
   ops.push([++seq,cmd]);kick();return seq
  }
  kick()
- return {send,kick,stop}
+ return {send,kick,stop,pump}
 }

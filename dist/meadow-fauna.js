@@ -224,8 +224,8 @@ function bentNeck(g,x,y,d,hx,hy,dip){
 export function snowPlume(g,x,y,a,now,t,u){
  const still=a.leaving??now,land=clamp(1-(still-a.since)/4,0,1)
  const lift=a.leaving!=null?clamp((now-a.leaving)/3,0,1):0,flight=land+(1-land)*lift
- const d=flight?-1:direction(a,-1)
- x+=Math.round(145*land*land-118*lift*lift)
+ const d=flight?a.side||-1:direction(a,-1)
+ x+=Math.round(145*land*land+118*d*lift*lift)
  const dy=Math.round(74*flight)
  g.ellipse(x,y+1,10,2,'#30566068')
  if(dy<4)ripples(g,x,y+1,t%1,9,'#a6ece0')

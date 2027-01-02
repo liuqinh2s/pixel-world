@@ -376,3 +376,7 @@
  .objective .bounty img{width:24px}
  .taskScale{line-height:1.2}
 }
+#game #top #questBtn.unlit{color:#ffdf91;border-color:#ffac54}
+.nightHelp{display:flex;align-items:center;gap:8px;padding-bottom:8px;color:#ffdf91;font-size:13px;line-height:1.5}
+.nightHelp button{flex-shrink:0}
+.nightHelp img{width:22px;vertical-align:middle}

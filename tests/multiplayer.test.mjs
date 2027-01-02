@@ -226,3 +226,62 @@ test('a guest can put away a lit lantern while it is using fuel. Host wear wins'
  assert.equal(box.contents[0].unit.left,34.3)
  assert.equal(g.inv.lantern,0);assert.equal(g.p.lantern,false)
 })
+
+test('expired campfires and removed placed objects disappear, regrown plants return to guests',async()=>{
+ const {s,d}=team(),k=key(0,-1),twig=key(2,0)
+ const m=mirror(await frame(s),id,noop,noop)
+ const copy=m.sim.data.w
+ assert.equal(at(copy,0,-1),undefined)
+ put(d.w,0,-1,'campfire',{fuel:1})
+ delete d.w.nodes[twig]
+ m.apply(await frame(s))
+ assert.equal(at(copy,0,-1).t,'campfire')
+ assert.equal(at(copy,2,0),undefined)
+ delete d.w.nodes[k];put(d.w,2,0,'twig')
+ m.apply(await frame(s))
+ assert.equal(at(copy,0,-1),undefined)
+ assert.deepEqual(at(copy,2,0),{t:'twig',x:2,y:0})
+ put(d.w,0,-1,'chest',{contents:[]})
+ m.apply(await frame(s))
+ put(d.w,0,-1,'bed',{crop:'veg',moist:65})
+ m.apply(await frame(s))
+ delete d.w.nodes[k];m.apply(await frame(s))
+ assert.equal(at(copy,0,-1),undefined)
+})
+
+test('split supplies and the first tree count for both players, the timber badge is personal',()=>{
+ const {s,d,g}=team()
+ d.inv.stick=1;g.inv.flint=1
+ advance(s,2.4)
+ for(const a of [d,g])assert.ok(a.stats.book.done.gather)
+ g.stats.chopped=10
+ advance(s,2.1)
+ for(const a of [d,g])assert.ok(a.stats.book.done.chop)
+ assert.ok(g.stats.book.awards.timber);assert.ok(!d.stats.book.awards.timber)
+})
+test('a delayed guest can follow the current path, then stops exactly on a host pause',async()=>{
+ const {s,d,g}=team()
+ for(let x=0;x<7;x++)delete d.w.nodes[key(x,0)]
+ g.p.x=0;g.p.y=0
+ const m=mirror(await frame(s),id,noop,()=>1)
+ participant(s).approach(6,0)
+ advance(s,.14);m.apply(await frame(s))
+ const p=m.sim.data.p
+ for(let i=0;i<14;i++)m.smooth(.016,null)
+ assert.ok(p.x>g.p.x&&p.x-g.p.x<1)
+ const x=p.x
+ advance(s,.1);m.apply(await frame(s));m.smooth(.016,null)
+ assert.ok(p.x>=x-.001)
+ const paused=await frame(s);paused.paused=true
+ m.apply(paused)
+ assert.equal(p.x,paused.states[id].p.x);assert.equal(m.sim.data.time,paused.world.time)
+})
+test('a guest can cancel an order before the first movement packet arrives',async()=>{
+ const {s}=team(),ops=[]
+ const client=mirror(await frame(s),id,noop,cmd=>ops.push([ops.length+1,cmd]))
+ client.sim.approach(0,1)
+ client.sim.stop()
+ assert.deepEqual(ops.map(([,cmd])=>cmd[0]),['approach','stop'])
+ s.receive([packet(ops)],0)
+ assert.equal(participant(s).target,null)
+})

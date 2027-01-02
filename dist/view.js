@@ -95,8 +95,7 @@ export function createView(canvas,sim,overlay){
  function recenter(){cam=project(p.x,p.y);items=[];land.reset();fx.reset()}
  function burst(o){
   fx.burst(o)
-  if(o.t==='rock'||o.t==='plug'||treeTypes.includes(o.t))
-   for(const a of w.eco.visitors)if(a.kind==='rabbit'&&Math.hypot(a.x-o.x,a.y-o.y)<4)a.wait=sim.data.time
+
  }
  // Round the moving character relative to the camera once. Rounding both
  // independently made the body hop one pixel backwards at constant speed.

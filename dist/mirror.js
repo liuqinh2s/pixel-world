@@ -1,5 +1,5 @@
-import {loadData,session} from './game.js'
-import {at,playable} from './world.js'
+import {loadData,session,originalType} from './game.js'
+import {at,playable,xy} from './world.js'
 import {intents,chores,encode,actors} from './orders.js'
 import {organize} from './packs.js'
 
@@ -28,17 +28,32 @@ function syncLog(log,frame,state){
 }
 const optimistic=new Set(['trackQuest','claimQuest','lightTorch','craft','assembly','equip','unequip','discard','arrange','transfer','fuel','inlay'])
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+// Predict only along a route segment chosen by the host. Never cross its
+// endpoint, predict a turn, walk through a new building or advance gameplay.
+export function alongPath(w,p,leg,age){
+ if(!p.walking||!Array.isArray(leg)||leg.length!==3||!leg.every(Number.isFinite)||age<=0)return p
+ const [tx,ty,v]=leg,dx=tx-p.x,dy=ty-p.y,len=Math.hypot(dx,dy)
+ if(!len||v<=0||v>5)return p
+ const travel=Math.min(len,Math.min(.22,age)*v)
+ for(let t=Math.min(travel,.18);;t=Math.min(travel,t+.18)){
+  if(!playable(w,p.x+dx*t/len,p.y+dy*t/len))return p
+  if(t>=travel)break
+ }
+ return {x:p.x+dx*travel/len,y:p.y+dy*travel/len,step:p.step+travel*1.65}
+}
 export function mirror(first,id,handle,send){
  const start=first.states[id],f=first.world
  const d=loadData(JSON.stringify({...f,...start,log:{...start.log,...f.log}}))
  d.member=id;d.follower=true;d.guide=9;d.started=true
- let players=[],self={},state={},pose=new Map(),destination,lag=0,block=0,applied=0
+ let moving=0,players=[],self={},state={},pose=new Map(),destination,lag=0,block=0,applied=0
  d.group={others:p=>players.filter(a=>a.id!==id).map(a=>a.p)}
  const {w,p}=d,base=session(d,(t,o)=>{if(t==='note')handle(t,o)})
  let keys=new Set(Object.keys(f.nodes)),edits=JSON.stringify(f.edits)
  function order(op,args,run){
   const n=send(encode(d,op,args))
   if(!n)return false
+  if(['order','approach','collect','grove','stalk','cast','catchBug','shear','attack'].includes(op))moving=n
+  if(op==='stop')moving=0
   if(run){block=n;return run()}
   return true
  }
@@ -64,7 +79,7 @@ export function mirror(first,id,handle,send){
   if(['target','counter','shades'].includes(k))return state[k]
   if(intents.has(k))return (...args)=>{
    if(k==='assembly'&&!args[2])return base.assembly(...args)
-   if(k==='reel'&&!self.fishing||k==='stop'&&!self.job&&!self.fishing&&!state.target&&!p.walking&&!self.swing)return
+   if(k==='reel'&&!self.fishing||k==='stop'&&!moving&&!self.job&&!self.fishing&&!state.target&&!p.walking&&!self.swing)return
    if(k==='attack'&&args[2]===false)return false
    return order(k,args,optimistic.has(k)?()=>base[k](...args):null)
   }
@@ -73,6 +88,7 @@ export function mirror(first,id,handle,send){
  function apply(packet,initial=false){
   const world=packet.world,s=packet.states[id]
   if(!s||world.seed!==w.seed)return
+  if(s.ack>=moving)moving=0
   const wasDead=d.dead
   const actor=packet.players.find(a=>a.id===id)
   let rebuild=initial
@@ -82,14 +98,19 @@ export function mirror(first,id,handle,send){
    const prev={x:p.x,y:p.y,step:p.step}
    replace(p,s.p)
    p.closet=closet
-   destination={x:p.x,y:p.y,step:p.step}
-   if(!initial&&dist(prev,p)<2.4&&!p.spirit&&!wasDead)Object.assign(p,prev)
+   destination={x:p.x,y:p.y,step:p.step,walking:p.walking}
+   if(!initial&&!packet.paused&&dist(prev,p)<2.4&&!p.spirit&&!wasDead)Object.assign(p,prev)
    replace(d.inv,s.inv);replace(d.kit,s.kit);replace(d.stats,s.stats)
    d.slots.splice(0,d.slots.length,...s.slots);d.home=s.home;d.dead=s.dead
    syncLog(d.log,world,s)
    list(d.loot,world.loot);d.falls.splice(0,d.falls.length,...world.falls)
-   for(const k of keys)if(!(k in world.nodes)&&w.nodes[k]){
-    const o=w.nodes[k];w.nodes[k]={x:o.x,y:o.y,t:o.t}
+   for(const k of keys)if(!Object.hasOwn(world.nodes,k)){
+    const t=originalType(w,k)
+    if(t){
+     const [x,y]=xy(+k)
+     w.nodes[k]={x,y,t}
+    }else delete w.nodes[k]
+    rebuild=true
    }
    keys=new Set(Object.keys(world.nodes))
    for(const [k,o] of Object.entries(world.nodes)){
@@ -118,7 +139,8 @@ export function mirror(first,id,handle,send){
    organize(d)
    state=s;self=actor
   }
-  d.time=world.time;lag=0
+  d.time=initial||packet.paused?world.time:Math.max(world.time,Math.min(d.time,world.time+.08))
+  lag=0
   players=packet.players
   base.refreshMirror(rebuild)
   pose=new Map(packet.poses)
@@ -141,8 +163,9 @@ export function mirror(first,id,handle,send){
   if(!destination||d.dead)return
   const k=1-Math.exp(-dt*17)
   lag+=dt
-  if(lag<.28)d.time+=dt
-  let dx=destination.x-p.x,dy=destination.y-p.y
+  d.time+=Math.max(0,Math.min(dt,.28-lag+dt))
+  const goal=dir?destination:alongPath(w,destination,self.leg,lag)
+  let dx=goal.x-p.x,dy=goal.y-p.y
   if(dir&&lag<.35&&!p.aboard){
    const r=Math.hypot(...dir)||1
    const x=dir[0]/r*dt*3.9,y=dir[1]/r*dt*3.9
@@ -153,10 +176,14 @@ export function mirror(first,id,handle,send){
     if(dx*dir[0]+dy*dir[1]<=0&&Math.hypot(dx,dy)<1.16)return
    }
   }
+  // An early estimate can be ahead of the next packet. Wait for it to
+  // catch up instead of drawing a tiny reverse step on every packet.
+  if(!dir&&destination.walking&&Array.isArray(self.leg)&&Math.hypot(dx,dy)<.65&&
+    dx*(self.leg[0]-destination.x)+dy*(self.leg[1]-destination.y)<0)return
   p.x+=dx*k;p.y+=dy*k
-  if(dist(p,destination)<.008){p.x=destination.x;p.y=destination.y}
-  p.step+=(destination.step-p.step)*k
+  if(dist(p,goal)<.008){p.x=goal.x;p.y=goal.y}
+  p.step+=(goal.step-p.step)*k
  }
  apply(first,true)
- return {sim,apply,smooth,get seen(){return applied}}
+ return {sim,apply,smooth,get age(){return lag},get seen(){return applied}}
 }

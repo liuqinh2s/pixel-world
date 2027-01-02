@@ -138,7 +138,7 @@ export function warfare(d,{hitHome,watch,fx,msg,sound,eco,scatter,damage,stop,wa
   }
   if(!beasts[k][1]&&k!=='guard'){
    const dx=Math.sign(a.x-by.x),dy=Math.sign(a.y-by.y)||1
-   if(pass(w,a.x+dx,a.y+dy)){a.from=atHit;a.x+=dx;a.y+=dy;a.move=now();a.stop=now()+.3}
+   if(cell(w,a.x+dx,a.y+dy)&&pass(w,a.x+dx,a.y+dy)&&(!dx||!dy||pass(w,a.x+dx,a.y)&&pass(w,a.x,a.y+dy))){a.from=atHit;a.x+=dx;a.y+=dy;a.move=now();a.stop=now()+.3}
   }
  }
  function attack(a,id='hand',manual=false){
@@ -349,5 +349,5 @@ export function warfare(d,{hitHome,watch,fx,msg,sound,eco,scatter,damage,stop,wa
   }
  }
  function reset(){for(const [a,s] of tells)if(!crew||s.victim===p){delete brain(a).attack;delete a.warn;tells.delete(a)}cancel();swing=lock=null;shots.length=marks.length=0;ready=0}
- return {tells,attack,player,tick,cancel,pose,reset,shots,marks,get swing(){return swing},get target(){return chosen?.a},get chasing(){return !!chosen},alive}
+ return {tells,attack,player,tick,cancel,pose,reset,shots,marks,get swing(){return swing},get target(){return chosen?.a},get chasing(){return !!chosen},engaged(a){const j=brains.get(a);return !!j&&(beasts[a.kind]?.[1]&&j.angry>now()||!!j.attack||j.stun>now())},alive}
 }

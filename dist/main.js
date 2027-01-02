@@ -26,7 +26,7 @@ import {icon,pic,gauge} from './icons.js'
 import {showAtlas} from './atlas.js'
 import {gestures,pencil,coordinates,reelGuard} from './controls.js'
 import {campUI} from './camp.js'
-import {missionButton,openJournal} from './journal-ui.js'
+import {missionButton,nightAdvice,openJournal} from './journal-ui.js'
 import {seasonNames,weatherNames,treeSeeds} from './seasons.js'
 
 const $=id=>document.getElementById(id),game=$('game'),canvas=$('world'),overlay=$('overlay')
@@ -407,7 +407,7 @@ function hearthMenu(o,confirm='',items=Object.keys(fuelValues).filter(id=>data.i
   '<div class="heatGauge" aria-hidden="true">'+levels.slice(1).map((_,i)=>'<i class="'+(level>i?'hot':'')+'"></i>').join('')+'</div></div>'+
   '<span>'+(level?'照亮 '+band.radius+' 格':'可重新点火')+'</span></div>'+
   (rate>1?'<p>雨中消耗 ×'+rate+' · 预计还能烧 '+Math.ceil(o.fuel/rate)+' 秒</p>':'')+
-  (temporary?'<p>燃料达到 100 秒会飞溅火星。燃尽后营火消失。</p>':'')
+  (temporary?'<p>普通燃料自动分批添入。烧装备和制成品达到 100 秒会溅出火星。</p>':'')
  const fuelButton=id=>{
   const n=data.inv[id]||0
   return '<button data-fuel="'+id+'"'+(!n||full?' disabled':'')+'>'+pic(id)+'<span>'+name(id)+' ×'+n+'</span><b>'+(!n?'用完了':full?'已满':'+'+seconds(id)+' 秒')+'</b></button>'
@@ -506,9 +506,10 @@ $('pull').onpointercancel=$('pull').onpointerup=$('pull').onlostpointercapture=e
  reelInput.up(e.pointerId,performance.now());sim.reel(false)
 }
 $('pathsBtn').innerHTML=pic('study');on('pathsBtn',trailBook);on('watchBtn',openWatch)
+let refreshTasks,taskAt=0
 function missions(){
  if(data.dead)return
- openJournal({sim,on,dialog,button,close,build,refresh:()=>{dirty=true;hud()}})
+ refreshTasks=openJournal({sim,on,dialog,button,close,build,setMode,refresh:()=>{dirty=true;hud()}})
 }
 on('questBtn',missions)
 $('mapBtn').innerHTML=pic('map');$('pauseBtn').innerHTML=pic('pause')
@@ -619,7 +620,7 @@ function handleActivity(){
  if(!!sim.target!==recentTarget){recentTarget=!!sim.target;dirty=true}
 }
 function hud(){
- missionButton($('questBtn'),data,data.dead||pack.open||!!sim.fishing)
+ missionButton($('questBtn'),data,data.dead||pack.open||!!sim.fishing,nightAdvice(sim))
  graveUI();handleActivity();watchStatus(sim,$('watchBtn'),data.dead||pack.open||!!sim.fishing)
  const alarm=sim.rescue.alarm()
  const shouldHide=!alarm||data.dead||pack.open
@@ -867,9 +868,22 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',saveActive)
 window.addEventListener('pageshow',()=>{last=performance.now();if(!menu)mix.focus();resize()})
 canvas.addEventListener('contextrestored',()=>{view.reset();resize()})
+// A visible window may stop receiving animation callbacks while the other
+// window is drawing. Both sources use the same clock and only one schedules
+// the next animation frame. Do not count elapsed time twice.
+let coopTimer
+function keepUp(){
+ const now=performance.now()
+ if(!document.hidden&&rooms.active&&now-last>70)paint(now)
+}
 function frame(now){
+ if(now>last)paint(now)
+ requestAnimationFrame(frame)
+}
+function paint(now){
  const seconds=(now-last)/1000;last=now
  rooms.update()
+ if(rooms.active&&menu==='journal'&&now>=taskAt){taskAt=now+300;refreshTasks?.()}
  if(rooms.active&&menu==='storage'&&boxView){
   const {o,check}=boxView
   if(!Array.isArray(o)&&(o!==at(data.w,o.x,o.y)||o.burn||Math.hypot(o.x-data.p.x,o.y-data.p.y)>1.85)){close();note('储物箱已不可用')}
@@ -896,7 +910,6 @@ function frame(now){
   }
   if(!rooms.active&&(data.time-lastSave>7||Math.floor(lastSave/DAY)!==Math.floor(data.time/DAY)))save()
  }
- requestAnimationFrame(frame)
 }
 if(!data){
  data=newGame(/^[1-9]\d{0,8}$/.test(seed)?+seed:newSeed(),firstSeason)
@@ -905,8 +918,8 @@ if(!data){
 }
 init(data)
 rooms=roomUI({store:STORE,current:()=>data,blocked:()=>badSave||changedElsewhere||menu==='wardrobe',
- enter:s=>{solo={data,engaged};init(s.data,s);engaged=true},
- exit:()=>{init(solo.data);engaged=solo.engaged;solo=null},
+ enter:s=>{solo={data,engaged};init(s.data,s);engaged=true;clearInterval(coopTimer);coopTimer=setInterval(keepUp,40)},
+ exit:()=>{clearInterval(coopTimer);init(solo.data);engaged=solo.engaged;solo=null},
  handle,dialog,button,on,close,note,menu:()=>menu,soloSave:()=>engaged?save():true,
  controls:()=>{
   const free=!menu&&!pack.open&&!document.hidden

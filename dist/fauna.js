@@ -1,4 +1,6 @@
-import {at,key,cell,dirs,hash,pass} from './world.js'
+import {at,key,cell,dirs,hash,pass,project} from './world.js'
+import {observers,closest,wary} from './wilds.js'
+import {scatterWildlife} from './avoidance.js'
 import {DAY} from './seasons.js'
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const neighbors=(a,r)=>{
@@ -25,6 +27,7 @@ export function animals(data,{sound,msg}){
  e.swarm??=[];for(const a of e.swarm)a.kind='guard'
  const drop=(o,id,n=1)=>loot.push({manual:true,x:o.x,y:o.y,id,n,ox:o.x,oy:o.y,start:data.time,slot:0,wild:true})
  function graze(now){
+  const people=observers(data)
   e.herds=e.herds.filter(a=>!a.leaving||a.until>data.time)
   const taken=new Set(e.herds.map(a=>key(a.x,a.y)))
   let leader
@@ -32,16 +35,16 @@ export function animals(data,{sound,msg}){
    const lead=!leader||leader.herd!==a.herd
    if(lead)leader=a
    a.asleep=now%DAY>=148
-   if(a.leaving||a.wait>data.time||a.asleep||dist(a,p)>28||a.stop>now||now%3)continue
+   if(a.leaving||a.wait>data.time||a.asleep||!people.some(q=>dist(a,q)<=28)||a.stop>now||now%3)continue
    const r=hash(a.x,a.y,now+w.seed+a.seed*50)
    if(lead&&r<.36)a.turn=Math.floor(r*23)%8
    const dir=dirs[leader.turn??Math.floor(leader.seed)%8]
    const head={x:leader.x+dir[0],y:leader.y+dir[1]}
-   const options=dirs.map(([x,y])=>({x:a.x+x,y:a.y+y})).filter(b=>grass(b)&&!taken.has(key(b.x,b.y))&&pass(w,a.x,b.y)&&pass(w,b.x,a.y)&&!(b.x===Math.round(p.x)&&b.y===Math.round(p.y)))
+   const options=dirs.map(([x,y])=>({x:a.x+x,y:a.y+y})).filter(b=>grass(b)&&!taken.has(key(b.x,b.y))&&pass(w,a.x,b.y)&&pass(w,b.x,a.y)&&!wary(a,people,b.x,b.y))
    const score=b=>dist(head,b)+hash(b.x,b.y,now+a.seed*100)*(lead?.8:2)
    options.sort((a,b)=>score(a)-score(b))
    if(lead&&(!options.length||dist(head,options[0])>1))leader.turn=Math.floor(r*8)
-   if(lead&&dist(a,p)<16&&!(a.dung>now)&&r<.28&&!at(w,a.x,a.y)&&!loot.some(b=>b.id==='manure'&&dist(b,a)<4)){
+   if(lead&&people.some(q=>dist(a,q)<16)&&!(a.dung>now)&&r<.28&&!at(w,a.x,a.y)&&!loot.some(b=>b.id==='manure'&&dist(b,a)<4)){
     drop(a,'manure');a.dung=now+40
    }
    if(!options.length||!lead&&dist(leader,a)<2&&r<.48)continue
@@ -49,7 +52,7 @@ export function animals(data,{sound,msg}){
    taken.add(key(a.x,a.y));a.move=now;a.stop=now+1.76
   }
  }
- function birds(now,sky,sleeping){
+ function birds(now,sky,sleeping,people=observers(data),alert=false){
   for(let i=e.birds.length-1;i>=0;i--){
    const a=e.birds[i]
    if(a.up!=null){
@@ -58,17 +61,20 @@ export function animals(data,{sound,msg}){
    }
    const o=at(w,a.x,a.y)
    if(now<a.land)continue
-   if(o?.t==='trap'&&!o.bird&&!o.burn&&now>=a.land+1){
+   const q=closest(people,a.x,a.y),startled=q&&dist(q,a)<2.7
+   if(alert&&!startled)continue
+   if(!startled&&o?.t==='trap'&&!o.bird&&!o.burn&&now>=a.land+1){
     o.bird=true;delete o.bait;e.birds.splice(i,1)
     if(!sleeping&&dist(p,a)<9){sound('snap');msg('陷阱合上了 · 空手取鸟')}
     continue
    }
-   if(!a.fed&&dist(p,a)>1.6&&now>=a.land+1){
+   if(!a.fed&&!startled&&now>=a.land+1){
     const j=loot.findIndex(b=>b.id==='seed'&&!b.grave&&dist(a,b)<.6)
     if(j>=0){loot.splice(j,1);a.fed=true}
    }
-   if(now>=a.leave||dist(p,a)<1.3||sky.wet||now%DAY>=121||o?.burn){
+   if(now>=a.leave||startled||sky.wet||now%DAY>=121||o?.burn){
     a.up=data.time
+    if(startled)a.side=project(a.x-q.x,a.y-q.y)[0]>=0?1:-1
     if(!sky.cold&&!sky.wet&&!o&&cell(w,a.x,a.y)&&a.roll<.64&&!loot.some(b=>b.id==='seed'&&dist(b,a)<1)){
      drop(a,'seed')
      if(dist(a,p)<8&&!sleeping&&!data.stats.seedSeen){data.stats.seedSeen=true;msg('小雀落下一颗种子 · 捡起来试种')}
@@ -76,10 +82,11 @@ export function animals(data,{sound,msg}){
     if(!sleeping&&dist(p,a)<7)sound('wings')
    }
   }
-  if(sleeping||sky.wet||now%DAY>=116||e.nextBird>now||e.birds.length>=3)return
+  if(alert||!people.length||sleeping||sky.wet||now%DAY>=116||e.nextBird>now||e.birds.length>=3)return
   const r=hash(now,22,w.seed)
   e.nextBird=now+7+Math.floor(r*6)
-  const spots=neighbors(p,5).filter(a=>dist(p,a)>1.9&&dist(p,a)<5.7&&cell(w,a.x,a.y)&&cell(w,a.x,a.y)!==8&&pass(w,a.x,a.y)&&!e.birds.some(b=>dist(a,b)<1.5))
+  const focus=people[Math.floor(r*people.length)]
+  const spots=neighbors(focus,5).filter(a=>people.every(q=>dist(q,a)>2.85)&&dist(focus,a)<5.7&&cell(w,a.x,a.y)&&cell(w,a.x,a.y)!==8&&pass(w,a.x,a.y)&&!e.birds.some(b=>dist(a,b)<1.5))
   const trap=spots.find(a=>{const o=at(w,a.x,a.y);return o?.t==='trap'&&!o.bird&&!o.burn&&(o.bait||r<.24)})
   const free=spots.filter(a=>!at(w,a.x,a.y))
   const target=trap||free.find(a=>loot.some(b=>b.id==='seed'&&!b.grave&&dist(a,b)<.6)&&r<.32)||free[Math.floor(r*free.length)]
@@ -102,7 +109,16 @@ export function animals(data,{sound,msg}){
   }
   return contact
  }
- return {step(sky,sleeping){
+ let last=-1
+ function avoid(sky,engaged){
+  const elapsed=data.time-last
+  if(elapsed>=0&&elapsed<.049)return
+  last=data.time
+  const people=observers(data)
+  scatterWildlife(data,people,engaged,Math.min(.1,Math.max(.05,elapsed)))
+  birds(data.time,sky,false,people,true)
+ }
+ return {avoid,step(sky,sleeping){
   const now=Math.floor(data.time)
   graze(now);birds(now,sky,sleeping)
   if(sleeping)e.swarm=[]

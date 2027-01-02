@@ -13,7 +13,7 @@ export const plans={
  circuit:{cost:{gold:2,cut:1},table:true,desc:'用在蒸汽炼金炉和雪球灭火器里。'},
  lab:{cost:{board:4,cut:2,circuit:2},table:true,desc:'解锁二阶配方。造过一次的物品，以后可随身制作。'},
  sprinkler:{cost:{gear:2,ice:15,circuit:2},table:2,desc:'开启后向四格内的烟点和明火投雪球。消耗燃料，可关机。'},
- campfire:{cost:{fiber:3,wood:2},desc:'临时照明。燃尽消失，添柴过多会点着旁边的东西！'},
+ campfire:{cost:{fiber:3,wood:2},desc:'临时照明。燃尽消失。普通燃料分批添入，烧装备过旺会溅出火星。'},
  trap:{cost:{stick:3,silk:4},table:true,desc:'摆到空地，放一颗杂种子作饵，更容易捉到小雀。'},
  cage:{cost:{gold:6,paper:2,seed:2},table:2,desc:'放入小雀，喂生蔬菜换取对应的种子。'},
  veil:{cost:{silk:8,rope:1},table:true,desc:'点自己戴上，抵挡八次蜂蜇。'}

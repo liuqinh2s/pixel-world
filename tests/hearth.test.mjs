@@ -229,3 +229,19 @@ test('precious crafting materials need confirmation but still burn at their adve
  }
  for(const id of ['wood','fiber','stick','rush','charcoal'])assert.ok(quickFuel(id))
 })
+
+test('ordinary wood cannot burn down the starter farm, including after loading. Deliberate hot fuel still sparks',()=>{
+ const d=yard({wood:2,board:1})
+ const fire=put(d.w,0,1,'campfire',{fuel:35})
+ put(d.w,1,1,'chest',{contents:[]})
+ const {s}=play(d)
+ assert.equal(s.fuel(fire,'wood'),true);assert.ok(fire.fuel>=100&&fire.banked)
+ const loaded=reload(d),camp=at(loaded.w,0,1),chest=at(loaded.w,1,1)
+ const {s:again,run}=play(loaded)
+ run(5);assert.ok(!camp.spark&&!chest.burn)
+ delete loaded.w.nodes[key(1,1)]
+ const wet=put(loaded.w,1,1,'bed',{crop:'veg',moist:55,growth:0})
+ camp.fuel=12
+ assert.equal(again.fuel(camp,'board'),true)
+ run(5);assert.ok(camp.spark);assert.ok(!wet.burn)
+})

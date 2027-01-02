@@ -1,7 +1,7 @@
 import {openSlot,SlotChanged} from './archive.js'
 import {channel,deviceKey,createRoom,codeOf,isCode} from './channel.js'
 import {copyCamp,readCamp,hostParty,nick,palette,meet} from './party.js'
-import {mirror} from './mirror.js'
+import {mirror,alongPath} from './mirror.js'
 import {DAY,advance} from './game.js'
 import {pic} from './icons.js'
 import {sets} from './looks.js'
@@ -96,8 +96,9 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
     input:()=>({dir:r.dir,hold:r.hold,gather:controls().gather}),
     receive:(message,id,send)=>{
      if(mine!==op)return 0
+     let reply=false
      if(owner){
-      r.party.receive(message,here(),r.paused)
+      reply=r.party.receive(message,here(),r.paused)
       r.peers=r.party.renderList()
      }else{
       r.id=id;r.paused=message.paused
@@ -109,7 +110,7 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
       r.peers=message.players;changed()
      }
      refresh()
-     return r.client?.seen||0
+     return owner?reply:r.client?.seen||0
     },
     frame:()=>r.party.frame(r.paused),
     status:s=>{
@@ -291,12 +292,13 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
    r.dir=dir;r.hold=hold
    if(!r.paused&&r.net!=='retry')r.client.smooth(dt,dir)
   }
+  r.channel?.pump()
   const prev=d.friends||[]
   d.friends=r.peers.filter(a=>a.id!==r.id).map(a=>{
    const old=prev.find(o=>o.id===a.id)?.p
-   if(!old||r.owner||Math.hypot(old.x-a.p.x,old.y-a.p.y)>3)return a
-   const k=1-Math.exp(-dt*17),p={...a.p}
-   for(const key of ['x','y','step'])p[key]=old[key]+(p[key]-old[key])*k
+   if(!old||r.owner||r.paused||Math.hypot(old.x-a.p.x,old.y-a.p.y)>3)return a
+   const k=1-Math.exp(-dt*17),p={...a.p},goal=alongPath(d.w,a.p,a.leg,r.client.age)
+   for(const key of ['x','y','step'])p[key]=old[key]+(goal[key]-old[key])*k
    return {...a,p}
   })
   for(const a of d.friends){
