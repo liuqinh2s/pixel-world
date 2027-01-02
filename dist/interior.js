@@ -1,7 +1,8 @@
 import {paint,surface} from './pixels.js'
 import {DUSK} from './game.js'
 import {iso,clamp,hash} from './world.js'
-import {limits,arrangeError,currentHouse,pieceAt} from './homestead.js'
+import {woodwork} from './joinery.js'
+import {limits,arrangeError,currentHouse,pieceAt,shape,facing} from './homestead.js'
 import {flowers,tiles} from './lodge-art.js'
 import {hero} from './actors.js'
 
@@ -59,7 +60,15 @@ function wallClock(g,x,y){
  box(x,y-5,1,2,dark);box(x,y+4,1,2,dark)
  line(x,y,x+3,y-2,dark);line(x,y,x-2,y-3,dark)
 }
-export function furniture(g,x,y,id,R=tiles[0],time=0,food=0){
+const model=(id,R,dir=0,skew=iso)=>['bunk','table','chair'].includes(id)?woodwork(id,R,dir,skew):null
+export function furnitureIcon(c,id,R,dir){
+ const t=model(id,R,dir,false)
+ if(!t)return furniture(paint(c),17,36,id,R)
+ const scale=id==='table'?.36:id==='bunk'?.46:1
+ c.imageSmoothingEnabled=false
+ for(const img of [t.img,t.front])if(img)c.drawImage(img,Math.round(17-t.cx*scale),Math.round(22-(t.cy-(id==='chair'?12:7))*scale),Math.round(img.width*scale),Math.round(img.height*scale))
+}
+function furniture(g,x,y,id,R=tiles[0],time=0,food=0){
  const {box,ellipse,poly,line}=g
  const B=(a,b,w,h,c)=>box(a+x,b+y,w,h,c)
  const E=(a,b,w,h,c)=>ellipse(x+a,y+b,w,h,c)
@@ -67,15 +76,7 @@ export function furniture(g,x,y,id,R=tiles[0],time=0,food=0){
   B(a,b,w,h,ink);B(a+1,b+1,w-2,h-2,oak);B(a+1,b+1,w-2,2,light);B(a+2,b+1,w-6,1,gold)
  }
  const legs=w=>{for(let a of [-w,w-3]){B(a,-8,4,11,ink);B(a+1,-8,2,9,mid)}}
- if(id==='bunk'){
-  plank(-12,-29,25,28);B(-10,-26,21,7,light);B(-11,-20,23,19,cream)
-  for(const i of [-9,1]){B(i,-23,9,6,'#efb883');B(i,-23,9,5,'#ffefce');B(i+1,-23,6,2,'#fffde8')}
-  B(-11,-16,23,14,R[1]);B(-10,-16,21,11,R[3]);B(-10,-16,21,3,R[5])
-  for(let i=-9;i<=10;i+=4)B(i,-15,2,8,R[4])
-  for(let j=0;j<2;j++)for(let i=-8;i<10;i+=4)B(i,-13+j*4,2,2,cream)
-  plank(-13,-5,27,8);B(-11,-2,23,2,mid)
-  for(let i of [-13,10]){plank(i,-8,4,13);B(i,-8,4,2,gold)}
- }else if(id==='cupboard'){
+ if(id==='cupboard'){
   legs(11);plank(-12,-20,25,21)
   for(let i=0;i<2;i++)for(let j=0;j<2;j++){
    const u=i*11-10,v=-15+j*7
@@ -98,16 +99,6 @@ export function furniture(g,x,y,id,R=tiles[0],time=0,food=0){
    B(-10,i*9-21,21,1,light)
   }
   plank(-13,-34,27,5)
- }else if(id==='table'){
-  legs(12);plank(-14,-17,29,15)
-  for(let i=0;i<3;i++){B(-12,-15+i*4,25,3,light);B(-9+i*7,-14+i*4,6,1,gold)}
-  B(-4,-16,9,12,blue[0]);B(-3,-16,7,12,blue[1]);B(-3,-6,7,1,cream)
-  E(0,-12,7,4,dark);E(0,-13,6,3,cream)
-  E(-2,-14,3,2,'#e55923');E(2,-15,2,2,'#92b842');B(-2,-17,2,2,'#62892f')
-  B(7,-13,4,6,deep);B(7,-13,4,4,cream);B(8,-13,2,1,oak)
- }else if(id==='chair'){
-  legs(7);plank(-8,-18,17,11);B(-5,-15,11,5,deep)
-  B(-2,-15,5,6,light);plank(-9,-8,19,8);B(-7,-7,15,4,R[3]);B(-6,-7,13,1,R[5])
  }else if(id==='lampstand'){
   E(0,0,7,3,ink);E(0,-1,5,2,mid);B(-2,-26,5,26,deep);B(-1,-25,2,24,light);B(0,-25,1,21,gold)
   E(0,-30,2,3,mid)
@@ -151,7 +142,7 @@ function floorMap(s,v,h,cx,cy){
  return (x,y)=>[cx+Math.round((iso?x-y-h*.5:x)*s),cy+Math.round((iso?x+y+h*.5:y+h*.5)*v)]
 }
 export function roomGeometry(W,H,o,pos){
- const [l,h]=limits(o),s=iso?24:32,v=iso?12:22
+ const [l,h]=limits(o),s=iso?24:32,v=iso?12:32
  const width=(iso?2*l+h+2:2*l+1)*s,height=(iso?2*l+h+2:h+1)*v
  // Keep small rooms centered. In a close-up the camera can follow the
  // player to the edges, leaving space for the rear wall and the doorstep.
@@ -210,9 +201,9 @@ function interior(g,o,m,sky,night){
    }
   }
   for(const [r,col] of [[0,deep],[.07,mid],[.13,'#37605b'],[.23,'#e7bb82'],[.29,'#497a69']])
-   plane(-5.93+r,-6.43+r,-2.14-r,-3.93-r,col)
+   plane(-5.31+r,-7.14+r,-1.69-r,-4.53-r,col)
   for(let i=0;i<6;i++)for(let j=0;j<3;j++){
-   const [x,y]=map(-5.38+i*.53,-5.83+j*.61)
+   const [x,y]=map(-4.77+i*.51,-6.56+j*.72)
    poly([x-4,y,x,y-3,x+4,y,x,y+3],(i+j)%2?'#638976':'#9fb082')
    box(x-1,y-1,2,2,'#335651')
   }
@@ -233,16 +224,16 @@ function interior(g,o,m,sky,night){
  }
  // Woven kilim with a double border and corner motifs.
  for(const [r,color] of [[0,deep],[.07,R[1]],[.16,gold],[.23,R[2]],[.38,R[0]],[.46,R[2]]])
-  plane(-2.23+r,-4.68+r,2.23-r,-1.36-r,color)
- for(let i=-6;i<=6;i++)for(let d of [-1,1]){
-  const a=2.23*d,b=-3+i*.241
+  plane(-2.82+r,-4.43+r,2.82-r,-1.57-r,color)
+ for(let i=-5;i<=5;i++)for(let d of [-1,1]){
+  const a=2.82*d,b=-3+i*.241
   const [x,y]=map(a,b),[u,w]=map(a+d*.11,b)
   line(x,y,u,w,'#ffc780')
  }
- for(let a of [-1.63,1.63])for(let b of [-4.12,-1.92]){
+ for(let a of [-2.18,2.18])for(let b of [-4.01,-1.99]){
   const [x,y]=map(a,b);ellipse(x,y,4,3,gold);ellipse(x,y,2,2,R[0]);box(x,y,1,1,cream)
  }
- for(let a=-1.5;a<=1.5;a+=.5)for(const b of [-4.12,-1.92]){
+ for(let a=-1.75;a<=1.75;a+=.5)for(const b of [-4.01,-1.99]){
   const [x,y]=map(a,b);box(x-1,y-1,3,3,R[4])
  }
  for(const [a,b,c,d] of [[A,C,B,C],...(iso?[[A,C,A,D]]:[])]){
@@ -306,20 +297,67 @@ function roomLayer(o,m,sky,night){
  return {img:layer.canvas,x,y}
 }
 export function roomScene(c){
- let cache,m,entities=[]
+ let cache,m,entities=[],room,poses=new Map()
+ // Occupancy changes immediately on the host. Ease the single step between
+ // the walkable neighbour and the seat in room space, even during zoom.
+ function seating(people,time,reduced){
+  const next=new Map()
+  for(const a of people){
+   const r=a.p.inside,old=poses.get(a.id)
+   let start=old?.start
+   if(reduced||r.serial!==old?.serial)start=null
+   else if(r.seat!==old.seat)start=Math.hypot(old.x-r.x,old.y-r.y)<1.9?{x:old.x,y:old.y,time}:null
+   const t=start?Math.min(1,(time-start.time)/.18):1
+   const k=(1-t)**2
+   const x=r.x+((start?.x??r.x)-r.x)*k,y=r.y+((start?.y??r.y)-r.y)*k
+   const pose={x,y,seat:r.seat,serial:r.serial,start:t<1?start:null,lift:Math.round(Math.sin(Math.PI*t)*4),bent:t>.48}
+   next.set(a.id,pose)
+  }
+  poses=next
+ }
  function hit(u,v,tilesOnly=false){
   if(!m)return
-  if(!tilesOnly)for(const a of [...entities].reverse()){
-   if(a.id&&Math.abs(a.sx-u)<=12&&v>=a.sy-a.height&&v<=a.sy+3)return {x:a.x,y:a.y,t:a.id}
-  }
   const [x,y]=m.pick(u,v)
-  if(!x&&y>=0&&y<=1)return {x:0,y:0,t:'exit'}
-  return {x,y}
+  if(!tilesOnly){
+   for(let i=entities.length-1;i>=0;i--){
+    const a=entities[i]
+    if(!a.id)continue
+    const dx=u-a.sx,dy=v-a.sy
+    const visible=a.sprite?a.sprite.hit(dx,dy):Math.abs(dx)<=12&&dy>=-a.height&&dy<=3
+    if(visible||a.sitter&&Math.abs(dx)<=10&&dy>=-35&&dy<=4)return {x:a.x,y:a.y,t:a.id,index:a.index}
+   }
+   const index=pieceAt(room,x,y)
+   if(index>=0){
+    const [t,a,b]=room.pieces[index]
+    return {x:a,y:b,t,index}
+   }
+   if(!x&&y>=0&&y<=1)return {x:0,y:0,t:'exit'}
+  }
+  const [a,b]=tilesOnly?.grab||[0,0]
+  return {x:x-a,y:y-b}
+ }
+ function piece(map,R,id,x,y,index,dir){
+  const [sx,sy]=id==='bunk'?map(x-.5,y-.5):map(x,y)
+  return {id,x,y,sx,sy,index,dir,sprite:model(id,R,dir),height:({fern:28,bouquet:22,cupboard:27,sink:30})[id]||35}
+ }
+ function drawPiece(g,a,R,clock,dish,now,reduced){
+  const {sx:x,sy:y,sprite:t,sitter}=a
+  if(!t)return furniture(g,x,y,a.id,R,clock,dish)
+  c.drawImage(t.img,x-t.cx,y-t.cy)
+  if(sitter){
+   const dir=a.dir,[dx,dy]=facing[dir],f=sitter.p
+   const face=dx?1:dy<0?2:0,flip=dx<0||iso&&dy>0
+   const pose=poses.get(sitter.id),[u,v]=m.map(pose.x,pose.y)
+   hero(g,u+(iso?dy-dx:-dx),v-(dir===0?1:4)-pose.lift,{...f,walking:false,umbrella:false,face,flip},now,sitter.job,null,0,false,Infinity,{reduce:reduced,sitting:pose.bent})
+  }
+  if(t.front)c.drawImage(t.front,x-t.cx,y-t.cy)
  }
  function draw(sim,W,H,time,move,pointer,reduced){
   const d=sim.data,p=d.p,o=currentHouse(d),r=p.inside
   if(!o)return
-  m=roomGeometry(W,H,o,r)
+  const people=[{id:'local',p,job:sim.job},...(d.friends||[]).filter(a=>a.p.inside?.site===r.site)]
+  seating(people,time,reduced)
+  m=roomGeometry(W,H,o,poses.get('local'))
   const {map,cx,cy}=m,g=paint(c),night=sim.timeOfDay()>=DUSK
   const token=[iso,o.level,o.style,sim.sky.season,night].join()
   if(cache?.token!==token)cache={token,...roomLayer(o,m,sim.sky,night)}
@@ -327,44 +365,74 @@ export function roomScene(c){
   glow(c,cx,cy,Math.max(m.width,m.height)*.85,'#6d3643aa')
   c.drawImage(cache.img,cx-cache.x,cy-cache.y)
   if(night)g.box(0,0,W,H,'#190f4447')
-  const selected=move?.index
-  entities=o.pieces.map(([id,x,y],index)=>{
-   const [sx,sy]=map(x,y)
-   return {id,x,y,sx,sy,index,height:({fern:28,table:18,chair:18,bouquet:22,cupboard:27,sink:30})[id]||35}
-  })
-  const focus=pointer?hit(...pointer,!!move):null
-  if(move){
-   for(let j=-m.h;j<=0;j++)for(let i=-m.l;i<=m.l;i++){
-    if(pieceAt(o,i,j)>=0||!i&&j>=-1)continue
-    tile(g,map,i,j,.44,'#faffea1c','#fffbc164')
-   }
-   if(focus)tile(g,map,focus.x,focus.y,.46,arrangeError(d,o,selected,focus.x,focus.y)?'#fc445c7f':'#8afdbf91',cream)
-  }else if(sim.indoorGoal||focus){
-   const a=sim.indoorGoal||focus
-   if(a&&Math.abs(a.x)<=m.l&&a.y<=0&&a.y>=-m.h)tile(g,map,a.x,a.y,.43,'#ffe27842','#ffe798')
-  }
-  for(const a of [{p,job:sim.job},...(d.friends||[])]){
-   if(a.p.inside?.site!==r.site)continue
-   const [sx,sy]=map(a.p.inside.x,a.p.inside.y)
-   entities.push({actor:a,sx:sx+(a.shift||0),sy})
+  room=o
+  const R=tiles[o.style],selected=move?.index,held=o.pieces[selected]
+  entities=o.pieces.map(([id,x,y,dir],i)=>piece(map,R,id,x,y,i,i===selected?move.dir:dir))
+  for(const a of people){
+   const pos=poses.get(a.id)
+   const chair=entities[pos.seat]
+   if(chair?.id==='chair'){chair.sitter=a;continue}
+   const [sx,sy]=map(pos.x,pos.y)
+   entities.push({actor:a,sx:sx+(a.shift||0),sy,lift:pos.lift})
   }
   entities.sort((a,b)=>a.sy-b.sy||a.sx-b.sx)
-  for(const a of entities)g.ellipse(a.sx,a.sy, a.actor?8:11,4,'#43182d66')
+  const focus=pointer?hit(...pointer,held?move:false):null
+  const highlight=(id,x,y,fill,stroke)=>{
+   for(const [a,b] of shape(id))tile(g,map,x+a,y+b,.47,fill,stroke)
+  }
+  let ghost,invalid=false
+  if(held){
+   const [id,x,y]=held
+   for(let j=-m.h;j<=0;j++)for(let i=-m.l;i<=m.l;i++){
+    if(pieceAt(o,i,j)>=0||!i&&j>=-1)continue
+    tile(g,map,i,j,.45,'#faffea1c','#fffbc164')
+   }
+   highlight(id,x,y,'#ffda623b','#ffdf77')
+   if(focus&&(focus.x!==x||focus.y!==y)){
+    const fail=arrangeError(d,o,selected,focus.x,focus.y)
+    invalid=!!fail
+    highlight(id,focus.x,focus.y,fail?'#f835547f':'#67e7a497',fail?'#ff9683':cream)
+    if(!fail)ghost=piece(map,R,id,focus.x,focus.y,selected,move.dir)
+   }
+  }else if(sim.indoorGoal||focus){
+   const a=sim.indoorGoal||focus,b=o.pieces[pieceAt(o,a.x,a.y)]
+   if(b)highlight(...b.slice(0,3),'#ffe27842','#ffe798')
+   else if(Math.abs(a.x)<=m.l&&a.y<=0&&a.y>=-m.h)tile(g,map,a.x,a.y,.45,'#ffe27842','#ffe798')
+  }
+  const dish=o.dish?o.finish<=d.time?2:1:0
+  for(const a of entities)if(!a.sprite)g.ellipse(a.sx,a.sy,a.actor?8:11,4,'#43182d66')
   for(const a of entities){
    const x=a.sx,y=a.sy
    if(a.actor){
-    const f=a.actor.p
-    hero(g,x,y,{...f,umbrella:false},time,a.actor.job,null,0,false,Infinity,{reduce:reduced})
+    hero(g,x,y-a.lift,{...a.actor.p,umbrella:false},time,a.actor.job,null,0,false,Infinity,{reduce:reduced})
     continue
    }
    if(night&&(a.id==='lampstand'||a.id==='range'))glow(c,x,y-13,59,'#ffb53462')
-   if(a.index===selected)c.globalAlpha=.47
-   furniture(g,x,y,a.id,tiles[o.style],reduced?0:time,o.dish?o.finish<=d.time?2:1:0)
+   if(ghost&&a.index===selected)c.globalAlpha=.35
+   drawPiece(g,a,R,reduced?0:time,dish,time,reduced)
    c.globalAlpha=1
    if(a.id==='lampstand')glow(c,x,y-22,21,'#ffc02d48')
   }
-  if(move&&focus&&o.pieces[selected]&&!arrangeError(d,o,selected,focus.x,focus.y)){
-   c.globalAlpha=.7;furniture(g,...map(focus.x,focus.y),o.pieces[selected][0],tiles[o.style]);c.globalAlpha=1
+  if(ghost){
+   c.globalAlpha=.84;drawPiece(g,ghost,R,0,dish,time,reduced);c.globalAlpha=1
+  }
+  // Four corner ticks on each occupied cell stay visible over bulky pieces.
+  if(held){
+   const [id,ox,oy]=held,x=focus?.x??ox,y=focus?.y??oy
+   const edge=invalid?'#ff5b64':ghost?'#7affba':'#ffe481'
+   for(const [i,j] of shape(id))for(const u of [-1,1])for(const v of [-1,1]){
+    const pt=(a,b)=>map(x+i+a*u,y+j+b*v)
+    for(const [a,b] of [[.31,.46],[.46,.31]]){
+     const start=pt(.46,.46),end=pt(a,b)
+     g.line(...start,...end,'#391e32',2)
+     g.line(...start,...end,edge)
+    }
+   }
+  }
+  if(held?.[0]==='chair'){
+   const [x,y]=ghost?[ghost.x,ghost.y]:held.slice(1),[i,j]=facing[move.dir]
+   const pt=(u,v)=>map(x+i*u-j*v,y+j*u+i*v)
+   g.poly([...pt(.42,-.14),...pt(.67,0),...pt(.42,.14)],'#ffec80',ink)
   }
  }
  return {hit,draw,screen:pos=>m?m.map(pos.x,pos.y):[0,0]}

@@ -113,7 +113,13 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  const socks=v.legs===3?[leg[3],leg[2]]:v.legs===1?[leg[1],leg[0]]:boots?[boot[2],boot[1]]:[skin[1],skin[0]]
  const feet={k:ink,...ramp('qbB',leg),...ramp('tT',socks),m:boot[1],o:boot[2],a:v.shoes===3?flax:boot[3],u:boot[3],g:v.shoes===2?milk:ink}
  const [pants,start,mirror]=hips
- stamp(start,-7,pants,feet,mirror)
+ // Bent knees, hanging stockings and separate boot soles. The torso keeps
+ // its usual anchors so outfits, hats and eating poses line up on a chair.
+ if(pose.sitting){
+  if(side)stamp(-4,-7,'kbbbbbbkkk./kbBBBBbbbbk/kbbbqqbBBbk/.kqqkkbbqbkk/..kk.ktTktTk/.....kttkttk/.....kookook/.....kaoouaakk/.....kmoommmok/.....kgggkkkkk',feet)
+  else if(back)stamp(-5,-7,'kbbbbbbbbbk/kbBBbqbBBbk/kqqqqqqqqqk/.kkkkkkkkk.',feet)
+  else stamp(-6,-7,'.kbbbbbbbbbk./kbbBbbqbbBbbk/kbBBBbkbBBBbk/kqbbbqkqbbbqk/.ktttk.ktttk./.kTttk.kttTk./.kTttk.kttTk./.koook.koook./kaoook.koooak/kmoomk.kmoomk/kggggk.kggggk',feet)
+ }else stamp(start,-7,pants,feet,mirror)
  if(v.legs===2){
   const pleats=side?'kqBbbBbbBqk/kbBbbBbbBbk/kqqbqqbqqqk':'kqBbbBbbBbbBk/kbBbbBbbBbbBk/kqqbqqbqqbqqk'
   stamp(side?-5:-6,-7,pleats,feet)

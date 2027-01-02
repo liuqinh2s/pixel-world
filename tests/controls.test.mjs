@@ -22,3 +22,23 @@ for(const rotated of [false,true]){
   assert.equal(taps.length,1)
  })
 }
+
+test('furniture hold selects once, drags only after selection and yields to pinch, movement and cancellation',t=>{
+ t.mock.timers.enable({apis:['setTimeout']})
+ let taps=0,holds=0,drops=0,slides=0,zoom=1
+ const g=gestures({point:(x,y)=>[x,y],move(){},hold:()=>()=>++holds,
+  slide:()=>slides++,drop:()=>drops++,tap:()=>taps++,zoom:z=>zoom=z,getZoom:()=>1,commitZoom(){}})
+ const press=pointer(1,101,150),end=pointer(1,135,150),second=pointer(2,201,150),wait=()=>t.mock.timers.tick(500)
+ g.down(press);t.mock.timers.tick(300);g.up(press);wait()
+ assert.deepEqual([taps,holds],[1,0])
+ g.down(press);g.drag(pointer(1,103,152));wait();g.up(press)
+ assert.deepEqual([taps,holds,drops],[1,1,0])
+ g.down(press);wait();g.drag(end);g.up(end)
+ assert.deepEqual([slides,drops,holds],[1,1,2])
+ g.down(press);g.drag(end);wait();g.up(end)
+ g.down(press);g.reset();wait();g.up(press)
+ g.down(press);g.down(second);wait();g.drag(pointer(2,251,150));g.up(second);g.up(press)
+ assert.deepEqual([taps,holds,drops,zoom],[1,2,1,1.5])
+ g.down(press);wait();g.drag(end);g.down(second);g.up(second);g.up(end)
+ assert.deepEqual([taps,holds,drops],[1,3,1])
+})

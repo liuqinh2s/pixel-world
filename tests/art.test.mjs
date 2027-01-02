@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {gestures} from '../dist/controls.js'
+import {gestures,coordinates} from '../dist/controls.js'
+import {homeUI} from '../dist/home-ui.js'
 import {newGame,homesteadStart,session,saveData,loadData} from '../dist/game.js'
 import {at,key,put,setProjection,iso} from '../dist/world.js'
 import {createView} from '../dist/view.js'
@@ -412,5 +413,52 @@ test('continuous lodge pinch keeps one floor layer aligned with furniture, taps 
    draw(1-Number.EPSILON)
    assert.deepEqual([canvas.width,canvas.height],[455,312])
   }
+ }
+})
+
+test('touch hold moves the grabbed corner, respects cancellation and commits a turned chair on both phone orientations',t=>{
+ raster(t)
+ t.mock.timers.enable({apis:['setTimeout']})
+ const start=iso
+ t.after(()=>setProjection(start))
+ const nodes={game:{classList:{toggle(){}}},housingBar:{}}
+ document.getElementById=id=>nodes[id]??={}
+ for(const diamond of [false,true])for(const rotated of [false,true]){
+  setProjection(diamond)
+  const d=homesteadStart(),sim=session(d)
+  sim.order(1,1,'lodge')
+  for(let i=0;i<100;i++)sim.tick(.02)
+  sim.order(1,2,'hand')
+  for(let i=0;i<15;i++)sim.tick(.02)
+  const o=at(d.w,1,1),canvas=destination(),view=createView(canvas,sim),actions={}
+  const ui=homeUI({sim,view,on:(k,f)=>actions[k]=f,button:s=>s,note:assert.fail})
+  const [w,h]=[844,390]
+  view.resize(w,h,.74)
+  const frame=()=>{view.frame(.02,'hand',false);ui.update('hand',false)}
+  frame()
+  function event(x,y){
+   const [u,v]=view.screen(0,0,{x,y}),a=u*w/canvas.width,b=v*h/canvas.height
+   assert.ok(a>=0&&a<w&&b>=0&&b<h)
+   return {pointerId:1,pointerType:'touch',clientX:rotated?h-b:a,clientY:rotated?a:b}
+  }
+  const point=(x,y)=>coordinates(x,y,h,rotated)
+  const local=e=>{const [x,y]=point(e.clientX,e.clientY);return [x*canvas.width/w,y*canvas.height/h]}
+  const control=gestures({point,move(){},hold:e=>ui.hold(view.pick(...local(e)),view.pick(...local(e),'floor')),
+   slide:e=>view.hover(local(e)),drop:e=>ui.tap(view.pick(...local(e))),tap:e=>ui.tap(view.pick(...local(e)))})
+  const begin=e=>{control.down(e);t.mock.timers.tick(450);frame();assert.ok(ui.moving)}
+  const bed=event(-4,-6),dest=event(-3,-6)
+  begin(bed);control.drag(dest);frame();control.up(dest);frame()
+  assert.deepEqual(o.pieces[0],['bunk',-2,-5])
+  const chair=event(-2,-3)
+  begin(chair);control.up(chair);actions.turnChair();frame();actions.cancelMove();frame()
+  assert.deepEqual(o.pieces[4],['chair',-2,-3,3])
+  begin(chair);control.up(chair);actions.turnChair();frame();actions.setChair();frame()
+  assert.deepEqual(o.pieces[4],['chair',-2,-3,0])
+  assert.equal(d.p.inside.seat,undefined)
+  control.down(chair);control.up(chair)
+  for(let i=0;i<75;i++){sim.tick(.02);if(i%3===0)frame()}
+  assert.equal(d.p.inside.seat,4)
+  actions.getUp();frame()
+  assert.equal(d.p.inside.seat,undefined)
  }
 })

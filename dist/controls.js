@@ -1,20 +1,28 @@
 // Pointer coordinates and gesture ownership stay in the same space after rotation.
 export const coordinates=(x,y,width,rotated)=>rotated?[y,width-x]:[x,y]
-export function gestures({point,move,tap,zoom,getZoom,commitZoom,trace,finishTrace}){
+export function gestures({point,move,tap,zoom,getZoom,commitZoom,trace,finishTrace,hold,slide,drop}){
  const points=new Map()
- let first,state,startDist,initialZoom
+ let first,state,startDist,initialZoom,timer,dragged
+ function disarm(){clearTimeout(timer);timer=null}
  function span(){
   const [a,b]=points.values()
   return Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))
  }
  function reset(){
-  points.clear();first=null;state=null;move(null)
+  disarm();points.clear();first=null;state=null;dragged=false;move(null)
  }
  function down(e){
   const a=point(e.clientX,e.clientY)
   points.set(e.pointerId,a)
-  if(points.size===1){first=a;state='tap'}
-  else if(points.size===2){
+  if(points.size===1){
+   first=a;state='tap'
+   const start=hold?.(e)
+   if(start)timer=setTimeout(()=>{
+    timer=null
+    if(state==='tap'&&points.size===1)state=start()?'held':'cancel'
+   },420)
+  }else if(points.size===2){
+   disarm()
    state='pinch';initialZoom=getZoom();startDist=span();move(null)
   }
  }
@@ -28,13 +36,20 @@ export function gestures({point,move,tap,zoom,getZoom,commitZoom,trace,finishTra
    if(points.size===2)zoom(initialZoom*span()/startDist)
    return
   }
-  if(!first)return
+  if(!first||state==='cancel')return
   const a=x-first[0],b=y-first[1],d=Math.hypot(a,b)
-  if(d>10)state='stick'
+  if(state==='held'){
+   if(d>10)dragged=true
+   if(dragged)slide?.(e)
+   return
+  }
+  if(d>10){disarm();state='stick'}
   if(state==='stick'&&!trace?.(first,[x,y]))move(first,a,b,d)
  }
  function up(e){
   if(!points.has(e.pointerId))return
+  disarm()
+  if(state==='held'&&dragged)drop?.(e)
   if(state==='tap')tap(e)
   if(state==='stick')finishTrace?.()
   points.delete(e.pointerId)

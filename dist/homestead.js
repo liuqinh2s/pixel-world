@@ -45,10 +45,7 @@ export function prepare(w,o){
  const lot=key(o.x,o.y)
  for(const [i,j] of footprint)if(i||j)put(w,o.x+i,o.y+j,j===1?'stoop':'masonry',{lot})
  w.eco.houses=(w.eco.houses||0)+1
- Object.assign(o,{serial:w.eco.houses,level:1,style:0,revision:1,contents:[],pieces:[
-  ['bunk',-3,-5],['closet',-1,-6],['cupboard',3,-5],['table',0,-3],
-  ['chair',-1,-3],['chair',1,-3],['lampstand',-4,-3],['fern',4,-1],['books',1,-6],['bouquet',-3,-1]
- ]})
+ Object.assign(o,{serial:w.eco.houses,level:1,style:0,revision:1,layout:2,contents:[],pieces:starter()})
 }
 export function removeHouse(w,o){
  for(const [i,j] of footprint){
@@ -58,15 +55,36 @@ export function removeHouse(w,o){
 }
 export const occupiedHouse=(d,o)=>occupants(d).some(q=>q.inside?.site===key(o.x,o.y)&&q.inside.serial===o.serial)
 export const limits=o=>o.level===2?[6,8]:[4,6]
-export const pieceAt=(o,x,y)=>o.pieces.findIndex(([,a,b])=>x===a&&y===b)
+// Clockwise from the foot of the room. Keep direction on the piece, so
+// moving it, renovating the house and joining a party preserve the setting.
+export const facing=[[0,1],[-1,0],[0,-1],[1,0]]
+export const facingName=['朝下','朝左','朝上','朝右']
+const starter=()=>[
+ ['bunk',-3,-5],['closet',-1,-6],['cupboard',3,-5],['table',0,-3],
+ ['chair',-2,-3,3],['chair',2,-3,1],['lampstand',-4,-3],['fern',4,-1],['books',1,-6],['bouquet',-3,-1]
+]
+const extension=()=>[['range',5,-7],['fern',-5,-7],['lampstand',5,-3],['sink',4,-7]]
+// The bed's foot-right corner and the table's centre retain the original
+// interaction anchors. Drawing, snapping, walking and validation share this map.
+const sizes={bunk:[[-1,-1],[0,-1],[-1,0],[0,0]],table:[[-1,0],[0,0],[1,0]]}
+const single=[[0,0]]
+export const shape=id=>sizes[id]||single
+export const pieceAt=(o,x,y)=>o.pieces.findIndex(([id,a,b])=>shape(id).some(([i,j])=>x===a+i&&y===b+j))
+const distance=([id,a,b],x,y)=>Math.min(...shape(id).map(([i,j])=>Math.hypot(a+i-x,b+j-y)))
 export const beside=(d,o,type)=>{
  if(!d.p.inside||currentHouse(d)!==o)return false
  const {x,y}=d.p.inside
- return o.pieces.some(([id,a,b])=>type===id&&Math.hypot(x-a,y-b)<1.58)
+ return o.pieces.some(p=>p[0]===type&&distance(p,x,y)<1.58)
+}
+export function seated(d,o,index){
+ return occupants(d).some(q=>q.inside?.serial===o.serial&&q.inside.site===key(o.x,o.y)&&q.inside.seat===index)
 }
 const coord=(x,y)=>x+32*y
-function grid(o){
- const [w,h]=limits(o),filled=new Set(o.pieces.map(([,x,y])=>coord(x,y)))
+function grid(o,skip=-1){
+ const [w,h]=limits(o),filled=new Set()
+ o.pieces.forEach(([id,x,y],n)=>{
+  if(n!==skip)for(const [i,j] of shape(id))filled.add(coord(x+i,y+j))
+ })
  return (x,y)=>Math.abs(x)<=w&&y<=0&&y>=-h&&!filled.has(coord(x,y))
 }
 const canStand=(clear,x,y)=>[.15,-.15].every(i=>[.15,-.15].every(j=>clear(Math.round(x+i),Math.round(y+j))))
@@ -84,16 +102,54 @@ function spread(o,x,y){
  }
  return {cells,from}
 }
+function layoutError(o){
+ const {cells,from}=spread(o,0,0),[w,h]=limits(o)
+ const count=o.pieces.reduce((n,[id])=>n+shape(id).length,0)
+ if(cells.length+count!==(w*2+1)*(h+1))return true
+ return o.pieces.some(([id,x,y])=>!shape(id).some(([a,b])=>dirs.slice(0,4).some(([i,j])=>from.has(coord(x+a+i,y+b+j)))))
+}
+function fits(id,x,y,clear){
+ return shape(id).every(([i,j])=>(x+i!==0||y+j< -1)&&clear(x+i,y+j))
+}
+// Older saves had one-cell beds and tables. Keep unaffected items in place,
+// finding the nearest usable arrangement before considering other locations.
+export function upgradeRoom(o,player){
+ if(o.layout===2||!o.pieces)return
+ const [w,h]=limits(o),places=[]
+ for(let y=-h;y<=0;y++)for(let x=-w;x<=w;x++)places.push([x,y])
+ const room={...o,pieces:[]},updated=[],order=o.pieces.map((_,i)=>i)
+ const table=o.pieces.find(([id])=>id==='table')
+ // Preserve a custom spot in preference to forcing the original layout.
+ order.sort((a,b)=>shape(o.pieces[b][0]).length-shape(o.pieces[a][0]).length)
+ for(const i of order){
+  const [id,x,y]=o.pieces[i],clear=grid(room)
+  const chair=id==='chair'&&table&&y===table[2]&&Math.abs(x-table[1])===1
+  const target=chair?x+Math.sign(x-table[1]):x
+  const reserve=o.pieces.filter(([type,u,v],k)=>k!==i&&!(id==='table'&&type==='chair'&&v===y&&Math.abs(u-x)===1))
+  const score=([a,b])=>{
+   let n=(a-target)**2+(b-y)**2
+   if(shape(id).some(([i,j])=>reserve.some(([,u,v])=>a+i===u&&b+j===v)))n+=20
+   if(player&&shape(id).some(([u,v])=>Math.abs(a+u-player.x)<.67&&Math.abs(b+v-player.y)<.67))n+=150
+   return n
+  }
+  const spot=places.sort((a,b)=>score(a)-score(b)).find(([a,b])=>fits(id,a,b,clear)&&!layoutError({...room,pieces:[...room.pieces,[id,a,b]]}))
+  if(!spot)break
+  const next=[id,...spot]
+  if(id==='chair')next.push(chair?(x<table[1]?3:1):0)
+  room.pieces.push(next);updated[i]=next
+ }
+ o.pieces=room.pieces.length===o.pieces.length?updated:starter().concat(o.level===2?extension():[])
+ o.layout=2;o.revision++
+}
 export function arrangeError(d,o,index,x,y){
  if(!o||!Number.isInteger(index)||!o.pieces[index]||!Number.isInteger(x)||!Number.isInteger(y))return '请选择家具'
- if(!x&&y>=-1)return '请给入口留出两格'
- const old=o.pieces[index]
- if(x===old[1]&&y===old[2])return ''
- if(!grid(o)(x,y))return '请选择屋内空地'
- if(occupants(d).some(q=>q.inside?.site===key(o.x,o.y)&&Math.abs(q.inside.x-x)<.69&&Math.abs(q.inside.y-y)<.69))return '这里有人'
- const pieces=o.pieces.slice();pieces[index]=[old[0],x,y]
- const {cells,from}=spread({...o,pieces},0,0),[w,h]=limits(o)
- if(cells.length+pieces.length!==(w*2+1)*(h+1)||pieces.some(([,a,b])=>!dirs.slice(0,4).some(([i,j])=>from.has(coord(a+i,b+j)))))return '请给家具和房门留出通路'
+ const [id]=o.pieces[index]
+ if(seated(d,o,index))return '餐椅上有人，请先起身'
+ if(shape(id).some(([i,j])=>x+i===0&&y+j>=-1))return '请给入口留出两格'
+ if(!fits(id,x,y,grid(o,index)))return id==='bunk'?'请选择屋内空地 · 软床需要 2×2 格':id==='table'?'请选择屋内空地 · 餐桌需要横向 3 格':'请选择屋内空地'
+ if(occupants(d).some(q=>q.inside?.site===key(o.x,o.y)&&shape(id).some(([i,j])=>Math.abs(q.inside.x-x-i)<.69&&Math.abs(q.inside.y-y-j)<.69)))return '这里有人'
+ const pieces=o.pieces.slice();pieces[index]=[id,x,y]
+ if(layoutError({...o,pieces}))return '请给家具和房门留出通路'
  return ''
 }
 export function household(d,{stop,fx,msg,sound,plenty,pay,supplied}){
@@ -105,7 +161,15 @@ export function household(d,{stop,fx,msg,sound,plenty,pay,supplied}){
   const r=p.inside,o=currentHouse(d)
   if(d.dead||!o||!o.pieces){delete p.inside;cancel();return}
   p.x=o.x;p.y=o.y+1
-  if(!Number.isFinite(r.x)||!Number.isFinite(r.y)||!grid(o)(Math.round(r.x),Math.round(r.y)))r.x=r.y=0
+  if(r.seat!=null){
+   const chair=o.pieces[r.seat]
+   if(Number.isInteger(r.seat)&&chair?.[0]==='chair'&&r.x===chair[1]&&r.y===chair[2]&&
+    !occupants(d).some(q=>q!==p&&q.inside?.serial===r.serial&&q.inside.seat===r.seat)){
+    p.walking=false;return
+   }
+   delete r.seat;delete r.from
+  }
+  if(!Number.isFinite(r.x)||!Number.isFinite(r.y)||!canStand(grid(o),r.x,r.y))r.x=r.y=0
  }
  validate()
  function enter(o){
@@ -113,13 +177,30 @@ export function household(d,{stop,fx,msg,sound,plenty,pay,supplied}){
   stop()
   p.x=o.x;p.y=o.y+1;p.inside={site:key(o.x,o.y),serial:o.serial,x:0,y:0}
   p.face=2;p.step=0;d.home=p.inside.site
-  sound('open');fx('resetMode');fx('save');msg('已在这里安家 · 点家具使用，点地板走动')
+  sound('open');fx('resetMode');fx('save');msg('轻点使用家具 · 长按布置 · 点餐椅坐下')
  }
  function leave(){
   const o=currentHouse(d)
   if(!o)return
   stop();delete p.inside;p.x=o.x;p.y=o.y+1;p.face=0
   sound('fold');fx('save')
+ }
+ function stand(o,input){
+  const r=p.inside
+  if(r.seat==null)return
+  const clear=grid(o),options=dirs.slice(0,4).filter(([i,j])=>clear(r.x+i,r.y+j))
+  const [dx,dy]=input||[r.from?.[0]-r.x||0,r.from?.[1]-r.y||0]
+  const [i,j]=options.sort(([a,b],[u,v])=>(u-a)*dx+(v-b)*dy)[0]||[-r.x,-r.y]
+  r.x+=i;r.y+=j;delete r.seat;delete r.from
+  p.walking=false;p.step=0;sound('fold');fx('save')
+ }
+ function sit(o,i){
+  const r=p.inside,[,x,y,dir]=o.pieces[i]
+  if(seated(d,o,i))return msg('这把餐椅已经有人了')
+  r.from=[r.x,r.y];r.seat=i;r.x=x;r.y=y
+  const [dx,dy]=facing[dir]
+  p.face=dx?1:dy<0?2:0;p.flip=dx<0;p.walking=false;p.step=0
+  sound('open');fx('save')
  }
  function walkTo(x,y,use=false){
   const o=currentHouse(d),r=p.inside
@@ -128,8 +209,11 @@ export function household(d,{stop,fx,msg,sound,plenty,pay,supplied}){
   if(Math.abs(x)>a||y>0||y< -b)return
   const i=pieceAt(o,x,y),piece=o.pieces[i]
   stop()
+  const was=r.seat
+  if(was!=null){stand(o);if(i===was)return}
+  if(piece&&seated(d,o,i))return msg('这把餐椅已经有人了')
   const X=Math.round(r.x),Y=Math.round(r.y),{cells,from}=spread(o,X,Y)
-  const end=cells.find(([u,v])=>Math.abs(u-x)+Math.abs(v-y)===(piece?1:0))
+  const end=cells.find(([u,v])=>piece?distance(piece,u,v)===1:u===x&&v===y)
   if(!end)return msg('这里走不过去')
   let node=end
   while(node){path.push(node);node=from.get(coord(...node))}
@@ -162,22 +246,28 @@ export function household(d,{stop,fx,msg,sound,plenty,pay,supplied}){
    p.hunger-=7;p.hp=Math.min(100,p.hp+15);p.mind=Math.min(100,p.mind+23);p.restUntil=d.time+45
    sound('rest');fx('save');return msg('休息好了 · 生命和精神恢复了')
   }
+  if(op==='stand'||op==='nearest'&&p.inside.seat!=null)return stand(o)
   if(op==='go')return walkTo(a,b,true)
   if(op==='exit')return walkTo(0,0,true)
   if(op==='nearest'){
    const r=p.inside
-   const near=[...o.pieces,['exit',0,0]].sort(([,x,y],[,u,v])=>Math.hypot(r.x-x,r.y-y)-Math.hypot(r.x-u,r.y-v))[0]
+   const near=[...o.pieces,['exit',0,0]].sort((a,b)=>distance(a,r.x,r.y)-distance(b,r.x,r.y))[0]
    return walkTo(near[1],near[2],true)
   }
   if(rev!==o.revision)return msg('布置已变化，请重新选择')
   if(op==='style'&&Number.isInteger(a)&&trim[a])o.style=a
-  else if(op==='move'){
-   const fail=arrangeError(d,o,a,b,c)
+  else if(op==='move'||op==='place'){
+   const old=Number.isInteger(a)&&o.pieces[a]
+   if(!old||op==='place'&&(!Array.isArray(b)||b.length!==2))return
+   const [x,y]=op==='place'?b:[b,c]
+   const dir=op==='place'?c:old[3]
+   if(old[0]==='chair'&&(!Number.isInteger(dir)||dir<0||dir>3))return
+   const fail=arrangeError(d,o,a,x,y)
    if(fail)return msg(fail)
-   o.pieces[a]=[o.pieces[a][0],b,c]
+   o.pieces[a]=old[0]==='chair'?[old[0],x,y,dir]:[old[0],x,y]
   }else if(op==='expand'&&o.level===1){
    if(!plenty(remodel))return msg('扩建材料不足')
-   pay(remodel);o.level=2;o.pieces.push(['range',5,-7],['fern',-5,-7],['lampstand',5,-3],['sink',4,-7])
+   pay(remodel);o.level=2;o.pieces.push(...extension())
    msg('厨房落成 · 向外墙接水，做饭就不用柴了')
   }else return
   stop();o.revision++;sound(op==='expand'?'joy':'hammer');fx('save');return true
@@ -186,7 +276,12 @@ export function household(d,{stop,fx,msg,sound,plenty,pay,supplied}){
   const o=currentHouse(d),r=p.inside
   if(!o){delete p.inside;cancel();return}
   const manual=input&&(input[0]||input[1])
+  if(r.seat!=null){
+   if(!manual)return
+   stand(o,input)
+  }
   if(manual)cancel()
+  if(!manual&&!path.length&&!goal)return
   const clear=grid(o)
   const ok=(x,y)=>canStand(clear,x,y)
   let budget=dt*3.95
@@ -209,7 +304,8 @@ export function household(d,{stop,fx,msg,sound,plenty,pay,supplied}){
   if(!path.length&&goal){
    const {x,y,i}=goal;goal=null;p.walking=false
    if(i===-1)return leave()
-   if(pieceAt(o,x,y)!==i||Math.hypot(r.x-x,r.y-y)>1.56)return msg('家具已经移动')
+   if(pieceAt(o,x,y)!==i||distance(o.pieces[i],r.x,r.y)>1.56)return msg('家具已经移动')
+   if(o.pieces[i][0]==='chair')return sit(o,i)
    const [u,v]=project(x-r.x,y-r.y)
    p.flip=u<0;p.face=Math.abs(u)>.9*Math.abs(v)?1:v<0?2:0
    fx('fixture',{x:o.x,y:o.y,i,rev:o.revision})

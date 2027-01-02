@@ -1,4 +1,4 @@
-import {household,siteError,front,prepare,residence,removeHouse,occupiedHouse,beside,remodel} from './homestead.js'
+import {household,siteError,front,prepare,residence,removeHouse,occupiedHouse,beside,remodel,upgradeRoom} from './homestead.js'
 import {journal} from './journal.js'
 import {farmPlans,farmNames,farmTick,plumb,shore,supplied,machineTip,thinWild,milestone} from './farm.js'
 import {tendPantry,staleStack,compost,stock} from './pantry.js'
@@ -138,6 +138,7 @@ export function loadData(str){
  for(const k in w.edits)w.tiles[k]=w.edits[k]
 
  const {p,inv,time,started,dead,guide,stats,home}=o
+ for(const n of Object.values(o.nodes))if(n?.t==='lodge')upgradeRoom(n,p.inside?.serial===n.serial?p.inside:null)
  p.look=readLook(p.look);p.closet=readCloset(p.closet)
  if(o.v===1){
   Object.assign(p,{water:3,heat:50,wet:0,warm:0,cool:0});inv.carrotSeed=1

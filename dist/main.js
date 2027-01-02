@@ -716,7 +716,7 @@ function speak(dt){
 function showTooltip(){
  const a=view.focus,tip=$('tip')
  if(menu||data.dead||talkTime||sim.fishing||sim.target||!a||!a.t||mode!=='hand'||!data.p.inside&&sim.dark()&&!sim.eco.bright(a.x,a.y)){if(tip.textContent)tip.textContent='';return}
- const title=data.p.inside?furnishing[a.t]||'':isPart(a.t)&&!a.drop?'溪木大屋 · 进屋':a.foe?name(a.t)+' · 攻击':a.burn?(a.burn.lit?'着火了 · 浇水灭火':'冒烟 · 空手拍灭 −5 或浇水'):a.charred?'收取木炭':isHearth(a.t)&&!a.drop?name(a.t)+' · '+levels[fireLevel(a.fuel)].title+' '+Math.ceil(a.fuel/burnRate(sim.sky))+' 秒':a.t==='rock'?veinNames[vein(data.w,a.x,a.y)]:a.yak?a.yak.shed?'鹿绒 · 用梳绒耙收集':a.yak.asleep?'帆角鹿 · 熟睡中':'帆角鹿 · 白天奔跑落绒':a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?a.pileCount>1?'查看地上 '+a.pileCount+' 组物品':'拾取 '+name(a.t)+(a.drop.n>1?' ×'+a.drop.n:'')+(a.drop.cargo?.length?' · 内有 '+a.drop.cargo.length+' 格':''):a.t==='ripe'?'收获 '+name(a.crop):nest(a.t)&&!a.drop&&weapons[mode]&&mode!=='hand'?name(a.t)+' · 攻击':hammerable(a.t)&&mode==='hammer'?name(a.t)+' · 拆除':a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
+ const title=data.p.inside?houseUI.label(a):isPart(a.t)&&!a.drop?'溪木大屋 · 进屋':a.foe?name(a.t)+' · 攻击':a.burn?(a.burn.lit?'着火了 · 浇水灭火':'冒烟 · 空手拍灭 −5 或浇水'):a.charred?'收取木炭':isHearth(a.t)&&!a.drop?name(a.t)+' · '+levels[fireLevel(a.fuel)].title+' '+Math.ceil(a.fuel/burnRate(sim.sky))+' 秒':a.t==='rock'?veinNames[vein(data.w,a.x,a.y)]:a.yak?a.yak.shed?'鹿绒 · 用梳绒耙收集':a.yak.asleep?'帆角鹿 · 熟睡中':'帆角鹿 · 白天奔跑落绒':a.rabbit?a.rabbit.friend?'松露':'野兔 · 喜欢浆果和胡萝卜':a.drop?a.pileCount>1?'查看地上 '+a.pileCount+' 组物品':'拾取 '+name(a.t)+(a.drop.n>1?' ×'+a.drop.n:'')+(a.drop.cargo?.length?' · 内有 '+a.drop.cargo.length+' 格':''):a.t==='ripe'?'收获 '+name(a.crop):nest(a.t)&&!a.drop&&weapons[mode]&&mode!=='hand'?name(a.t)+' · 攻击':hammerable(a.t)&&mode==='hammer'?name(a.t)+' · 拆除':a.t==='pot'&&a.dish?name(a.dish)+(a.finish<=data.time?' · 取餐':' · '+Math.ceil(a.finish-data.time)+' 秒'):name(a.t)
  if(tip.textContent!==title)tip.textContent=title
  let [x,y]=toCss(...view.screen(a.x,a.y,data.p.inside?a:null))
  tip.style.left=clamp(x+16,6,size()[0]-tip.offsetWidth-6)+'px';tip.style.top=clamp(y-44,6,size()[1]-45)+'px'
@@ -799,6 +799,7 @@ window.addEventListener('keydown',e=>{
  if(menu){if(k==='j'&&menu==='watch'||k==='v'&&menu==='trails'||k==='escape'||k==='m'&&menu==='map'||k==='b'&&menu==='build'||k==='i'&&menu==='bag')close();return}
  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()
  if(k==='escape'&&houseUI.cancel())return
+ if(k==='r'&&data.p.inside&&!pack.open&&houseUI.rotate(view.focus))return
  if(k==='escape'&&pack.open)return pack.toggle(false)
  if(k==='escape')return mode!=='hand'||sim.target||sim.fishing?setMode('hand'):pause()
  mix.unlock();engaged=data.started=true
@@ -830,6 +831,16 @@ canvas.onwheel=e=>{
 canvas.oncontextmenu=e=>e.preventDefault()
 const touch=gestures({
  point:coords,zoom,getZoom:()=>pref.zoom,commitZoom:savePref,
+ hold(e){
+  if(!data.p.inside||pack.open||data.dead||houseUI.moving)return
+  const pt=local(e.clientX,e.clientY),start=houseUI.hold(view.pick(...pt),view.pick(...pt,'floor'))
+  if(start)return ()=>!menu&&!pack.open&&!data.dead&&start()
+ },
+ slide(e){if(houseUI.moving)view.hover(local(e.clientX,e.clientY))},
+ drop(e){
+  if(!menu&&!pack.open&&houseUI.moving)houseUI.tap(view.pick(...local(e.clientX,e.clientY)))
+  view.hover(null)
+ },
  trace(start,end){
   if(data.p.inside)return false
   if((!['shovel','hoe','can','pipe','seed'].includes(mode)&&!treeSeeds[mode]&&(!mode.endsWith('Seed')||mode==='berrySeed'))||menu||data.p.aboard)return false
@@ -859,6 +870,7 @@ const touch=gestures({
   silence()
   const [u,v]=local(e.clientX,e.clientY),p=data.p,[px,py]=view.screen(p.x,p.y)
   if(data.dead)return
+  if(p.inside&&houseUI.moving)return houseUI.tap(view.pick(u,v))
   if((food[mode]||['torch','salve','lure','lining','veil'].includes(mode))&&Math.abs(u-px)<14&&v>py-37&&v<py+6){
    if(mode==='torch')return sim.lightTorch()
    return food[mode]?sim.eat(mode):sim.useWild(mode)
@@ -869,7 +881,10 @@ const touch=gestures({
 })
 canvas.onpointerdown=e=>{
  if(menu)return
- if(e.button===2){setMode('hand');return}
+ if(e.button===2){
+  if(data.p.inside&&!pack.open&&houseUI.rotate(view.pick(...local(e.clientX,e.clientY))))return
+  setMode('hand');return
+ }
  if(e.pointerType==='touch')view.hover(null)
  canvas.setPointerCapture(e.pointerId)
  touch.down(e)

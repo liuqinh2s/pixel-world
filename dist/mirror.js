@@ -102,7 +102,7 @@ export function mirror(first,id,handle,send){
    indoorGoal=p.inside&&{...p.inside,step:p.step}
    if(!initial&&!packet.paused&&dist(prev,p)<2.4&&!p.spirit&&!wasDead){
     if(!p.inside&&!lastRoom)Object.assign(p,prev)
-    else if(p.walking&&lastRoom&&p.inside?.serial===lastRoom.serial&&dist(lastRoom,p.inside)<2){p.inside=lastRoom;p.step=prev.step}
+    else if(p.walking&&lastRoom&&lastRoom.seat==null&&p.inside?.serial===lastRoom.serial&&dist(lastRoom,p.inside)<2){p.inside=lastRoom;p.step=prev.step}
    }
    replace(d.inv,s.inv);replace(d.kit,s.kit);replace(d.stats,s.stats)
    d.slots.splice(0,d.slots.length,...s.slots);d.home=s.home;d.dead=s.dead

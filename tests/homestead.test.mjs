@@ -5,7 +5,7 @@ import {at,put,key,pass,setProjection} from '../dist/world.js'
 import {storeItem} from '../dist/gear.js'
 import {organize,chestGrid} from '../dist/packs.js'
 import {plumb,supplied} from '../dist/farm.js'
-import {footprint,beside,arrangeError,currentHouse,siteError,limits} from '../dist/homestead.js'
+import {footprint,beside,arrangeError,currentHouse,siteError,limits,pieceAt,shape,seated} from '../dist/homestead.js'
 import {landing} from '../dist/afterlife.js'
 import {copyCamp,hostParty,readCamp} from '../dist/party.js'
 import {mirror} from '../dist/mirror.js'
@@ -280,4 +280,119 @@ test('zoom changes the indoor viewport without stretching the grid or pulling a 
    }
   }
  }finally{setProjection(false)}
+})
+
+test('square room tiles and multi-cell furniture agree on collision, use and clearance',()=>{
+ const {s,d,o,events}=enter()
+ setProjection(false)
+ const m=roomGeometry(422,195,o,d.p.inside)
+ assert.equal(m.s,m.v)
+ for(const [i,tiles] of [[0,[[-4,-6],[-3,-6],[-4,-5],[-3,-5]]],[3,[[-1,-3],[0,-3],[1,-3]]]]){
+  assert.equal(shape(o.pieces[i][0]).length,tiles.length)
+  for(const [x,y] of tiles){
+   assert.equal(pieceAt(o,x,y),i)
+   assert.match(arrangeError(d,o,7,x,y),/空地/)
+   events.length=0
+   s.indoor('go',x,y);play(s,3)
+   assert.equal(pieceAt(o,d.p.inside.x,d.p.inside.y),-1)
+   assert.ok(beside(d,o,o.pieces[i][0]))
+   assert.ok(events.some(([t,a])=>t==='fixture'&&a.i===i))
+  }
+ }
+ assert.match(arrangeError(d,o,0,-4,-4),/空地/)
+ assert.match(arrangeError(d,o,0,1,-1),/入口/)
+ assert.match(arrangeError(d,o,3,4,0),/空地/)
+ assert.match(arrangeError(d,o,3,-1,0),/入口/)
+ s.indoor('go',2,-1);play(s,3)
+ assert.match(arrangeError(d,o,0,3,0),/有人/)
+ assert.ok(s.indoor('place',0,[-2,-5],0,o.revision))
+ assert.equal(pieceAt(o,-4,-5),-1)
+ assert.equal(pieceAt(o,-2,-6),0)
+ assert.ok(s.indoor('place',3,[0,-2],0,o.revision))
+ assert.equal(pieceAt(o,-1,-2),3)
+ assert.equal(pieceAt(o,1,-3),-1)
+})
+
+test('old single-tile rooms upgrade once, preserving decor, storage, moved fixtures and passable exits',()=>{
+ const {s,d,o}=enter();expand(s)
+ delete o.layout
+ o.pieces[4]=['chair',-1,-3];o.pieces[5]=['chair',1,-3]
+ o.style=2;o.pieces[2]=['cupboard',4,-2]
+ o.contents=[{id:'wood',n:2}]
+ const fresh=loadData(saveData(d,true)),house=currentHouse(fresh),again=session(fresh)
+ assert.equal(house.layout,2)
+ assert.deepEqual(house.pieces.slice(3,6),[['table',0,-3],['chair',-2,-3,3],['chair',2,-3,1]])
+ assert.deepEqual(house.pieces[2],o.pieces[2]);assert.equal(house.style,2)
+ assert.deepEqual(house.contents,o.contents)
+ assert.equal(house.pieces.length,o.pieces.length)
+ assert.deepEqual(currentHouse(loadData(saveData(fresh,true))).pieces,house.pieces)
+ go(again,'bunk');go(again,'cupboard');go(again,'range')
+ again.indoor('exit');play(again,4);assert.ok(!fresh.p.inside)
+ // A custom bed in a corner and a table on the old left boundary cannot grow out through the wall.
+ o.pieces[0]=['bunk',4,0];o.pieces[3]=['table',-6,-4]
+ const moved=loadData(saveData(d,true)),sim=session(moved),room=currentHouse(moved)
+ for(const [i,[id,x,y]] of room.pieces.entries())for(const [u,v] of shape(id)){
+  assert.ok(x+u>=-6&&x+u<=6&&y+v>=-8&&y+v<=0)
+  assert.equal(pieceAt(room,x+u,y+v),i)
+ }
+ go(sim,'bunk');go(sim,'table')
+})
+
+test('chairs turn four ways, persist occupied, and stand safely on tap, walk, exit and changed floor plan',()=>{
+ const {s,d,o}=enter()
+ for(let dir=0;dir<4;dir++){
+  assert.ok(s.indoor('place',4,[-2,-3],dir,o.revision))
+  s.indoor('go',-2,-3);play(s,2)
+  assert.equal(d.p.inside.seat,4);assert.equal(d.p.walking,false)
+  assert.equal(d.p.face,[0,1,2,1][dir]);assert.equal(d.p.flip,dir===1)
+  assert.match(arrangeError(d,o,4,-3,-3),/有人/)
+  assert.ok(!s.indoor('place',4,[-3,-3],0,o.revision))
+  const fresh=loadData(saveData(d,true)),again=session(fresh)
+  assert.equal(fresh.p.inside.seat,4)
+  assert.equal(currentHouse(fresh).pieces[4][3],dir)
+  again.indoor('exit');play(again,3);assert.ok(!fresh.p.inside)
+  if(dir===0)s.indoor('go',-2,-3)
+  if(dir===1)s.tick(.02,[0,1])
+  if(dir===2)s.indoor('nearest')
+  if(dir===3){
+   const [x,y]=d.p.inside.from
+   assert.ok(s.indoor('move',7,x,y,o.revision))
+   s.indoor('stand')
+  }
+  const r=d.p.inside
+  assert.equal(r.seat,undefined);assert.equal(pieceAt(o,Math.round(r.x),Math.round(r.y)),-1)
+ }
+ const rev=o.revision
+ for(const cmd of [['place',4,[-1,-2],4,rev],['place',4,[1.2,-2],1,rev],['place',4,[-1,-2],1,rev-1],['place',4,null,2,rev]])s.indoor(...cmd)
+ assert.equal(o.revision,rev)
+})
+
+test('network seats are exclusive, rotation is shared and leaving a chair unsticks interpolated guests',async()=>{
+ const host=hostParty(copyCamp(enter().d),'房主',()=>{}),s=host.sim,o=currentHouse(s.data)
+ const id='d'.repeat(64),packet={v:1,run:'d'.repeat(16),name:'来客',ops:[],seen:0}
+ const send=()=>host.receive([{id,packet,age:0}],0)
+ send()
+ const frame=async()=>decodeFrame(await encodeFrame(host.frame(false)))
+ const guest=mirror(await frame(),id,()=>{},cmd=>packet.ops.push([packet.ops.length+1,cmd]))
+ const sync=async(n=2)=>{send();play(host,n);guest.apply(await frame())}
+ const c=guest.sim,q=c.data.p
+ c.order(1,1,'hand');await sync()
+ assert.ok(q.inside)
+ c.indoor('place',4,[-2,-3],0,o.revision);await sync(.1)
+ assert.equal(o.pieces[4][3],0)
+ c.indoor('go',-2,-3);await sync()
+ assert.ok(seated(s.data,o,4));assert.equal(q.inside.seat,4)
+ assert.ok(!s.indoor('place',4,[-2,-3],1,o.revision))
+ s.indoor('go',-2,-3);await sync()
+ assert.equal(s.data.p.inside.seat,undefined)
+ s.indoor('go',2,-3);await sync()
+ assert.equal(s.data.p.inside.seat,5)
+ assert.ok(seated(c.data,currentHouse(c.data),5))
+ assert.equal((await frame()).players.filter(a=>a.p.inside.seat!=null).length,2)
+ c.indoor('go',-3,-1);await sync(.1);guest.smooth(.02)
+ assert.equal(q.inside.seat,undefined)
+ assert.ok(!seated(s.data,o,4));await sync()
+ assert.ok(s.indoor('place',4,[-2,-3],3,o.revision));await sync(.1)
+ assert.equal(currentHouse(c.data).pieces[4][3],3)
+ assert.equal(s.data.p.inside.seat,5)
 })

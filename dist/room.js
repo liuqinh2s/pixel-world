@@ -298,7 +298,7 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
    const old=prev.find(o=>o.id===a.id)?.p
    if(!old||r.owner||r.paused||Math.hypot(old.x-a.p.x,old.y-a.p.y)>3)return a
    const k=1-Math.exp(-dt*17),p={...a.p},goal=alongPath(d.w,a.p,a.leg,r.client.age)
-   if(p.inside&&p.inside.serial===old.inside?.serial){
+   if(p.inside&&p.inside.serial===old.inside?.serial&&p.inside.seat==null&&old.inside.seat==null){
     p.inside={...p.inside}
     for(const key of ['x','y'])p.inside[key]=old.inside[key]+(a.p.inside[key]-old.inside[key])*k
    }
@@ -307,7 +307,7 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
   })
   for(const a of d.friends){
    const u=a.p.inside||a.p,v=d.p.inside||d.p,dx=u.x-v.x,dy=u.y-v.y
-   if(Math.hypot(dx,dy)<.76)a.shift=Math.round((a.n%2?17:-17)*Math.max(0,1-Math.hypot(dx,dy)/.76))
+   if(u.seat==null&&Math.hypot(dx,dy)<.76)a.shift=Math.round((a.n%2?17:-17)*Math.max(0,1-Math.hypot(dx,dy)/.76))
    else a.shift=0
   }
   if(now-lastFresh>350){lastFresh=now;refresh()}

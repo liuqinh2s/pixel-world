@@ -124,7 +124,7 @@ export function createView(canvas,sim,overlay){
   return a.pile?.length>1?Math.abs(dx)<=12&&dy>=-18&&dy<=3:Math.hypot(dx,dy+5)<10
  }
  function pick(u,v,tool=mode){
-  if(p.inside)return home.hit(u,v,!!move)
+  if(p.inside)return home.hit(u,v,tool==='floor'||move||false)
   if(tool==='lodge'){
    const [x,y]=unproject(u-offset[0],v-offset[1]).map(Math.round)
    return {x,y}

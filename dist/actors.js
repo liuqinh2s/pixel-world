@@ -14,7 +14,7 @@ export function hero(g,x,y,p,time,job,fishing,repel=0,wet=false,fed=-1,rain={}){
  return drawTraveller(g,x,y,time,{
   strike:swing,head:p.worn?.head?.id,body:p.worn?.body?.id,row,lighting:lighting?job.progress:undefined,item:lighting?'torch':free&&!row&&(!p.aboard||rain.item==='rod')?(p.torch>0&&!rain.item?'torch':rain.item):null,point:rain.point,mouth:rain.mouth,chill:rain.chill,wince:rain.wince,
   onMouth:rain.onMouth,onTool:rain.onTool,exhale:rain.exhale,reduced:rain.reduce,
-  look:p.look,smile:offer,face,flip,walking:free&&!p.aboard&&p.walking,step:p.step*.4,
+  look:p.look,smile:offer,sitting:rain.sitting,face,flip,walking:free&&!p.aboard&&p.walking,step:p.step*.4,
   angling,offer:offer?fed/.52:undefined,gather:job&&!act&&!eating&&!pouring?job.progress:undefined,
   eat:eating?job.progress:undefined,food:eating?job.item:undefined,
   pour:pouring?job.progress:undefined,filling:pouring&&job.filling,
