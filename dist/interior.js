@@ -137,11 +137,14 @@ function seatOffset(dir){
  if(dir==null)return [0,0]
  const [dx,dy]=facing[dir]
  if(dx)return [5*dx,-5+(iso?2*dx:0)]
- return [iso?dy:0,dy>0?-1:-4]
+ // The front edge of the cushion is at y=-2, the lower rail at y=4.
+ if(dy>0)return iso?[-5,-3]:[0,1]
+ return [iso?-1:0,-4]
 }
 function onSitter({sitter,dir},u,v){
  const x=u-sitter.x,y=v-sitter.y
  if(Math.abs(x)<=10&&y>=-31&&y<=4)return true
+ if(dir===0&&sitter.bent&&Math.abs(x)<=6&&y>4&&y<=7)return true
  // The toes can extend into the next tile. Tapping them still means stand up.
  const forward=x*facing[dir][0]
  return sitter.bent&&forward>10&&forward<=13&&y>=-8&&y<=2
@@ -200,6 +203,7 @@ export function roomScene(c){
    const dir=a.dir,[dx,dy]=facing[dir],f=sitter.p
    const face=dx?1:dy<0?2:0,flip=dx<0||iso&&dy>0
    if(dx&&sitter.bent)g.ellipse(sitter.x-dx,sitter.y-3,5,1,'#40173366')
+   if(dir===0&&sitter.bent)g.ellipse(sitter.x,sitter.y-5,8,2,'#40173366')
    hero(g,sitter.x,sitter.y,{...f,walking:false,umbrella:false,face,flip},now,sitter.job,null,0,false,Infinity,{reduce:reduced,sitting:sitter.bent})
   }
   if(t.front)c.drawImage(t.front,x-t.cx,y-t.cy)

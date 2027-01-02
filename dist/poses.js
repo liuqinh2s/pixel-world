@@ -77,6 +77,7 @@ const arms={
  shade: arm(-1,-1,'.kk.kk/kwwp@k/kwftck/.kttk/..kk'),
  brace: arm(-1,-2,'....kk/.kkp@k/kwwtck/kfftk/.kkk'),
  clasp: arm(-1,-1,'.kkk/kwffkk/kwtp@k/.kttck/..kkk'),
+ lap:   arm(-4,0,'...kwfk/...kwwk/...kfwk/...ktfk/..kfttk/.kccftk/k@ccdk/.kppk/..kk'),
  quiet: arm(-1,0,'kwfk/kwwk/kftk/ktdk/kp@k/.kk'),
  settle:arm(-1,0,'kfkk/kwfk/kwwk/kftk/kttk/kp@k/.kk'),
  tucked:arm(-1,0,'kwfk/kftk/ktdk/kp@k/.kk'),
@@ -283,6 +284,7 @@ export function frameFor(pose={},time=0){
   const t=time%3.8
   poseRow=rest[t>=2.38&&t<2.93?2:t>=2.15&&t<3.22?1:0]
   if(side&&pose.sitting)poseRow=[0,0,0,poseRow[3],'pluck','swing']
+  if(face===0&&pose.sitting)poseRow=[0,0,0,poseRow[3],'lap','lap']
  }
  const carrying=canCarry(pose.item)&&!umbrella&&meal<0&&phase<0&&pour==null&&!angling&&offer==null&&gather==null&&!throwing
  const swing=walking?[0,1,1,0,0,-1,-1,0][n]:0

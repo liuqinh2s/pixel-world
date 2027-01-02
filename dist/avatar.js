@@ -118,6 +118,35 @@ const nearLeg=[
  '.........kmooook',
  '.........kgggggk'
 ].join('/')
+// The lap projects towards the viewer before the legs drop over the rail.
+// The skirt fans across both knees, above the same shins.
+const frontLap=[
+ '.kbbqqqqqbbk.',
+ 'kbbbbqqqbbbbk',
+ 'kbBBBbqbBBBbk',
+ 'kBHHBqkqBHHBk',
+ 'kbBBBqkqBBBbk',
+ '.kqqqk.kqqqk.'
+].join('/')
+const skirtLap=[
+ '.kqBbbBbbBqk.',
+ 'kqBbbBbbBbbqk',
+ 'kbBbbHBbBbBbk',
+ 'kBBqBHbqBHbBk',
+ 'kbbqBbbqBbbbk',
+ '.kqqqbqqbqqk.'
+].join('/')
+const frontBoots=[
+ '.kTTTk.kTTTk.',
+ '.kTttk.kTttk.',
+ '..kttk.kttk..',
+ '..kTtk.ktTk..',
+ '..komk.kmok..',
+ '..koakkkaok..',
+ '..kauokouak..',
+ '..kmookoomk..',
+ '...kggkggk...'
+].join('/')
 // Paint from the feet up. The hand is part of its cel; the prop painter
 // receives the matching grip in actor space, never a second arm.
 export function figure(paint,v=baseLook,pose={},time=0,propPainter){
@@ -140,22 +169,24 @@ export function figure(paint,v=baseLook,pose={},time=0,propPainter){
  const fabric={...body,...ramp('ldyh',cloth),I:flax,j:flax}
  const boots=v.shoes===1||v.shoes===3
  const socks=v.legs===3?[leg[3],leg[2]]:v.legs===1?[leg[1],leg[0]]:boots?[boot[2],boot[1]]:[skin[1],skin[0]]
- const feet={k:ink,...ramp('qbB',leg),...ramp('tT',socks),m:boot[1],o:boot[2],a:v.shoes===3?flax:boot[3],u:boot[3],g:v.shoes===2?milk:ink}
+ const feet={k:ink,...ramp('qbBH',leg),...ramp('tT',socks),m:boot[1],o:boot[2],a:v.shoes===3?flax:boot[3],u:boot[3],g:v.shoes===2?milk:ink}
  const [pants,start,mirror]=hips
  // Bent knees, hanging stockings and separate boot soles. The torso keeps
  // its usual anchors so outfits, hats and eating poses line up on a chair.
- const sideSeat=pose.sitting&&pose.face===1
- if(sideSeat){
+ if(pose.sitting&&pose.face===1){
   stamp(3,-8,farLeg,feet)
   stamp(-4,-7,nearLeg,feet)
   if(v.legs===2)stamp(-5,-7,'kqBbbBbbBbbbbk/kbBbbBbbBbbBBk/kqbbBbbBbbBbqk/.kqqbqqbqqqqk',feet)
- }else if(pose.sitting){
-  if(back)stamp(-5,-7,'kbbbbbbbbbk/kbBBbqbBBbk/kqqqqqqqqqk/.kkkkkkkkk.',feet)
-  else stamp(-6,-7,'.kbbbbbbbbbk./kbbBbbqbbBbbk/kbBBBbkbBBBbk/kqbbbqkqbbbqk/.ktttk.ktttk./.kTttk.kttTk./.kTttk.kttTk./.koook.koook./kaoook.koooak/kmoomk.kmoomk/kggggk.kggggk',feet)
- }else stamp(start,-7,pants,feet,mirror)
- if(v.legs===2&&!sideSeat){
-  const pleats=side?'kqBbbBbbBqk/kbBbbBbbBbk/kqqbqqbqqqk':'kqBbbBbbBbbBk/kbBbbBbbBbbBk/kqqbqqbqqbqqk'
-  stamp(side?-5:-6,-7,pleats,feet)
+ }else if(pose.sitting&&pose.face!==2){
+  stamp(-6,-7,v.legs===2?skirtLap:frontLap,feet)
+  stamp(-6,-1,frontBoots,feet)
+ }else{
+  if(pose.sitting)stamp(-5,-7,'kbbbbbbbbbk/kbBBbqbBBbk/kqqqqqqqqqk/.kkkkkkkkk.',feet)
+  else stamp(start,-7,pants,feet,mirror)
+  if(v.legs===2){
+   const pleats=side?'kqBbbBbbBqk/kbBbbBbbBbk/kqqbqqbqqqk':'kqBbbBbbBbbBk/kbBbbBbbBbbBk/kqqbqqbqqbqqk'
+   stamp(side?-5:-6,-7,pleats,feet)
+  }
  }
  const white=[0,2,5].includes(v.shirt)
  const sleeve={k:ink,w:white?milk:cloth[3],f:white?'ffe7ad':cloth[2],t:white?'edbb7c':cloth[1],d:white?'cb804d':cloth[0],p:skin[0],c:skin[1],'@':skin[2]}

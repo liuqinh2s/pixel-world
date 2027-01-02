@@ -471,6 +471,47 @@ test('side seats keep shins outside the cushion and boots tappable through meals
  }
 })
 
+test('front seating keeps both shoes below the rail and the hands on the lap until eating',t=>{
+ raster(t)
+ const start=iso
+ t.after(()=>setProjection(start))
+ const d=homesteadStart(),s=session(d)
+ const play=()=>{for(let i=0;i<120;i++)s.tick(.02)}
+ s.order(1,1,'lodge');play()
+ s.order(1,2,'hand');play()
+ assert.ok(s.indoor('place',4,[-2,-3],0,at(d.w,1,1).revision))
+ s.indoor('go',-2,-3);play()
+ const data=loadData(saveData(d,true))
+ assert.equal(data.p.inside.seat,4)
+ const canvas=destination(),scene=roomScene(canvas.getContext('2d'))
+ let actor
+ canvas.capture=(img,x,y)=>{if(img.width===128&&img.height===110)actor={img,x,y}}
+ for(const diamond of [false,true])for(const legs of [0,1,2,3]){
+  setProjection(diamond)
+  data.p.look={...data.p.look,legs,shoes:legs,hair:4,hairColor:7,glasses:2}
+  let resting
+  for(const job of [null,{mode:'eat',item:'fruit',progress:.38}]){
+   actor=null
+   scene.draw({data,sky:s.sky,job,timeOfDay:()=>35},440,320,1,null,null,true)
+   const [cx,cy]=scene.screen(data.p.inside),{img,x,y}=actor
+   const u=cx-(diamond?5:0),rail=cy+(diamond?0:4)
+   const visible=(i,j)=>img.pixels[((rail+j-y)*img.width+u+i-x)*4+3]>0
+   for(const sign of [-1,1]){
+    assert.ok(visible(sign*3,-6),'knee above rail')
+    assert.ok(visible(sign*2,4),'sole hangs below rail')
+    assert.ok(!visible(sign*5,2),'shoe is distinct from the chair leg')
+    assert.equal(scene.hit(u+sign*2,rail+4).index,4)
+   }
+   assert.ok(!visible(0,-2),'shins are separate')
+   const lower=img.pixels.slice((rail-6-y)*img.width*4)
+   if(resting)assert.deepEqual(lower,resting,'eating keeps legs in place')
+   resting=lower
+  }
+ }
+ const {hand}=frameFor({sitting:true,face:0})
+ assert.ok(hand[0]<4&&hand[1]>=-7,'wrists turn in over the knees')
+})
+
 test('touch hold moves the grabbed corner, respects cancellation and commits a turned chair on both phone orientations',t=>{
  raster(t)
  t.mock.timers.enable({apis:['setTimeout']})
