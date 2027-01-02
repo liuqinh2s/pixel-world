@@ -1,5 +1,5 @@
 import {loadData,session} from './game.js'
-import {at,pass} from './world.js'
+import {at,playable} from './world.js'
 import {intents,chores,encode,actors} from './orders.js'
 import {organize} from './packs.js'
 
@@ -26,7 +26,7 @@ function syncLog(log,frame,state){
  replace(lightship,frame.log.lightship)
  replace(log,{...state.log,dens,lightship})
 }
-const optimistic=new Set(['craft','assembly','equip','unequip','discard','arrange','transfer','fuel','inlay'])
+const optimistic=new Set(['trackQuest','claimQuest','lightTorch','craft','assembly','equip','unequip','discard','arrange','transfer','fuel','inlay'])
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 export function mirror(first,id,handle,send){
  const start=first.states[id],f=first.world
@@ -146,9 +146,11 @@ export function mirror(first,id,handle,send){
   if(dir&&lag<.35&&!p.aboard){
    const r=Math.hypot(...dir)||1
    const x=dir[0]/r*dt*3.9,y=dir[1]/r*dt*3.9
-   if(pass(w,p.x+x,p.y+y)&&dist(p,destination)<1.1){
+   if(playable(w,p.x+x,p.y+y)&&dist(p,destination)<1.1){
     p.x+=x;p.y+=y;p.walking=true;p.step+=dt*6.43
-    if(Math.abs(dx)+Math.abs(dy)<.72)return
+    // Do not pull a moving guest towards an earlier server sample.
+    dx=destination.x-p.x;dy=destination.y-p.y
+    if(dx*dir[0]+dy*dir[1]<=0&&Math.hypot(dx,dy)<1.16)return
    }
   }
   p.x+=dx*k;p.y+=dy*k

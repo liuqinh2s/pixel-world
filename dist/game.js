@@ -1,3 +1,5 @@
+import {journal} from './journal.js'
+import {farmPlans,farmNames,farmTick,plumb,shore,supplied,machineTip,thinWild,milestone} from './farm.js'
 import {tendPantry,staleStack,compost,stock} from './pantry.js'
 import {frontier} from './den.js'
 import {relief,ruin} from './relief.js'
@@ -9,38 +11,36 @@ import {fall,drift} from './afterlife.js'
 import {animals} from './fauna.js'
 import {materials,plans,vein,veinNames} from './materials.js'
 import {maxFuel,burnRate,isHearth,fireLevel,levels,fireRadius,quickFuel,worth,kindling,vegetationFire} from './hearth.js'
-import {nest,housing,durability,salvage,wildNames,wildPlans,bugItem,interpolate,homeTips,homeInfo,hiveType,tradeFor,gardenProducts,hasProduct,awake,residents} from './wilds.js'
+import {nest,durability,salvage,wildNames,wildPlans,bugItem,interpolate,homeTips,homeInfo,hiveType,tradeFor,gardenProducts,hasProduct,awake,residents} from './wilds.js'
 import {oarSplash} from './inlet.js'
 import {exposure} from './exposure.js'
 import {nature,roots,freshNature,restoreNature} from './ecology.js'
 import {baseLook,readLook,readCloset} from './looks.js'
-import {key,generate,settle,migrateMap,cell,at,pass,solid,playable,hasExit,wouldTrapPlayer,restoreFooting,put,treeTypes,clamp,pathTo,groundNames,reveal,N,R,hash,project,unproject} from './world.js'
+import {key,generate,settle,migrateMap,cell,at,pass,solid,playable,hasExit,wouldTrapPlayer,restoreFooting,put,treeTypes,clamp,pathTo,walkingPath,groundNames,reveal,N,R,hash,project,unproject} from './world.js'
 import {climate,DAY,PERIOD,seasonNames,weatherNames,treeSeeds,seedNames,crops,harvestFor,dishes,matchDish} from './seasons.js'
 import {newLog,catchNames,species,afloat,sailTo,mooring,startFishing,fishingTick} from './lake.js'
-import {tools,placeable,life,usable,take,wear,storeItem,syncKit} from './gear.js'
+import {tools,placeable,hammerable,life,usable,take,wear,storeItem,syncKit,restoreTools,putAwayTorch} from './gear.js'
 export {DAY}
 export const DUSK=121,NIGHT=152,ARCHIVE=5,FALL=1.32
 export const titles={
- ...newNames,...labelMap,...materials,...wildNames,...roots,...Object.fromEntries(Object.entries(tools).map(([id,a])=>[id,a.label])),cube:'土块',study:'野外手册',channel:'挖沟',pour:'浇灌',fill:'回填',shoot:'新芽',fungus:'菌菇',aimLight:'遮光板',
+ ...farmNames,...newNames,...labelMap,...materials,...wildNames,...roots,...Object.fromEntries(Object.entries(tools).map(([id,a])=>[id,a.label])),cube:'土块',study:'野外手册',channel:'挖沟',pour:'浇灌',fill:'回填',shoot:'新芽',fungus:'菌菇',aimLight:'遮光板',
  ...catchNames,rabbit:'野兔',fish:'鲜鱼',...seedNames,...Object.fromEntries(Object.entries({...crops,...dishes}).map(([k,d])=>[k,d.name])),
  pot:'烹饪锅',sapling:'幼树',oak:'橡树',maple:'枫树',pine:'冷杉',birch:'白桦',rock:'岩石',grass:'草丛',reed:'芦苇',stone:'碎石',twig:'枯枝',
- berry:'浆果',bush:'浆果丛',mush:'蘑菇',flower:'雏菊',stump:'树桩',fire:'石灶',tent:'帐篷',lamp:'萤灯',bed:'菜圃',ripe:'胡萝卜',bridge:'栈桥',
+ berry:'浆果',bush:'浆果丛',mush:'蘑菇',flower:'雏菊',stump:'树桩',fire:'石灶',tent:'帐篷',lamp:'萤灯',bed:'农田',ripe:'胡萝卜',bridge:'栈桥',
  charcoal:'木炭',wood:'木材',fiber:'干草',fruit:'浆果',veg:'胡萝卜',meal:'烤杂蔬',herb:'花瓣',torch:'火把'
 }
 export const recipes={
- ...tools,...wildPlans,...plans,...extra,
+ ...tools,...farmPlans,...wildPlans,...plans,...extra,
  study:{cost:{fiber:2},desc:'拿在手里，点地面或生物，查看环境与习性。'},
  fire:{cost:{wood:2,stone:12},desc:'石圈隔火，燃尽能重燃。雨天烧得快，可添柴、烤食物。'},
  tent:{table:2,cost:{stick:4,rope:3,silk:6},desc:'设为重生点。黄昏以后睡到次日清晨。'},
- bed:{cost:{wood:2,fiber:2},desc:'建在草甸上。拿种子点菜圃播种，拿水壶浇水。'},
  pot:{table:true,cost:{stick:6,cut:3,charcoal:6},desc:'自带炉膛。用 1 木材炖 4 份食材，可翻看菜谱。'},
  bridge:{cost:{wood:2},desc:'在岸边或栈桥旁的水面上铺一格。'},
  lamp:{table:true,cost:{board:1,cut:1,firefly:2},desc:'无需添柴。可调方向，把亮处留给营地，暗处留给萤火虫。'},
- torch:{cost:{stick:2,fiber:2},desc:'点自己照明 85 秒，点可燃物引火。雨中续航缩短。'},
  logBed:{cost:{wood:1},desc:'放到林下，再用菌种接种。'},
  berrySeed:{cost:{fruit:2},desc:'种在林地或草甸，养成浆果丛。'}
 }
-const drops={berry:['fruit',3],mush:['mush',2],flower:['herb',2],grass:['fiber',3],reed:['rush',3],twig:['stick',3],rock:['stone',4],stone:['stone',2],ripe:['veg',3],stump:['wood',1]}
+const drops={berry:['fruit',1],mush:['mush',1],flower:['herb',2],grass:['fiber',3],reed:['rush',3],twig:['stick',3],rock:['stone',4],stone:['stone',2],ripe:['veg',3],stump:['wood',1]}
 export const food={...provisions,honey:[11,4,1],perch:[17,3,1],carp:[22,4,1],moonfish:[17,3,19],fruit:[15,0,1],veg:[24,5,0],mush:[12,0,-6],meal:[27,6,3],herb:[0,3,12],tomato:[15,2,1],corn:[19,2,0],pumpkin:[23,3,0],turnip:[17,3,1],
  ...Object.fromEntries(Object.entries(dishes).map(([k,d])=>[k,d.effect]))}
 export const name=id=>id.startsWith('sod')?(id==='sod4'?'湿地草皮':groundNames[+id.at(-1)]+'地皮'):titles[id]||id
@@ -74,8 +74,9 @@ function changes(w){
  return nodes
 }
 export function newGame(seed,firstSeason=0){
- const w=remember(generate(seed)),p={worn:{},look:{...baseLook,bag:0},closet:readCloset(),wet:0,warm:0,cool:0,umbrella:false,aboard:false,water:0,heat:50,x:0,y:0,hp:100,hunger:76,mind:92,torch:0,face:0,step:0,flip:false,walking:false}
- w.eco=freshNature(firstSeason)
+ const w=generate(seed),p={worn:{},look:{...baseLook,bag:0},closet:readCloset(),wet:0,warm:0,cool:0,umbrella:false,aboard:false,water:0,heat:50,x:0,y:0,hp:100,hunger:76,mind:92,torch:0,face:0,step:0,flip:false,walking:false}
+ thinWild(w);remember(w)
+ w.eco=freshNature(firstSeason);w.eco.sparseFood=true
  reveal(w,p)
  return {w,p,firstSeason,log:newLog(),loot:[],falls:[],inv:{},kit:Object.fromEntries(Object.keys(tools).map(id=>[id,[]])),slots:[],time:0,started:false,dead:false,guide:0,stats:{eaten:0,fires:0,digs:0,laid:0},home:null}
 }
@@ -105,7 +106,11 @@ export function loadData(str){
   o.seen=seen
  }
  if(![1,2,3,4,ARCHIVE].includes(o.v)||!Number.isInteger(o.seed)||!o.nodes||!o.inv||!o.stats||!o.edits||o.seen?.length!==N*N||!Number.isFinite(o.time)||!['x','y','hp','hunger','mind'].every(k=>Number.isFinite(o.p[k])))throw Error('bad archive')
- const w=remember(generate(o.seed,!!o.legacy,o.v<5||!!o.classic));w.seen.set(o.seen);w.edits=o.edits
+ const w=generate(o.seed,!!o.legacy,o.v<5||!!o.classic)
+ // A classic delta always refers to the original, unthinned generation.
+ if(w.classic&&o.eco)delete o.eco.sparseFood
+ if(o.eco?.sparseFood)thinWild(w)
+ remember(w);w.seen.set(o.seen);w.edits=o.edits
  if(o.delta){
   for(let k in o.nodes)if(o.nodes[k])w.nodes[k]=o.nodes[k];else delete w.nodes[k]
  }else w.nodes=o.nodes
@@ -151,6 +156,16 @@ export function loadData(str){
  }
  const d={p,log,inv,kit:o.kit||{},slots:o.slots||[],time,started,dead,guide,stats,home,w,firstSeason:o.firstSeason,loot:o.loot,falls:o.falls}
  p.aboard=!!(p.aboard&&inv.boat&&afloat(w,p.x,p.y))
+ // Unplaced old planters become tools. Existing fields keep their crop.
+ restoreTools(d)
+ for(const a of [...d.loot,...(p.savedCargo||[]),...Object.values(w.nodes).flatMap(a=>a.contents||[])])
+  if(a.id==='bed'){a.id='hoe';a.unit={left:life('hoe'),water:0}}
+ for(const o of Object.values(w.nodes))if(o.contents?.some(r=>['torch','hoe'].includes(r.id)&&r.n>1)){
+  for(const r of [...o.contents])if(['torch','hoe'].includes(r.id)&&r.n>1){
+   const n=r.n;r.n=1
+   for(let i=1;i<n;i++)(o.contents.length<({chest:10,cellar:12,vault:20}[o.t]||0)?o.contents:(p.savedCargo??=[])).push({id:r.id,n:1,unit:{left:life(r.id),water:0}})
+  }
+ }
  syncKit(d);migratePack(d)
  if(!dead&&!p.aboard&&!cell(w,p.x,p.y)&&!pass(w,p.x,p.y))throw Error('off map')
  restoreFooting(d)
@@ -166,8 +181,13 @@ export function session(data,event=()=>{}){
  const group=data.group,secondary=!!data.follower
  const lights=group?.lights||Object.values(w.nodes).filter(o=>isHearth(o.t)||o.t==='lamp')
  if(group)group.lights=lights
- const fx=(type,detail={})=>event(type,detail),msg=text=>fx('note',{text}),sound=id=>fx('sound',{id})
+ let book
+ const fx=(type,detail={})=>{
+  if(type==='save'&&book&&!data.dead)book.update(true,false)
+  event(type,detail)
+ },msg=text=>fx('note',{text}),sound=id=>fx('sound',{id})
  const bags=inventory(data,{msg,fx,sound,stop,name})
+ book=journal(data,{stow:bags.stow,sound,msg,fx})
  const eco=nature(data,lights,(kind,o)=>{
   if(kind==='bank'){stop();petRoute=[];reveal(w,p);msg('春冰消融，已回到岸边')}
   else fx(kind,o)
@@ -198,8 +218,8 @@ export function session(data,event=()=>{}){
  // simultaneous hits. The first lethal hit removes the node before dropping loot.
  function hitHome(o,amount){
   const {x,y,t}=o
-  if(at(w,x,y)!==o||o.burn||!durability[t])return
-  const hp=o.integrity??(t==='hive'?69-23*(o.hits||0):durability[t])
+  if(at(w,x,y)!==o||o.burn||!durability[t]&&!hammerable(t))return
+  const hp=o.integrity??(t==='hive'?69-23*(o.hits||0):durability[t]||3)
   o.integrity=Math.max(0,hp-amount)
   if(t==='hive'){delete o.hits;fauna.upset(o,4)}
   if(t==='web'){
@@ -217,8 +237,15 @@ export function session(data,event=()=>{}){
    for(const a of w.eco.visitors)if(a.resident&&!a.leaving&&a.home.x===x&&a.home.y===y){
     a.leaving=data.time||.001;a.until=data.time+1.2;delete a.warn
    }
-   scatter(x,y,salvage[t],0)
-   msg(name(t)+(nest(t)?'已破坏':'已拆除')+' · '+[...new Set(salvage[t])].map(name).join('、'))
+   if(t==='altar'&&watch.tower.log.pos&&near(o,watch.tower.log.pos)===0)delete watch.tower.log.pos
+   if(t==='sprinkler')burning.machines.delete(o)
+   if(t==='apiary')removeHost(o)
+   if(farmNames[t])plumb(w)
+   if(data.home===key(x,y))data.home=null
+   if(lights.includes(o))lights.splice(lights.indexOf(o),1)
+   const scrap=salvage[t]||reclaim(o)
+   scatter(x,y,scrap,0)
+   msg(name(t)+(nest(t)?'已破坏':'已拆除')+' · '+[...new Set(scrap)].map(name).join('、'))
    stats.dismantled=(stats.dismantled||0)+1
   }
   fx('save')
@@ -228,7 +255,7 @@ export function session(data,event=()=>{}){
   if(grace>0)return 0
   const n=bags.absorb(power)
   p.hp-=n;hurt=.38;grace=.20;reason=source+'袭击'
-  sound('ouch');fx('burst',{...p,t:'repel'})
+  sound('bruise');fx('burst',{...p,t:'repel'})
   return n
  }})
  function warning(){
@@ -306,7 +333,7 @@ export function session(data,event=()=>{}){
  function stop(){sidestep=null;counter=null;combat.cancel();furrow=[];route=[];target=null;job=null;fishing=null;p.walking=false}
  function damage(id,n=1){
   if(weapons[id])fx('condition',{id})
-  if(wear(data,id,n)){sound('break');sound('uhOh');msg(name(id)+'用坏了');fx('broken',{id})}
+  if(wear(data,id,n)){sound('break');msg(name(id)+'用坏了');fx('broken',{id})}
  }
  function benchNear(){
   const x=Math.round(p.x),y=Math.round(p.y)
@@ -408,7 +435,7 @@ export function session(data,event=()=>{}){
    msg('咬钩了！按住收线')
    sound('bell');fx('burst',{...bob,t:'water'});return
   }
-  if(outcome==='gone'){msg('鱼跑了 · 再点鱼竿重新下竿');sound('splash');sound('uhOh');stop();return}
+  if(outcome==='gone'){msg('鱼跑了 · 再点鱼竿重新下竿');sound('splash');stop();return}
   if(fish==='moonfish')w.eco.shoals[key(bob.x,bob.y)]=data.time+21
   log.landed++;log.best=Math.max(size,log.best)
   const record=size>(log.record[fish]||0);log.record[fish]=Math.max(size,log.record[fish]||0)
@@ -419,7 +446,7 @@ export function session(data,event=()=>{}){
   if(repel||!shades.length)return
   const threat=shades.find(s=>near(s,p)<2.65)
   if(!threat)return
-  stop();repel=1.12;sound('swoosh');sound('effort')
+  stop();repel=1.12;sound('swoosh')
   for(const s of shades){
    const d=near(p,s)||1
    if(d>2.65)continue
@@ -477,9 +504,10 @@ export function session(data,event=()=>{}){
   fx('save');return true
  }
  function lightTorch(){
-  if(p.torch>0)return msg('火把还有 '+Math.ceil(p.torch)+' 秒')
+  if(p.torchHeld&&p.torch>0)return msg('火把还有 '+Math.ceil(p.torch)+' 秒')
   if(!inv.torch||data.dead)return msg('先做一根火把')
-  take(data,'torch');p.torch=85;data.started=true
+  if(!data.kit.torch?.length)syncKit(data)
+  p.hand='torch';p.torchHeld=true;p.torch=data.kit.torch[0].left;delete p.rescueLight;data.started=true
   sound('ignite');fx('save');msg('火把已点燃 · 点树或草引火')
  }
  function useWild(id){
@@ -494,10 +522,11 @@ export function session(data,event=()=>{}){
   if(id==='lure'){p.bait=3;msg('鱼饵已装好 · 可用三次')}
   if(id==='veil'){p.veil=8;msg('戴上蜂帽 · 可挡八次蜂蜇')}
   if(id==='lining'){p.wrap=DAY;msg('披好牛绒 · 保暖一个昼夜')}
-  sound(id==='lure'?'snap':'weave');sound('relief');fx('burst',{...p,t:'collect'});fx('resetMode');fx('save')
+  sound(id==='lure'?'snap':'weave');fx('burst',{...p,t:'collect'});fx('resetMode');fx('save')
  }
  function skipNight(until=day()*DAY+.01){
   combat.reset()
+  putAwayTorch(data)
   const sleepStart=data.time
   while(data.time<until){
    const step=Math.min(1,until-data.time)
@@ -518,7 +547,7 @@ export function session(data,event=()=>{}){
   if(!canRest(true,tent))return
   const cost=watch.cost(true)
   skipNight((day()-1)*DAY+DUSK+.01);p.hunger-=cost
-  sound('rest');sound('relief');msg(watch.danger()?watch.watch()+' · 打开兽踪备战':'睡到黄昏了，去水边看看吧');fx('save')
+  sound('rest');msg(watch.danger()?watch.watch()+' · 打开兽踪备战':'睡到黄昏了，去水边看看吧');fx('save')
  }
  function canRest(nap,host){
   if(watch.danger()){msg(watch.forecastType()==='flood'?'春汛将至或进行中 · 先堵漏':'兽袭将至或进行中 · 先守住营地');return false}
@@ -538,27 +567,26 @@ export function session(data,event=()=>{}){
   if(!canRest(false,tent))return
   const cost=watch.cost(false)
   skipNight();p.hunger-=cost;p.hp=full(p.hp+35);p.mind=full(p.mind+55)
-  sound('rest');sound('relief');msg('第 '+day()+' 天 · 睡了个好觉');fx('save')
+  sound('rest');msg('第 '+day()+' 天 · 睡了个好觉');fx('save')
  }
  // Materials for v5 buildings built before the new recipes.
  const legacyCost={lamp:{wood:2,stone:3,herb:2},tent:{wood:5,fiber:4},fire:{wood:2,fiber:1,stone:1},pot:{wood:3,stone:3}}
- function recover(o){
-  const t=o.t==='ripe'?'bed':o.t
-  if(housing.includes(t))return msg('用石锤敲击房屋才能拆除')
-  if(!recipes[t]||o!==at(w,o.x,o.y))return
-  if(o.burn||t==='campfire'||data.dead)return
-  if(t==='altar'&&watch.tower.log.pos&&near(o,watch.tower.log.pos)===0)delete watch.tower.log.pos
-  if(o.contents?.length)return msg('先取出箱里的物品')
-  if(o.bird||o.bait)return msg('先取出小雀或诱饵')
-  if(o.dish)return msg('请先取走锅里的料理')
-  if(o.crop)return msg('请先收获作物')
-  if(t==='bench')give('bench',1,o.unit)
-  else if(t==='sprinkler'){burning.machines.delete(o);give('sprinkler')}
-  else for(let [k,n] of Object.entries(o.paid||legacyCost[t]||recipes[t].cost))give(k,n)
-  if(t==='lamp'&&o.prism)give('star')
-  delete w.nodes[key(o.x,o.y)];if(data.home===key(o.x,o.y))data.home=null
-  if(lights.includes(o))lights.splice(lights.indexOf(o),1)
-  sound('recover');msg('已收回'+name(t)+(t==='bench'?'':'材料'));fx('save')
+ function reclaim(o){
+  const cost=o.paid||legacyCost[o.t]||recipes[o.t].cost
+  const scrap=[]
+  for(const [id,n] of Object.entries(cost))for(let i=0;i<Math.floor(n/2);i++)scrap.push(id)
+  if(!scrap.length)scrap.push(Object.keys(cost)[0])
+  if(o.t==='lamp'&&o.prism)scrap.push('star')
+  if(o.t==='apiary'&&o.honey)scrap.push(...Array(o.honey).fill('honey'))
+  return scrap
+ }
+ function demolition(o,g,x,y){
+  if(g===8&&!o)return wouldTrapPlayer(data,x,y)?'先让所有人离开桥面，留出退路':''
+  if(!hammerable(o?.t))return '用石锤拆除已放置的建筑或栈桥'
+  if(o.contents?.length)return '请先清空箱子'
+  if(o.bird||o.bait)return '先取出小雀或诱饵'
+  if(o.dish)return '请先取走锅里的料理'
+  return ''
  }
  function repair(o){
   if(!ruin(o)||!rescue.restore(o))return msg('先备齐材料，站在残骸旁并留出通路')
@@ -591,13 +619,13 @@ export function session(data,event=()=>{}){
  }
  let talk=0
  const sowId=id=>Object.keys(crops).find(k=>crops[k].seed===id)
- const required={dig:'shovel',channel:'shovel',dismantle:'shovel',fill:'cube',pour:'can'}
+ const required={dig:'shovel',channel:'shovel',fill:'cube',pour:'can'}
  function check(x,y,mode){
-  if(mode==='shovel')mode=cell(w,x,y)===8?'dismantle':cell(w,x,y)===7&&!at(w,x,y)?'channel':'dig'
+  if(mode==='shovel')mode=cell(w,x,y)===7&&!at(w,x,y)?'channel':'dig'
   if(mode==='can')mode='pour'
   if(mode==='cube')mode='fill'
   const needs=required[mode]||mode
-  if(mode!=='hand'&&!(mode==='torch'&&p.torch>0)&&!usable(data,needs))return '需要'+name(needs)
+  if(mode!=='hand'&&!usable(data,needs))return '需要'+name(needs)
   const g=cell(w,x,y),obj=at(w,x,y)
   if(Math.abs(x)>R||Math.abs(y)>R)return '前面是深海'
   if(falls.some(f=>f.x===x&&f.y===y))return '树正在倒下'
@@ -612,6 +640,7 @@ export function session(data,event=()=>{}){
   if(obj?.t==='trap'&&mode==='seed')return obj.bird||obj.bait?'陷阱里已有东西':''
   if(obj?.t==='cage'&&(mode==='bird'||crops[mode]))return mode==='bird'?(obj.bird?'鸟笼已有小雀':''):obj.bird?'':'先放入一只小雀'
   if(obj?.t==='bed'&&mode==='manure')return ''
+  if(mode==='pick'&&['bed','ripe'].includes(obj?.t))return obj.crop?'先收获作物再平整土地':''
   if(mode==='pick'&&!g&&w.eco.ice&&hasPan(w.eco.cuts[key(x,y)]))return '沟里有筛盘，换一处凿冰'
   if(mode==='pick'&&!g&&w.eco.ice)return w.eco.holes[key(x,y)]>data.time?'这里的冰刚被凿开':''
 
@@ -621,7 +650,8 @@ export function session(data,event=()=>{}){
    if((w.eco.soil[key(x,y)]?.wet||0)>40)return '刚浇过水，等它干了再点'
    return ''
   }
-  if(mode==='hammer')return housing.includes(obj?.t)?'':'石锤可拆猪人房、兔人房和鱼人房'
+  if(mode==='hammer')return demolition(obj,g,x,y)
+  if(g===8&&mode==='dig')return '请用石锤拆除栈桥'
   if(nest(obj?.t)&&weapons[mode])return ''
   if(mode==='axe'||mode==='pick')return (mode==='axe'?treeTypes.includes(obj?.t)||obj?.t==='hive':['rock','plug'].includes(obj?.t))?'':'没有合适的目标'
   if(mode==='stone'&&cut){
@@ -631,9 +661,8 @@ export function session(data,event=()=>{}){
   }
   if(hasPan(cut)&&['bridge','fill','dig'].includes(mode))return '先空手点沟取回筛盘里的材料'
   if(mode==='boat')return !afloat(w,x,y)?'选一处未结冰的开阔水面':![[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>cell(w,x+i,y+j)&&pass(w,x+i,y+j))?'先在岸边下水':''
-  if(mode==='dismantle')return g!==8?'这里没有栈桥':Math.round(p.x)===x&&Math.round(p.y)===y?'先离开这段栈桥':''
-  if(mode==='fill')return g===8?'先用铲子拆掉栈桥':cut?'':'土块只能填坑或水沟'
-  if(mode==='seed'||sowId(mode))return obj?.t==='bed'&&!obj.crop?'':'选一块空菜圃'
+  if(mode==='fill')return g===8?'先用石锤拆掉栈桥':cut?'':'土块只能填坑或水沟'
+  if(mode==='seed'||sowId(mode))return obj?.t==='bed'&&!obj.crop?'':'用石锄开垦，选一块空田'
   if(mode==='pour')return g===8?'栈桥不用浇水':!g||p.water>0?'':'水壶空了，点水面装满'
   if(mode==='channel')return cut?'这里已经挖过了':!g||g===8?'从岸上开始挖':obj?'先清理上面的'+name(obj.t):''
   const offer=tradeFor(obj?.t,mode)
@@ -650,7 +679,7 @@ export function session(data,event=()=>{}){
    if(Math.abs(x)>=R||Math.abs(y)>=R)return '前面是深海'
    if(![cell(w,x+1,y),cell(w,x-1,y),cell(w,x,y-1),cell(w,x,y+1)].some(Boolean))return '从岸边或已有栈桥接着铺'
   }else if(!g&&!cut||g===8)return '请选一块陆地'
-  if(obj&&!(mode==='dig'&&['bush','stump','fungus','shoot','sapling','apiary'].includes(obj.t)))return '先清理上面的'+name(obj.t)
+  if(obj&&!(mode==='dig'&&['bush','stump','fungus','shoot','sapling'].includes(obj.t)))return '先清理上面的'+name(obj.t)
   if(mode==='dig')return g===7&&!obj?'这里已经是裸土':''
   if(mode.startsWith('sod'))return !inv[mode]?'没有这种地皮':g!==7&&!cut?'先用铲子铲出一块裸土':''
   if(roots[mode]||mode==='butterfly'){
@@ -659,14 +688,16 @@ export function session(data,event=()=>{}){
    return [1,2,3].includes(g)?'':'请栽在草甸或林地'
   }
   if(treeSeeds[mode])return !inv[mode]?'没有树种':[1,2,3,4,7].includes(g)?'':'这里不适合种树'
-  if(mode==='bed'&&g!==1)return '菜圃需要草甸地皮'
+  if(mode==='hoe')return [1,2,3,7].includes(g)?'':'在草甸、林地或裸土上锄地'
+  if(mode==='pump'&&!shore(w,x,y))return '水泵要紧挨湖岸或已接通的水沟'
   if(!placeable.includes(mode))return '选中物品后点击合适的目标'
   return ''
  }
  function grove(points,mode){
-  if(!treeSeeds[mode]||!inv[mode]||p.aboard)return
-  const plan=points.filter(a=>!at(w,a.x,a.y)&&!check(a.x,a.y,mode)).slice(0,inv[mode])
-  if(!plan.length)return msg('选一片空地种树')
+  if(!(treeSeeds[mode]||sowId(mode)||['seed','hoe','can','pipe'].includes(mode))||!inv[mode]||p.aboard)return
+  const n=mode==='can'?p.water:mode==='hoe'?Infinity:inv[mode]
+  const plan=points.filter(a=>(mode==='can'||sowId(mode)||mode==='seed'?at(w,a.x,a.y)?.t==='bed':!at(w,a.x,a.y))&&!check(a.x,a.y,mode)).slice(0,n)
+  if(!plan.length)return msg(mode==='can'&&!p.water?'先点水面装水':'这里没有合适的格子')
   const a=plan.shift()
   order(a.x,a.y,mode)
   if(target)furrow=plan
@@ -701,7 +732,7 @@ export function session(data,event=()=>{}){
  }
  function approach(x,y){
   if(p.aboard)return navigate(x,y)
-  const steps=pathTo(w,p,x,y,!!at(w,x,y))
+  const steps=walkingPath(w,p,x,y,!!at(w,x,y))
   if(!steps)return msg('这条路走不通')
   stop();data.started=true;route=steps;target={x,y,action:false}
  }
@@ -768,7 +799,7 @@ export function session(data,event=()=>{}){
      (mode!=='hand'?usable(data,mode):t==='hive'||!hasProduct(o,data.time,sky))){
    return attack(o,mode)
   }
-  if(t==='rack'&&mode!=='shovel'&&mode!=='study'&&!o.burn)return attack(o,mode)
+  if(t==='rack'&&mode!=='hammer'&&mode!=='shovel'&&mode!=='study'&&!o.burn)return attack(o,mode)
   if(t==='rack'&&mode==='shovel')mode='hand'
   if(mode==='rod'&&!g)return cast({x,y})
   if(p.aboard)return navigate(x,y)
@@ -776,13 +807,14 @@ export function session(data,event=()=>{}){
    const tool=t==='rock'||t==='plug'?'pick':'axe'
    if(mode!==tool||!usable(data,tool))return describe(o)
   }
-  if(mode==='shovel')mode=g===8?'dismantle':g===7&&!o?'channel':'dig'
+  if(mode==='shovel')mode=g===7&&!o?'channel':'dig'
   if(mode==='can')mode='pour'
   if(mode==='cube')mode='fill'
   if(mode==='hand'&&!g&&!w.eco.ice&&!w.eco.cuts[key(x,y)])return describe({t:'water',x,y})
   if(mode==='hand'&&t==='stump'&&!o.charred&&!o.spore&&!o.logBed)return describe(o)
   const fail=check(x,y,mode);if(fail)return msg(fail)
-  const action=mode!=='hand'||!!o||!!w.eco.cuts[key(x,y)],steps=pathTo(w,p,x,y,action)
+  const action=mode!=='hand'||!!o||!!w.eco.cuts[key(x,y)]
+  const steps=walkingPath(w,p,x,y,action)
   if(!steps)return msg('这条路走不通')
   if(action&&solid(mode==='hand'?ruin(o):mode)&&Math.round(p.x)===x&&Math.round(p.y)===y){
    const free=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].find(([a,b])=>playable(w,a,b)&&!at(w,a,b)?.burn&&hasExit(w,a,b,x,y))
@@ -801,7 +833,7 @@ export function session(data,event=()=>{}){
   if(o?.burn){
    stop()
    if(mode==='pour'){p.water--;damage('can')}
-   else if(mode==='hand'){p.hp-=5;hurt=.42;reason='扑火灼伤';sound('ouch')}
+   else if(mode==='hand'){p.hp-=5;hurt=.42;reason='扑火灼伤';sound('bruise')}
    else take(data,mode)
    burning.douse(o)
    if(mode==='hand')msg('拍灭了火星 · 生命 −5')
@@ -833,7 +865,8 @@ export function session(data,event=()=>{}){
    if(ruin(o)){stop();return fx('use',o)}
    if(t==='stump'&&(o.spore||o.logBed)){stop();return msg(o.spore?'菌丝需要潮湿和树荫':'用菌种在这里接种')}
    if(t==='sapling'){stop();return msg(name(o.tree)+(o.ready>data.time?' · 还要 '+Math.ceil(o.ready-data.time)+' 秒长大':' · 退开一步让它长大'))}
-   if(placeable.includes(t)&&t!=='apiary'){stop();return fx('use',o)}
+   if(farmNames[t]){stop();return msg(name(t)+' · '+machineTip(w,o))}
+   if((placeable.includes(t)||t==='bed')&&t!=='apiary'){stop();return fx('use',o)}
    if(t==='bush'){stop();return msg('浆果还要 '+Math.ceil(o.ready-data.time)+' 秒长好，可用铲子清理')}
   }
   if(isHearth(t)&&(food[mode]||quickFuel(mode))||t==='sprinkler'&&quickFuel(mode)){
@@ -848,15 +881,15 @@ export function session(data,event=()=>{}){
    else{give(crops[mode].seed,2);msg('得到'+name(crops[mode].seed)+' ×2')}
    sound(t==='cage'?'wings':'plant');fx('save');return
   }
-  if(mode==='seed'||sowId(mode)){stop();return plant(o,mode==='seed'?mode:sowId(mode))}
+
   if(mode==='hammer'||mode==='axe'&&t==='hive'){
    const hammer=mode==='hammer'
    job={x,y,mode,t,dx,dy,node:o,tool:mode,length:.52,progress:0,
-    count:hammer?o.integrity??3:Math.ceil((o.integrity??(69-23*(o.hits||0)))/23),hit:false,perfect:false}
+    count:hammer?o?.integrity??3:Math.ceil((o.integrity??(69-23*(o.hits||0)))/23),hit:false,perfect:false}
    return
   }
-  const axe=mode==='axe',mining=mode==='pick',build=placeable.includes(mode)
-  job={x,y,mode,t,dx,dy,filling:mode==='pour'&&!cell(w,x,y),tool:axe?'axe':mining?'pick':build?'hammer':['dig','channel','dismantle'].includes(mode)?'spade':null,
+  const axe=mode==='axe',mining=mode==='pick'&&t!=='bed',build=placeable.includes(mode)
+  job={x,y,mode,t,dx,dy,filling:mode==='pour'&&!cell(w,x,y),tool:mode==='hoe'?'hoe':axe?'axe':mode==='pick'?'pick':build?'hammer':['dig','channel'].includes(mode)?'spade':null,
     length:axe||mining?.52:mode==='torch'?.58:mode==='pour'?.8:build?.55:.37,progress:0,count:axe||mining?Math.max(1,3-(o?.hits||0)):1,hit:false,perfect:false}
  }
  // Only commit inventory and world changes once, on contact with the last hit.
@@ -879,16 +912,36 @@ export function session(data,event=()=>{}){
    inv.stone-=2;w.eco.cuts[k].rinse=rinseTime
    sound('dig');fx('burst',{x,y,t:'water'});msg('开始淘洗 · 金星亮起后空手收金');fx('save');return
   }
+  if(mode==='hoe'){
+   damage('hoe');put(w,x,y,'bed',{moist:sky.wet?65:0,growth:0})
+   milestone(w,'tilled')
+   sound('dig');fx('burst',{x,y,t:'soil',mode:'dig',last:true});fx('save');return
+  }
+  if(mode==='pick'&&t==='bed'){
+   damage('pick');delete w.nodes[k];sound('soil');fx('burst',{x,y,t:'soil',mode:'dig',last:true});fx('save');return
+  }
+  if(mode==='seed'||sowId(mode))return plant(o,mode==='seed'?mode:sowId(mode))
   if(mode==='pick'&&!g&&w.eco.ice){
    eco.digIce(x,y);damage('pick');give('ice',3);sound('shatter');fx('burst',{x,y,t:'water'});fx('save');stop();return
   }
   if(mode==='torch'){
-   if(!p.torch){take(data,'torch');p.torch=85}
+   if(!p.torchHeld)lightTorch()
    burning.ignite(o||put(w,x,y,'deck'));fx('save');return
   }
   if(mode==='hammer'||mode==='axe'&&t==='hive'){
    if(o!==job.node){stop();return}
    damage(mode)
+   if(!o&&g===8){
+    const last=job.count===1
+    sound(last?'shatter':'hammer');fx('burst',{x,y,t:'bridge',mode:'breakHome',last})
+    if(last){
+     const c=w.eco.cuts[k];edit(x,y,c&&!c.water?7:0)
+     scatter(Math.round(p.x),Math.round(p.y),['wood'],0)
+     stats.dismantled=(stats.dismantled||0)+1;msg('栈桥已拆除 · 木材')
+    }
+    if(!inv.hammer)job.count=1
+    fx('save');return
+   }
    if(hitHome(o,mode==='hammer'?1:job.perfect?69:23)||!inv[mode])job.count=1
    return
   }
@@ -903,12 +956,12 @@ export function session(data,event=()=>{}){
    }
    o.hits=(o.hits||0)+1;damage(mode)
   }
-  if(job.perfect){sound('hup');fx('burst',{x,y,t:'perfect'})}
+  if(job.perfect){fx('burst',{x,y,t:'perfect'})}
   fx('burst',{x,y,t,mode,perfect:job.perfect,last:job.count===1,dx:job.dx,dy:job.dy})
   const offer=tradeFor(t,mode)
   if(mode!=='pour'&&!gardenProducts[t])sound(
    mode==='boat'?'launch':mode==='fill'||mode.startsWith('sod')?'soil':
-   ['channel','dig','dismantle'].includes(mode)?'dig':treeTypes.includes(t)?'axe':
+   ['channel','dig'].includes(mode)?'dig':treeTypes.includes(t)?'axe':
    t==='rock'||t==='plug'?'ore':treeSeeds[mode]||roots[mode]||mode==='butterfly'?'plant':
    offer?'trade':mode==='hand'?({grass:'cutGrass',reed:'cutReed',stone:'takeStone',twig:'takeWood',ripe:'harvest',stump:'takeWood'}[t]||'pluck'):
    mode==='bench'?'bench':'hammer')
@@ -916,7 +969,7 @@ export function session(data,event=()=>{}){
    if(!inv[mode])stop()
    return fx('save')
   }
-  if(['dig','dismantle','channel'].includes(mode))damage('shovel')
+  if(['dig','channel'].includes(mode))damage('shovel')
   if(mode==='channel'&&g!==7){
    give('sod'+g)
    if(!inv.shovel){eco.fill(x,y);stats.digs++;return fx('save')}
@@ -938,9 +991,6 @@ export function session(data,event=()=>{}){
    fx('resetMode');msg('点水面划船，点空岸收船')
   }else if(mode==='channel'){
    eco.cut(x,y);give('cube');stats.digs++
-  }else if(mode==='dismantle'){
-   give('bridge');const c=w.eco.cuts[k];edit(x,y,c&&!c.water?7:0)
-   msg('栈桥已收回')
   }else if(mode==='fill'){
    take(data,'cube');eco.fill(x,y);msg('土已填平，可以铺地了')
   }else if(mode==='pour'){
@@ -948,7 +998,7 @@ export function session(data,event=()=>{}){
    else{
     p.water--
     if(w.eco.cuts[k]){w.eco.cuts[k].water=35;if(g!==8)edit(x,y,0)}
-    else{eco.patch(x,y).wet=100;if(o?.t==='bed')o.moist=65}
+    else{eco.patch(x,y).wet=100;if(o?.t==='bed'){o.moist=65;milestone(w,'poured');if(o.crop)w.eco.farm.wetCrop=1}}
     msg('浇好了 · 水壶还剩 '+p.water+' 次')
    }
    if(!g)data.kit.can[0].water=p.water
@@ -957,10 +1007,7 @@ export function session(data,event=()=>{}){
   }else if(mode==='dig'){
    if(o){
     delete w.nodes[k]
-    if(t==='apiary'){
-     if(o.honey&&timeOfDay()<DUSK&&!sky.wet&&!sky.cold)fauna.upset(o,2)
-     removeHost(o);give('apiary');if(o.honey)give('honey',o.honey)
-    }else if(t==='sapling')give(Object.keys(treeSeeds).find(id=>treeSeeds[id]===o.tree))
+    if(t==='sapling')give(Object.keys(treeSeeds).find(id=>treeSeeds[id]===o.tree))
     else if(t==='shoot')give(({reed:'reedRoot',flower:'daisy',berry:'fruit'})[o.kind])
     else give(o.charred?'charcoal':'wood')
    }else {eco.fill(x,y);give('sod'+g);stats.digs++}
@@ -974,7 +1021,7 @@ export function session(data,event=()=>{}){
    inv[item]--
    if(mode==='logBed')put(w,x,y,'stump',{rot:8,logBed:true})
    else if(mode==='spore')o.spore=true
-   else put(w,x,y,'shoot',{kind:({reedRoot:'reed',daisy:'flower',berrySeed:'berry'})[mode],age:0})
+   else put(w,x,y,'shoot',{kind:({reedRoot:'reed',daisy:'flower',berrySeed:'berry'})[mode],age:0,planted:true})
    fx('burst',{x,y,t:'plant'});msg(mode==='logBed'?'菌木铺好了，接种菌种吧':mode==='spore'?'已接种 · 保持阴凉潮湿':'已种下'+name(mode))
    if(inv[item]<cost)fx('resetMode')
   }else if(treeSeeds[mode]){
@@ -993,13 +1040,16 @@ export function session(data,event=()=>{}){
     if(mode==='sprinkler'){b.fuel=0;b.off=true;burning.machines.add(b)}
     if(isHearth(mode)){b.fuel=mode==='fire'?105:70;stats.fires++;fx('burst',{...b,t:'ignite'});sound('ignite')}
     if(isHearth(mode)||mode==='lamp')lights.push(b)
-    if(mode==='bed'){b.growth=0;b.moist=0}
+    if(farmNames[mode])plumb(w)
     if(mode==='pot')b.dish=null
     if(mode==='tent')data.home=k
    }
+   milestone(w,mode)
+   if(isHearth(mode))milestone(w,'lit')
    msg(mode==='sprinkler'?'灭火器就位 · 先加燃料，再点开机':'已建好'+name(mode));if(!inv[mode])fx('resetMode')
   }else if(mode==='axe'){
    const sign=Math.sign(job.dx)||(hash(x,y,w.seed)>.5?1:-1)
+   stats.chopped=(stats.chopped||0)+1
    falls.push({x,y,t,sign,start:data.time,bonus:job.perfect})
    put(w,x,y,'stump',{tree:t});sound('creak')
   }else if(mode==='pick'){
@@ -1016,7 +1066,8 @@ export function session(data,event=()=>{}){
    const {count,seeds}=harvestFor(o)
    if(seeds)give(crops[o.crop].seed,seeds)
    give(o.crop,count)
-   if(seeds)msg('授粉丰收 · '+name(o.crop)+' ×'+count+'、'+name(crops[o.crop].seed)+' ×'+seeds)
+   milestone(w,'picked');milestone(w,'crop_'+o.crop)
+   if(seeds)msg((o.pollinated?'授粉丰收 · ':'收获 · ')+name(o.crop)+' ×'+count+'、'+name(crops[o.crop].seed)+' ×'+seeds)
    put(w,x,y,'bed',{moist:o.moist,growth:0})
   }else if(t==='fungus'){
    o.t='stump';o.spore=true;give('mush',2);give('spore');msg('留下菌丝，阴湿时还能再长')
@@ -1035,10 +1086,15 @@ export function session(data,event=()=>{}){
    }
    removeHost(o)
    if(['grass','twig','stone','mush'].includes(t))w.eco.regrow[k]={x,y,g,t,when:data.time+DAY*(t==='stone'?2.4:t==='grass'?.75:1.3)}
-   if(t==='berry'&&sky.cold)give('fruit',1)
+   stats.gathered=(stats.gathered||0)+1
+   if(t==='grass'){
+    stats.grasses=(stats.grasses||0)+1
+    if(stats.grasses===1||stats.grasses%3===0)give('carrotSeed',stats.grasses===1?2:1)
+   }
+   if(t==='berry'&&o.planted&&!sky.cold)give('fruit',3)
    else give(...drops[t])
    if(t==='reed'&&g===4)put(w,x,y,'shoot',{kind:'reed',age:-45})
-   else if(t==='berry')put(w,x,y,'bush',{ready:data.time+DAY*.87})
+   else if(t==='berry')put(w,x,y,'bush',{planted:!!o.planted,ready:data.time+DAY*(o.planted?.87:1.65)})
    else delete w.nodes[k]
   }
   fx('save')
@@ -1156,7 +1212,7 @@ export function session(data,event=()=>{}){
  function collect(a,more=[],pick){
   if(!loot.includes(a)||p.aboard||data.dead||job?.mode==='eat')return
   data.started=true
-  const x=Math.round(a.x),y=Math.round(a.y),steps=pathTo(w,p,x,y,true)
+  const x=Math.round(a.x),y=Math.round(a.y),steps=walkingPath(w,p,x,y,true)
   if(!steps)return msg('需要绕到掉落物附近')
   stop();route=steps;target={x,y,action:false,drop:a,more,pick}
  }
@@ -1187,8 +1243,8 @@ export function session(data,event=()=>{}){
   }
   const c=crops[id]
   if(!c||o!==at(w,o.x,o.y)||o.t!=='bed'||o.crop||!inv[seed])return msg('需要空菜圃和种子')
-  inv[seed]--;o.crop=id;o.growth=0;data.started=true
-  sound('plant');fx('burst',{...o,t:'plant'});msg('已播种'+c.name+' · 用浇水壶浇水');fx('save')
+  inv[seed]--;milestone(w,'sown');o.crop=id;o.growth=0;if(o.moist>0)w.eco.farm.wetCrop=1;data.started=true
+  sound('plant');fx('burst',{...o,t:'plant'});msg('已播种'+c.name+(o.moist>0?' · 土壤湿润':' · 需要浇水'));fx('save')
  }
  function brew(o,slots){
   const dish=matchDish(slots)
@@ -1204,6 +1260,7 @@ export function session(data,event=()=>{}){
   const dish=o.dish,expiry=o.finish+DAY*8
   o.dish=null;delete o.finish;delete o.done
   if(expiry<=data.time){compost(data,o,1);msg('料理已变质')}else give(dish,1,undefined,[expiry])
+  if(expiry>data.time)milestone(w,'cooked')
   fx('burst',{...o,t:'collect'});sound('pickup');fx('save');return true
  }
  function updateGrowth(dt=1,sleeping=false){
@@ -1211,7 +1268,10 @@ export function session(data,event=()=>{}){
   if(secondary)return
   eco.update(sky,dt);burning.sun(sky,dt,sleeping);fauna.step(sky,sleeping)
   if(p.aboard&&w.eco.ice){stop();land()}
-  for(let o of Object.values(w.nodes)){
+  const nodes=Object.values(w.nodes)
+  farmTick(data,nodes,fx)
+  const wardSupply=supplied(w,watch.r.post),towerSupply=supplied(w,watch.tower.log.pos)
+  for(let o of nodes){
    if(o.contents)for(const r of o.contents){
     const n=staleStack(data,r,o.t==='cellar')
     if(n)compost(data,o,n)
@@ -1220,10 +1280,14 @@ export function session(data,event=()=>{}){
     compost(data,o,1);o.dish=null;delete o.finish;delete o.done
    }
    if(o.burn)continue
-   if(o.t==='bed'&&o.crop){
-    const guarded=watch.covers(o),watered=watch.tower.range(o,1)
-    o.moist=sky.wet||guarded||watered?65:Math.max(0,o.moist-dt*(sky.hot?1.6:1))
-    o.growth+=dt*(watered?1+.15*watch.tower.rank('orchard'):1)*eco.cropsAt(o,sky.cold&&(guarded&&watch.level('ward')>=2||watch.tower.range(o))?{...sky,cold:false}:sky)/crops[o.crop].time
+   if(o.t==='bed'||o.t==='ripe'){
+    const guarded=watch.covers(o),watered=towerSupply&&watch.tower.range(o,1)
+    const auto=sky.wet||guarded&&wardSupply||watered,drain=sky.hot?1.6:1
+    const wetTime=auto?dt:Math.min(dt,(o.moist||0)/drain)
+    o.moist=auto?65:Math.max(0,(o.moist||0)-dt*drain)
+    if(!o.crop||o.t==='ripe'||!wetTime)continue
+    w.eco.farm.wetCrop=1
+    o.growth+=wetTime*(watered?1+.15*watch.tower.rank('orchard'):1)*eco.cropsAt(o,sky.cold&&(guarded&&watch.level('ward')>=2||watch.tower.range(o))?{...sky,cold:false}:sky)/crops[o.crop].time
     if(o.growth>=1){o.t='ripe';delete o.raided;o.growth=1;fx('burst',{...o,t:'ripe'})}
    }
    if(o.t==='pot'&&o.dish&&!o.done&&o.finish<=data.time){
@@ -1255,8 +1319,11 @@ export function session(data,event=()=>{}){
   if(dash)v=6.6
   const f=auto?Math.min(1,dt*v/l):dt*v/l,x=p.x,y=p.y
   const ok=p.aboard?afloat:playable
-  if(ok(w,x+dx*f,y))p.x+=dx*f
-  if(ok(w,p.x,y+dy*f))p.y+=dy*f
+  if(auto&&ok(w,x+dx*f,y+dy*f)){p.x+=dx*f;p.y+=dy*f}
+  else{
+   if(ok(w,x+dx*f,y))p.x+=dx*f
+   if(ok(w,p.x,y+dy*f))p.y+=dy*f
+  }
   const d=Math.hypot(x-p.x,y-p.y)
   p.walking=d>.00001
   if(p.walking){
@@ -1270,6 +1337,7 @@ export function session(data,event=()=>{}){
    }
    if(Math.round(x)!==Math.round(p.x)||Math.round(y)!==Math.round(p.y))reveal(w,p)
   }else if(auto){stop();msg('前面有障碍')}
+  return d/v
  }
  function tick(dt,input){
   if(data.dead&&!group){hurt=Math.max(0,hurt-dt);drift(data,dt,input,revive,sound);return}
@@ -1287,7 +1355,7 @@ export function session(data,event=()=>{}){
   }
   if(!secondary)burning.step(sky,false,dt)
   if(lastSecond!==Math.floor(data.time)){
-   lastSecond=Math.floor(data.time);updateGrowth()
+   lastSecond=Math.floor(data.time);updateGrowth();if(!data.dead)book.update()
    if(lastSecond%DAY===DUSK&&!litHere())msg(inv.lantern?'黄昏了，拿起提灯照路':inv.net?'黄昏了，去芦苇边捉萤火虫做提灯':'黄昏了，记得在入夜前生火')
    if(lastSecond%DAY===NIGHT&&!litHere())msg(inv.lantern?'天黑了，拿起提灯照路':'天黑了，靠近火光或点火把')
    if(lastSecond%DAY===0&&lastSecond)msg(seasonNames[sky.season]+' · '+weatherNames[sky.weather]+' · 第 '+day()+' 天')
@@ -1316,17 +1384,23 @@ export function session(data,event=()=>{}){
    }
    if(!job.hit&&job.progress>=.62){job.hit=true;strike()}
    if(job&&job.progress>=1){
-    if(job.mode==='eat'&&job.hit)sound('yum')
+    if(job.mode==='eat'&&job.hit)sound('fold')
     if(--job.count>0){job.progress=0;job.hit=false}
-    else if(furrow.length&&(job.mode==='channel'?inv.shovel:treeSeeds[job.mode]&&inv[job.mode])){
+    else if(furrow.length&&(job.mode==='channel'?inv.shovel:job.mode==='pour'?inv.can&&p.water:inv[job.mode])){
      const [a,...rest]=furrow
      order(a.x,a.y,job.mode);if(target)furrow=rest
     }else stop()
    }
   }else if(route.length){
-   const [a,b]=route[0],dx=a-p.x,dy=b-p.y
-   if(Math.hypot(dx,dy)<.04){p.x=a;p.y=b;route.shift();p.walking=route.length>0}
-   else walk(dx,dy,dt,true)
+   // Spend the unused part of this tick on the next segment.
+   let remaining=dt
+   while(route.length&&remaining>1e-7){
+    const [a,b]=route[0],dx=a-p.x,dy=b-p.y
+    if(Math.hypot(dx,dy)>1e-6)remaining-=walk(dx,dy,remaining,true)
+    if(Math.hypot(a-p.x,b-p.y)>1e-6)break
+    p.x=a;p.y=b;route.shift()
+   }
+   if(!route.length)p.walking=false
   }else if(target){
    if(target.flood){const {x,y}=target;stop();rescue.flush(x,y)}
    else if(target.yak){
@@ -1359,8 +1433,15 @@ export function session(data,event=()=>{}){
    else stop()
   }
   if(combat.swing)combat.player(dt)
-  if(p.torch>0&&p.torch<=dt*burnRate(sky)){sound('fireOut');fx('torchOut')}
-  p.torch=Math.max(0,p.torch-dt*burnRate(sky))
+  if(p.torchHeld&&p.hand!=='torch')putAwayTorch(data)
+  if(p.torch>0){
+   p.torch=Math.max(0,p.torch-dt*burnRate(sky))
+   if(p.torchHeld&&data.kit.torch[0]){
+    if(!p.torch)take(data,'torch')
+    else data.kit.torch[0].left=p.torch
+   }
+   if(!p.torch){delete p.rescueLight;sound('fireOut');fx('torchOut');fx('save')}
+  }
   if(p.lantern){
    if(inv.lantern)damage('lantern',dt)
    if(!inv.lantern)p.lantern=false
@@ -1402,10 +1483,10 @@ export function session(data,event=()=>{}){
   if(!secondary&&fauna.chase(dt)&&grace<=0){
    grace=1.15
    if(p.veil>0){p.veil--;sound('snap');if(!p.veil)msg('蜂帽破了！')}
-   else{p.hp-=bags.absorb(10);hurt=.38;reason='护巢蜂蜇伤';sound('ouch')}
+   else{p.hp-=bags.absorb(10);hurt=.38;reason='护巢蜂蜇伤';sound('bruise')}
   }
   if(grace<=0&&burning.danger()){
-   p.hp-=5;hurt=.38;grace=1.2;reason='灼伤';sound('ouch');msg('离火远一点！')
+   p.hp-=5;hurt=.38;grace=1.2;reason='灼伤';sound('bruise');msg('离火远一点！')
   }
   if(!secondary)watch.tick(dt)
   combat.tick()
@@ -1425,7 +1506,7 @@ export function session(data,event=()=>{}){
    const d=near(p,s)||.01,k=dt*(.84+Math.min(.8,day()*.09))/d
    s.x+=(p.x-s.x)*k;s.y+=(p.y-s.y)*k
    if(d<.65&&grace<=0){
-    p.hp-=42;p.mind=full(p.mind-15);hurt=.35;grace=2.8;reason='夜魇袭击';sound('ouch');msg('夜魇怕光，快生火！')
+    p.hp-=42;p.mind=full(p.mind-15);hurt=.35;grace=2.8;reason='夜魇袭击';sound('bruise');msg('夜魇怕光，快生火！')
     s.x=p.x+2;s.y=p.y-2
    }
   }
@@ -1442,7 +1523,7 @@ export function session(data,event=()=>{}){
   if(!found)return
   p.x=found[0];p.y=found[1];p.hunger=61;p.hp=85;p.mind=76;p.torch=0;p.aboard=false;p.umbrella=false;p.lantern=false
   if(!group){watch.abandon();skipNight()}
-  else{p.torch=dark()?25:0;p.wet=0;p.heat=50;dim=0;shades=[]}
+  else{p.torch=dark()?25:0;p.rescueLight=!!p.torch;p.wet=0;p.heat=50;dim=0;shades=[]}
   data.dead=false;delete p.spirit;hurt=0;grace=3;stop();reveal(w,p);sound('rebirth');fx('return');fx('save')
  }
  return {data,eco,combat,watch,rescue,rush,
@@ -1451,7 +1532,7 @@ export function session(data,event=()=>{}){
   refreshMirror(rebuild){
    sky=climate(data)
    if(rebuild)lights.splice(0,lights.length,...Object.values(w.nodes).filter(o=>isHearth(o.t)||o.t==='lamp'))
-  },repair,clearRuin,get counter(){return !!counter},warning,dodge,stalk,assembly,inlay,withdraw,gatherNearby,attack,...bags,fits:(id,cost=recipes[id].cost)=>fits(data,id,{cost,qty:recipes[id].qty}),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,recover,revive,lightTorch,plenty,timeOfDay,day,dark,
+  },trackQuest:book.trackQuest,claimQuest:book.claimQuest,repair,clearRuin,get counter(){return !!counter},warning,dodge,stalk,assembly,inlay,withdraw,gatherNearby,attack,...bags,fits:(id,cost=recipes[id].cost)=>fits(data,id,{cost,qty:recipes[id].qty}),shear,takeBird,toggleMachine,canLearn,grove,catchBug,useWild,trace,approach,get furrow(){return furrow},turnLamp,nap,feed,craft,benchNear,discard,describe,cast,reel,accent,repelNight,get repel(){return repel},get fishing(){return fishing},order,stop,tick,check,nearby,eat,cook,collect,plant,brew,serve,get sky(){return sky},fuel,sleep,revive,lightTorch,plenty,timeOfDay,day,dark,
   get job(){return job},get target(){return target},get shades(){return shades},get lit(){return litHere()},get hurt(){return hurt},
   get byFire(){return fireNearby()},get fireVolume(){return fireVolume()}}
 }

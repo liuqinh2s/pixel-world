@@ -155,7 +155,7 @@ test('ranged hive damage uses arrows, wakes guards, persists and respects old ax
 })
 for(const t of ['pigHouse','hareHouse','fishHouse'])test(t+' requires a hammer and keeps partial damage after stopping and saving',()=>{
  const {s,d,w,run,add}=game(),o=put(w,1,0,t)
- s.recover(o);assert.equal(at(w,1,0),o)
+ assert.ok(!s.recover);assert.equal(at(w,1,0),o)
  add('shovel');s.order(1,0,'shovel');run(1);assert.equal(at(w,1,0),o)
  add('hammer');s.order(1,0,'hammer');run(.45);s.stop()
  assert.equal(o.integrity,2);assert.equal(condition(d,'hammer'),life('hammer')-1)

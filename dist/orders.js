@@ -1,3 +1,4 @@
+import {putAwayTorch} from './gear.js'
 import {at,R} from './world.js'
 import {available,promote} from './backpack.js'
 import {capacity,organize,storageTag} from './packs.js'
@@ -6,12 +7,12 @@ import {recipes} from './game.js'
 
 // The wire format consists of intents. References are resolved against the
 // authoritative world, never accepted as player/item objects from a guest.
-export const intents=new Set(('order approach stop equip unequip discard transfer arrange craft assembly attack collect shear catchBug stalk cast reel accent dodge useWild lightTorch eat repelNight feed recover takeBird withdraw rush inlay turnLamp toggleMachine repair clearRuin fuel brew serve trace grove').split(' '))
+export const intents=new Set(('trackQuest claimQuest order approach stop equip unequip discard transfer arrange craft assembly attack collect shear catchBug stalk cast reel accent dodge useWild lightTorch eat repelNight feed takeBird withdraw rush inlay turnLamp toggleMachine repair clearRuin fuel brew serve trace grove').split(' '))
 export const chores=new Set('lure install call windUp stew reclaim build send'.split(' '))
 const point=a=>a&&[a.x,a.y]
 const ref=a=>a?.source?.linkId??a?.linkId
 const unit=a=>a&&[a.x,a.y,a.t]
-const boxes=new Set('takeBird serve toggleMachine recover repair clearRuin inlay turnLamp fuel brew stalk'.split(' '))
+const boxes=new Set('takeBird serve toggleMachine repair clearRuin inlay turnLamp fuel brew stalk'.split(' '))
 const validKey=s=>typeof s==='string'&&/^[a-zA-Z][a-zA-Z0-9_-]{0,35}$/.test(s)&&!(s in Object.prototype)
 const within=n=>Number.isInteger(n)&&Math.abs(n)<=R
 const pos=a=>Array.isArray(a)&&within(a[0])&&within(a[1])
@@ -51,13 +52,14 @@ export function applyOrder(sim,line){
   if(op==='turnLamp'&&o.t==='lamp'&&(b==='off'||b==='all'||Array.isArray(b)&&b.length===2&&b.every(n=>Number.isFinite(n)&&Math.abs(n)<=1)))return sim.turnLamp(o,b)
   if(op==='fuel'&&item(b))return sim.fuel(o,b)
   if(op==='brew'&&Array.isArray(b)&&b.length===4&&b.every(item))return sim.brew(o,b)
-  if(op==='stalk'&&o.t==='web'||op==='takeBird'&&o.t==='cage'||op==='serve'&&o.t==='pot'||op==='toggleMachine'&&o.t==='sprinkler'||op==='inlay'&&o.t==='lamp'||['recover','repair','clearRuin'].includes(op))return sim[op](o)
+  if(op==='stalk'&&o.t==='web'||op==='takeBird'&&o.t==='cage'||op==='serve'&&o.t==='pot'||op==='toggleMachine'&&o.t==='sprinkler'||op==='inlay'&&o.t==='lamp'||['repair','clearRuin'].includes(op))return sim[op](o)
   return
  }
  const w=sim.watch
  switch(op){
+ case 'trackQuest':case 'claimQuest':if(validKey(a))return sim[op](a);break
  case 'hand':
-  p.hand=active(a)?a:'hand';p.lantern=p.hand==='lantern';p.umbrella=p.hand==='umbrella';sim.eco.shield(p.hand==='net');break
+  p.hand=active(a)?a:'hand';if(p.hand!=='torch')putAwayTorch(d);p.lantern=p.hand==='lantern';p.umbrella=p.hand==='umbrella';sim.eco.shield(p.hand==='net');break
  case 'look':p.look=readLook(a);break
  case 'swap':case 'promote':{
   organize(d)

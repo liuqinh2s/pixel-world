@@ -1,3 +1,4 @@
+import {demolish} from './hammer-helper.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {key,put,at} from '../dist/world.js'
@@ -190,12 +191,12 @@ test('box transfers preserve the selected tool, single items, durability and con
  organize(d);assert.equal(s.transfer(o,true,d.slots.lastIndexOf('can')),1)
  assert.equal(s.transfer(o,true,d.slots.indexOf('fiber'),1),1)
  assert.equal(d.inv.fiber,9);assert.equal(condition(d,'can'),48)
- s.recover(o);assert.ok(at(d.w,1,0));p.x=-4
+ assert.ok(!s.recover);s.order(1,0,'hammer');assert.ok(at(d.w,1,0));p.x=-4
  assert.equal(s.transfer(o,false,1),0)
  const l=resume(d),r=session(l),box=at(l.w,1,0);l.p.x=0
  assert.equal(r.transfer(box,false,0),1);assert.deepEqual(l.kit.can[1],{left:5,water:2})
  assert.equal(r.transfer(box,false,0),1);assert.equal(l.inv.fiber,10)
- r.recover(box);assert.ok(!at(l.w,1,0))
+ demolish(r,box);assert.ok(!at(l.w,1,0))
 })
 test('death spills headgear, equipped pack and weapons once and reclaims them after revival',()=>{
  const {s,d,supply}=explore()

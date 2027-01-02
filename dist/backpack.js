@@ -3,7 +3,7 @@ import {organize,stackAt,capacity,occupied,baseSize} from './packs.js'
 import {weapons,armor} from './arsenal.js'
 import {pic} from './icons.js'
 import {name,food,recipes} from './game.js'
-import {life,condition,placeable} from './gear.js'
+import {life,condition,placeable,putAwayTorch} from './gear.js'
 import {treeSeeds,seedNames} from './seasons.js'
 import {plantTips} from './ecology.js'
 
@@ -16,15 +16,17 @@ export function hint(id,data){
  const raw=data.log?.dens?.raw
  if(data.time>=630&&raw?.id===id&&raw.n>=2)return remaining(data,id)+' · 已吃腻 · 饱食只加 '+Math.floor(food[id][0]/3)+'，换种食物即可恢复'
  const info={
-  poultice:'点自己包扎 · 生命 +24',flask:'点自己饮用 · 生命 +70',rack:'点空地摆放 · 用铲子收回',
-  seed:'点菜圃试种，或给捕鸟陷阱放饵',bird:'放入鸟笼',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作灭火器',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'精炼成莎草纸',gold:'制作齿轮研究台与电子元件',gear:'白天点猪人房换 2 块金，也可留作灭火器零件',comb:'制作蜂箱',veil:'点自己戴上',razor:'点熟睡的牦牛剪毛',
+  poultice:'点自己包扎 · 生命 +24',flask:'点自己饮用 · 生命 +70',rack:'点空地摆放 · 用石锤拆除',
+  seed:'点空田试种，或给捕鸟陷阱放饵',bird:'放入鸟笼',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作灭火器',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'精炼成莎草纸',gold:'制作齿轮研究台与电子元件',gear:'白天点猪人房换 2 块金，也可留作灭火器零件',comb:'制作蜂箱',veil:'点自己戴上',razor:'点熟睡的牦牛剪毛',
   net:'持网遮住随身灯火 · 点击飞虫捕捉',butterfly:'点草甸或林地种花',bee:'四只野蜂可入住蜂箱',lantern:'再点收起，节省灯光',firefly:'可做提灯',
   apiary:'摆在花和菜圃旁',fruit:'点自己吃，喂兔或点猪人房',silk:'织捕虫网、陷阱或蜂帽',wool:'与尾羽做披肩',feather:'与牛绒做披肩',
   shell:'做鱼饵，也可拿去鱼人房换鱼',salve:'点自己敷药',lining:'点自己披上',lure:'点自己装饵',
   wood:'点石灶添柴 105 秒',charcoal:'点石灶添柴 150 秒',stone:'点引水沟淘金 · 消耗 2 碎石',fiber:'可制作，点石灶添柴 22 秒',
-  hammer:'点猪人房、鱼人房或兔人房拆除',axe:'点树砍伐，或攻击巢穴',pick:'点岩石开采',shovel:'铲地皮，再铲挖沟',cube:'点坑或水沟回填',
+  hoe:'点地或拖动开垦 · 石镐还原空田',pump:'紧贴湖岸或活水沟放置',pipe:'沿直边拖动铺管，连接水泵和洒水器',
+  sprayer:'接入管网 · 浇灌 3×3 格',rotor:'接入管网 · 浇灌 5×5 格',reaper:'紧挨箱子放置 · 5×5 格收割复种',
+  hammer:'点建筑或栈桥拆除 · 只掉部分材料',axe:'点树砍伐，或攻击巢穴',pick:'点岩石开采',shovel:'铲地皮，再铲挖沟',cube:'点坑或水沟回填',
   rod:'点水面下竿',can:'水 '+data.p.water+'/3 · 点水面装水，点地浇水',umbrella:'再点收伞',
-  bench:'点空地摆放',torch:data.p.torch>0?'点树或草引火':'点自己照明，点树或草引火',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
+  bench:'点空地摆放',torch:data.p.torch>0?'再点收起 · 点树或草引火':'拿起照明，收起保留时长',bridge:'点岸边水面铺桥',boat:'点岸边水面下水',
   study:'点地面、植物或水面观察',aimLight:'点灯要照亮的那一侧'
  }
  if(info[id])return (remaining(data,id)?remaining(data,id)+' · ':'')+info[id]
@@ -32,7 +34,7 @@ export function hint(id,data){
  if(id==='darkMeat')return remaining(data,id)+' · ' + '用来合成蓝萤晶 · 生吃损失生命和精神'
  if(food[id])return (remaining(data,id)?remaining(data,id)+' · ':'')+'点自己吃掉'+(['veg','fruit'].includes(id)?'，点兔子投喂':'')
  if(treeSeeds[id])return '剩 '+data.inv[id]+' 颗 · 点地或拖动连种'
- if(seedNames[id])return '点空菜圃播种'
+ if(seedNames[id])return '点空田播种 · 拖动连种'
  if(id.startsWith('sod'))return '点裸土铺地'
  if(plantTips[id])return plantTips[id]
  if(placeable.includes(id))return '点空地摆放'
@@ -40,12 +42,13 @@ export function hint(id,data){
  return uses.length?'可做'+uses.slice(0,3).map(name).join('、')+(uses.length>3?'等':''):''
 }
 // Slots are persistent. Swapping changes position only, never item identity.
-// A lit torch is held, but is no longer part of the consumable stack.
-export const available=(d,id)=>!!d.inv[id]||id==='torch'&&d.p?.torch>0
+// Rescue light may be active without a packed torch.
+export const available=(d,id)=>!!d.inv[id]
 export {organize}
 export function promote(d,i){
  const {id,index,unit}=stackAt(d,i)
  if(!unit||!index)return false
+ if(id==='torch')putAwayTorch(d)
  if(id==='can')d.kit.can[0].water=d.p.water
  d.kit[id].unshift(...d.kit[id].splice(index,1))
  if(id==='can')d.p.water=unit.water||0
@@ -105,7 +108,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,arrange
   const slots=d.slots,total=d.p?capacity(d):Math.max(count,slots.length),cap=count*lanes,pages=Math.max(1,Math.ceil((total-count)/cap))
   cursor=Math.max(0,Math.min(cursor,pages-1))
   const ratio=id=>life(id)?Math.max(1,Math.ceil(100*condition(d,id)/life(id))):0
-  const key=JSON.stringify([mode,Math.floor((d.time||0)/8),count,lanes,pockets.hidden,cursor,total,d.p?.torch>0,d.p?.worn,d.p?.savedCargo?.length,d.p?.stacks,slots.map(k=>[k,d.inv[k],ratio(k),d.kit?.[k]])])
+  const key=JSON.stringify([mode,Math.floor((d.time||0)/8),count,lanes,pockets.hidden,cursor,total,d.p?.torch>0,d.p?.worn,d.p?.savedCargo?.length,d.p?.stacks,slots.map(k=>[k,d.inv[k],ratio(k),d.kit?.[k]?.map(u=>[Math.ceil(u.left),u.water])])])
   if(key===signature)return
   signature=key
   const cell=i=>{
@@ -114,7 +117,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,arrange
    const pct=armor[id]?.space||id==='bench'?0:unit?Math.max(1,Math.ceil(unit.left/life(id)*100)):ratio(id)
    const extra=d.p&&i>=baseSize
    const meter=freshness(d,id,expires),fresh=id?remaining(d,id,expires):''
-   const tag=(extra?'背包扩展 · ':'')+(id?name(id)+(id==='torch'&&d.p?.torch>0?' · 燃烧中':'')+(n>1?' ×'+n:'')+(meter?' · '+meter.label:'')+(fresh?' · '+fresh:'')+(pct?' · 耐久 '+pct+'%':''):'空格')
+   const tag=(extra?'背包扩展 · ':'')+(id?name(id)+(id==='torch'&&!index&&d.p?.torchHeld?' · 燃烧中':'')+(n>1?' ×'+n:'')+(meter?' · '+meter.label:'')+(fresh?' · '+fresh:'')+(pct?' · 耐久 '+pct+'%':''):'空格')
    return '<button data-pos="'+i+'" id="pocket'+i+'" aria-label="'+tag+'" title="'+tag+'" aria-pressed="'+sel+'" class="pocket'+(extra?' extended':'')+(sel?' chosen':'')+'">'+
     (id?pic(id)+freshnessBar(meter)+(n>1?'<b>'+n+'</b>':'')+(pct?'<i><em style="width:'+pct+'%;background:'+(pct<20?'#ff6947':pct<50?'#ffb347':'#96dc87')+'"></em></i>':''):'')+'</button>'
   }
@@ -153,12 +156,16 @@ export function backpack({state,coords,size,select,refresh,discard,build,arrange
   drag.over?.classList.remove('over')
   drag=null;ghost.hidden=true;signature='';refresh()
  }
+ const stackToken=(d,i)=>{
+  const r=stackAt(d,i)
+  return JSON.stringify(['torch','lantern'].includes(r.id)?[r.id,r.index,r.n]:r)
+ }
  function down(e){
   const button=e.target.closest('[data-pos]')
   if(!button||e.button!==0||drag||e.isPrimary===false)return
   e.preventDefault()
   const i=+button.dataset.pos,id=state().data.slots[i]
-  drag={id,i,row:JSON.stringify(stackAt(state().data,i)),n:stackAt(state().data,i).n,button,px:e.clientX,py:e.clientY,pid:e.pointerId}
+  drag={id,i,row:stackToken(state().data,i),n:stackAt(state().data,i).n,button,px:e.clientX,py:e.clientY,pid:e.pointerId}
   e.currentTarget.setPointerCapture(e.pointerId)
  }
  const under=e=>document.elementFromPoint(e.clientX,e.clientY)
@@ -181,7 +188,7 @@ export function backpack({state,coords,size,select,refresh,discard,build,arrange
   cancel()
   if(!active){if(b&&+b.dataset.pos===i&&state().data.slots[i]===id)use(i);return}
   const {data:d}=state()
-  if(id!==d.slots[i]||JSON.stringify(stackAt(d,i))!==row)return
+  if(id!==d.slots[i]||stackToken(d,i)!==row)return
   if(b){
    const j=+b.dataset.pos
    if(i===j)return

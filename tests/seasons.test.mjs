@@ -75,7 +75,7 @@ test('weather follows the calendar, affects heat, and rain wets plots',()=>{
  put(summer.w,1,0,'oak');h.eco.patch(1,0).wet=100;play(h,10);assert.ok(summer.p.heat<75)
 })
 
-test('all five crops grow at different rates, survive saves and require pollination to return seed',()=>{
+test('all five crops grow at different rates, survive saves and return a seed without pollination',()=>{
  for(const [id,c] of Object.entries(crops)){
   const d=newGame(552,c.likes[0]);d.inv[c.seed]=1;d.inv.can=1
   const s=session(d),b=put(d.w,1,0,'bed',{growth:0,moist:0})
@@ -84,8 +84,8 @@ test('all five crops grow at different rates, survive saves and require pollinat
   order(s,1,0,'can');assert.equal(d.p.water,2)
   play(s,20);assert.ok(b.growth>0&&b.growth<1)
   const e=restore(d),a=session(e)
-  play(a,110);assert.equal(at(e.w,1,0).t,'ripe')
-  order(a,1,0);assert.equal(e.inv[id],c.yield);assert.equal(e.inv[c.seed],0)
+  play(a,48);if(at(e.w,1,0).t==='bed')order(a,1,0,'can');play(a,62);assert.equal(at(e.w,1,0).t,'ripe')
+  order(a,1,0);assert.equal(e.inv[id],c.yield);assert.equal(e.inv[c.seed],1)
   assert.equal(at(e.w,1,0).crop,undefined)
  }
 })
@@ -102,7 +102,7 @@ test('recipe order, fallback, fuel, hot food, save and serve once',()=>{
  s.brew(b,slots);assert.equal(b.dish,null);assert.equal(d.inv.veg,2)
  d.inv.wood=2;s.brew(b,slots);s.brew(b,slots)
  assert.equal(d.inv.wood,1);assert.equal(d.inv.mush,0)
- play(s,3);s.serve(b);s.recover(b);assert.equal(b.dish,'broth')
+ play(s,3);s.serve(b);assert.ok(!s.recover);assert.equal(b.dish,'broth')
  const e=restore(d),a=session(e),pot=at(e.w,1,0)
  play(a,7);a.serve(pot);a.serve(pot);assert.equal(e.inv.broth,1)
  a.eat('broth');play(a,1.2);assert.ok(e.p.warm>99&&e.p.warm<=100);assert.equal(e.inv.broth,0)

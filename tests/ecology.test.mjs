@@ -49,13 +49,13 @@ test('four-connected trench brush shortens on backtracking and pinch cancels the
  g.down(e(1,1));g.drag(e(1,40));g.up(e(1,40));assert.equal(finish,1)
 })
 test('inlet advances, spans bridge, dries after cutoff and reconnects',()=>{
- const {d,w,set,inv}=island(),{s,run,act}=play(d)
+ const {d,w,set,inv}=island();inv.hammer=1;const {s,run,act}=play(d)
  set(-3,1,0);inv.wood=2
  s.trace(pencil([{x:-3,y:1}],{x:2,y:1}));run(3.9)
  assert.equal(inv.sod1,5);assert.equal(cell(w,-1,1),0);assert.equal(cell(w,2,1),7)
  run(3);assert.equal(cell(w,2,1),0);assert.ok(pass(w,1,1))
  assert.ok(s.craft('bridge'));act(0,1,'bridge');run(1.2);assert.equal(cell(w,0,1),8);assert.ok(w.eco.cuts[key(2,1)].linked)
- act(0,1,'shovel');assert.equal(inv.bridge,1);assert.equal(cell(w,0,1),0)
+ assert.match(s.check(0,1,'shovel'),/石锤/);act(0,1,'hammer');assert.equal(inv.bridge,0);assert.equal(cell(w,0,1),0)
  assert.ok(s.check(-1,1,'sod1'));act(-1,1,'cube');act(-1,1,'sod1');run(43)
  assert.equal(cell(w,2,1),7);assert.ok(!w.eco.cuts[key(1,1)].linked)
  act(-1,1,'channel');run(6);assert.equal(cell(w,2,1),0)
@@ -100,7 +100,7 @@ test('bees physically visit local produce only and add a unit at harvest',()=>{
  const bed=x=>put(w,x,1,'bed',{crop:'veg',growth:.1,moist:11})
  const a=bed(2),b=bed(-3),{run,act}=play(d)
  run(12);assert.ok(a.pollinated);assert.ok(!b.pollinated)
- a.growth=.999;run(1.1);act(2,1);assert.equal(inv.veg,4)
+ a.moist=10;a.growth=.999;run(1.1);act(2,1);assert.equal(inv.veg,4)
 })
 test('winter ice holes persist across reload, thaw returns player to safety',()=>{
  const {d,w,p,set}=island(DAY*3-8,3);set(1,0,0);p.x=1

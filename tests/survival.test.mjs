@@ -93,10 +93,10 @@ test('wetness chills, slipping interrupts a strike without duplicating a tool an
  assert.equal(condition(d,'axe'),8);assert.equal(d.inv.axe,1)
  const before=d.p.wet;storeItem(d,'fire',1);act(-1,0,'fire');run(5);assert.ok(d.p.wet<before)
 })
-test('hand gathering gives no vegetable seeds; perching birds can leave actual seed, except in winter',()=>{
+test('cutting grass gives carrot seeds; perching birds can leave actual seed, except in winter',()=>{
  const d=clearing();const {s,act,run,finish}=play(d)
  for(const id of ['grass','reed','berry','flower','mush']){put(d.w,1,0,id);act(1,0)}
- assert.equal(d.inv.rush,3);assert.ok(!Object.keys(d.inv).some(k=>k.endsWith('Seed')))
+ assert.equal(d.inv.rush,3);assert.equal(d.inv.carrotSeed,2)
  run(19);const seed=d.loot.find(o=>o.wild&&o.id==='seed')
  assert.ok(seed);s.collect(seed);finish()
  put(d.w,1,0,'bed',{moist:0,growth:0});act(1,0,'seed')
@@ -151,11 +151,11 @@ test('a lethal night attack spills stacks once; reloading during collapse, trave
  assert.equal(z.inv.wood,16);assert.deepEqual(z.kit.axe.map(v=>v.left),[13,36]);assert.equal(z.p.water,2)
  assert.ok(!z.loot.some(o=>o.grave))
 })
-test('field estimate and actual harvest agree, seeds require pollination',()=>{
+test('field estimate and actual harvest agree, pollination provides an extra seed',()=>{
  for(const pollinated of [false,true]){
   const d=clearing(),bed=put(d.w,1,0,'ripe',{crop:'corn',growth:1,moist:10,pollinated})
   const forecast=harvestFor(bed)
-  assert.deepEqual(forecast,pollinated?{count:5,seeds:1}:{count:4,seeds:0})
+  assert.deepEqual(forecast,pollinated?{count:5,seeds:2}:{count:4,seeds:1})
   const {act}=play(d);act(1,0)
   assert.equal(d.inv.corn,forecast.count)
   assert.equal(d.inv.cornSeed||0,forecast.seeds)

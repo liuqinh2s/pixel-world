@@ -37,7 +37,7 @@ export function storage({sim,o,dialog,button,on,coords,close,refresh}){
   const id=bagSide?'bag':legacy?'bag':o.t,txt=bagSide?'背包':legacy?'寄存物品':name(id)
   const amount=bagSide?occupied(d):rows.filter(Boolean).length
   return '<section class="hold '+(bagSide?'personal':cold?'chilled':'shared')+'"><h3>'+pic(id)+txt+
-   '<b>'+amount+' / '+rows.length+'</b>'+(legacy?'':!bagSide&&!amount?button('拆空箱','recover'):button('整理',bagSide?'sortBag':'sortBox'))+'</h3>'+
+   '<b>'+amount+' / '+rows.length+'</b>'+(legacy?'':!bagSide&&!amount?'<small>石锤拆除</small>':button('整理',bagSide?'sortBag':'sortBox'))+'</h3>'+
    '<div class="crates" style="--cols:'+(bagSide&&rows.length>20?7:rows.length===12?4:5)+'">'+
    rows.map((r,i)=>tile(r,(bagSide?0:BOX)+i)).join('')+'</div></section>'
  }
@@ -86,7 +86,6 @@ export function storage({sim,o,dialog,button,on,coords,close,refresh}){
   if(count)on('sortBox',()=>apply('box'))
   on('pickCell',()=>{pick=!pick;render()})
   if(bulk)on('stowSeeds',()=>apply('earth'))
-  if(!count)on('recover',()=>{if(!o.contents?.length){sim.recover(o);close()}})
   holds.oncontextmenu=e=>e.preventDefault()
   holds.onpointerdown=start
   holds.onpointermove=move

@@ -11,7 +11,8 @@ export const shelf={
  tech:['科技',['bench','lab','altar','rope','board','cut','paper','circuit','star']],
  arms:['武器',['club','sling','spear','bow','arrow','sabre','thorn','ember','rack']],
  suit:['装备',['pack','bark','hauler','helm','scale','miner','cowl','hood','ward','veil','lining']],
- camp:['营地',['chest','cellar','fire','bed','tent','pot','pigHouse','hareHouse','lamp','bridge','logBed','berrySeed','vault','sprinkler','campfire']],
+ camp:['营地',['chest','cellar','fire','tent','pot','pigHouse','hareHouse','lamp','bridge','logBed','berrySeed','vault','sprinkler','campfire']],
+ farm:['农耕',['hoe','can','pump','pipe','sprayer','rotor','reaper','berrySeed','logBed','apiary']],
  tools:['工具',['axe','pick','hammer','shovel','can','umbrella','net','rod','boat','lantern','razor','study','torch']],
  wild:['野外',['poultice','salve','lure','trap','cage','apiary','flask']]
 }
@@ -39,9 +40,9 @@ const $=id=>document.getElementById(id)
 const missing=(d,id)=>Object.entries(recipes[id].cost).filter(([k,n])=>(d.inv[k]||0)<n)
 const iconName=id=>pic(id)+name(id)
 const benches=['','bench','lab','altar']
-export function creation({sim,table,tab,watch,dialog,button,cost,on,close,setMode,refresh}){
+export function creation({sim,table,tab,select='',watch,dialog,button,cost,on,close,setMode,refresh}){
  const d=sim.data
- let selected='',offset=0,listOffset=0
+ let selected=select,offset=0,listOffset=0
  const haveTier=()=>stationTier[table?.t]||0
  const can=id=>sim.canLearn(id,table)&&sim.plenty(recipes[id].cost)
  function card(id){
@@ -77,7 +78,7 @@ export function creation({sim,table,tab,watch,dialog,button,cost,on,close,setMod
    (actions?'<div class="parts">'+actions+'</div>':'')+'</section>'
  }
  function render(){
-  const glyphs={hand:'stick',tech:'bench',arms:'spear',suit:'helm',camp:'tent',tools:'hammer',wild:'butterfly'}
+  const glyphs={hand:'stick',tech:'bench',arms:'spear',suit:'helm',camp:'tent',farm:'hoe',tools:'hammer',wild:'butterfly'}
   const tabs=Object.entries(shelf).map(([k,[label]])=>button(pic(glyphs[k])+label,'craft-'+k,k===tab)).join('')
   const ids=shelf[tab][1]
   selected=selected||ids.find(can)||ids[0]
@@ -90,14 +91,13 @@ export function creation({sim,table,tab,watch,dialog,button,cost,on,close,setMod
   }).join('')
   const tech=tab==='tech',rank=haveTier()
   const summary=tech?'<div class="research"><div>'+benches.slice(1).map((k,i)=>'<span class="'+(rank>i?'lit':'')+'">'+pic(k)+levels[i+1]+'</span>').join('<i>›</i>')+'</div>在对应或更高阶机器旁首次制作，精神 +12。学会后可随身做。</div>':''
-  const station=table&&tech?'<div class="row">'+button(table.t==='bench'?'收起研究台 · 永久可用':'拆除并收回材料','recover')+'</div>':''
+  const station=table&&tech?'<small>研究台可重复使用，石锤拆除只掉部分材料</small>':''
   dialog((rank?tierNames[rank]:'制作')+'　'+occupied(d)+' / '+capacity(d)+' 格',
    '<div class="row craftTabs">'+tabs+'</div><div class="workbench"><div class="blueprints"><div class="recipeGrid">'+grid+
    '</div>'+summary+(tech&&watch?'<div class="row">'+button('兽踪与机芯 · 四季灯塔','researchCore')+'</div>':'')+station+
    '</div><div class="recipeDetail">'+card(selected)+'</div></div>','build')
   for(const k in shelf)on('craft-'+k,()=>{tab=k;selected='';offset=listOffset=0;render()})
   if(tech&&watch)on('researchCore',watch)
-  if(station)on('recover',()=>{sim.recover(table);close()})
   const content=$('content'),list=content.querySelector('.blueprints'),details=content.querySelector('.recipeDetail')
   list.scrollTop=listOffset;details.scrollTop=offset
   for(const b of list.querySelectorAll('[data-plan]'))b.onclick=()=>{

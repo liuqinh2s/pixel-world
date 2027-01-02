@@ -13,30 +13,28 @@ export function campUI({dialog,close,choice,button,cost,on,setMode,sim}){
   if(o.crop){
    const crop=crops[o.crop],left=Math.ceil((1-o.growth)*crop.time/sim.eco.cropsAt(o,sim.sky))
    const {count,seeds}=harvestFor(o)
-   const picking=seeds?'已授粉，成熟后收获 '+count+' 份'+crop.name+' 和 '+seeds+' 颗种子。':
-    '预计收获 '+count+' 份'+crop.name+'。三格内种雏菊招来昆虫，授粉后多收一份，还能留一颗种子。'
-   const moist=sim.eco.survey(o.x,o.y,sim.sky).moist>=60||o.moist>15
-   dialog(crop.name,'<div class="dish">'+pic(o.crop)+'<div>生长 '+Math.floor(o.growth*100)+'%　约 '+left+' 秒成熟<small>'+
-    (sim.sky.wet?'雨水滋养':moist?'土壤湿润':'土壤偏干，浇水可加快生长')+'</small></div></div><p>'+picking+'喂笼中小雀一份生'+crop.name+'，能换两颗'+crop.name+'种子。</p><div class="row">'+
+   const picking=(o.pollinated?'已授粉 · ':'')+'成熟可收 '+count+' 份'+crop.name+' 和 '+seeds+' 颗种子。'
+   const moist=o.moist>0||sim.sky.wet
+   dialog(crop.name,'<div class="dish">'+pic(o.crop)+'<div>生长 '+Math.floor(o.growth*100)+'%　'+(moist?'约 '+left+' 秒成熟':'缺水停长')+'<small>'+
+    (sim.sky.wet?'雨水滋养':moist?'土壤湿润 · 余 '+Math.ceil(o.moist/(sim.sky.hot?1.6:1))+' 秒':'用浇水壶浇水，或接通洒水器')+'</small></div></div><p>'+picking+'喂笼中小雀一份生'+crop.name+'，能换两颗'+crop.name+'种子。</p><div class="row">'+
     (!moist&&inv.can?button('取出浇水壶','water',true):button('继续照料','back',true))+'</div>','building')
    if($('water'))on('water',()=>{close();setMode('can')});else on('back',close)
    return
   }
-  let html='<p>当季作物长得快。从背包选中种子，再点菜圃播种，成熟后点菜圃采收。</p>'
+  let html='<p>割草有胡萝卜种子。播种后浇水，成熟点田收获。石镐可平整空田。</p>'
   html+=choice('seed','杂种子　× '+(inv.seed||0),'小雀飞走后有机会留下，种下会随机长出一种蔬菜。','',!inv.seed)
   const ids=Object.keys(crops).sort((a,b)=>(inv[crops[b].seed]||0)-(inv[crops[a].seed]||0))
   for(const k of ids){
    let c=crops[k],n=inv[c.seed]||0
    html+=choice(k,c.name+'　× '+n,(n?'拿取种子':'种子来源 · '+c.source)+'　适宜'+c.likes.map(i=>seasonNames[i]).join('、')+'季','',!n)
   }
-  dialog('菜圃 · 选种','<div class="choices">'+html+button('收回菜圃','recover')+'</div>','building')
+  dialog('农田 · 选种','<div class="choices">'+html+'</div>','building')
   for(const el of $('content').querySelectorAll('[data-item]'))el.onclick=()=>{
    const id=el.dataset.item
    if(id==='seed'){if(inv.seed){close();setMode('seed')}return}
    if(!inv[crops[id].seed]){el.querySelector('small').textContent='去'+crops[id].source+'，带回一份种子';return}
    close();setMode(crops[id].seed)
   }
-  on('recover',()=>{sim.recover(o);close()})
  }
  function kitchen(o,slots=[]){
   if(o.dish){if(o.finish<=sim.data.time)sim.serve(o);return}
@@ -48,12 +46,12 @@ export function campUI({dialog,close,choice,button,cost,on,setMode,sim}){
    '<p>'+(out?name(out)+'　'+benefit(out):'放入四份食材，点锅里的食材可取回。')+'</p>'+
    '<div class="row cookActions">'+button('翻菜谱','book')+button(out?(inv.wood?'生火 · 木材 ×1':'缺少木材'):'还差 '+(4-slots.length)+' 份','brew',!!out&&!!inv.wood)+'</div>'+
    (available.length?'<div class="pantry">'+available.map(k=>'<button data-add="'+k+'" '+(!free(k)||out?'disabled':'')+'>'+pic(k)+'<span>'+name(k)+' ×'+free(k)+'</span></button>').join('')+'</div>':'<p>去湖边钓鱼，或采些浆果、蘑菇和蔬菜。</p>')+
-   '<div class="row">'+button('收回烹饪锅','recover')+'</div>'
+   '<small>用石锤拆锅，仅掉落部分材料</small>'
   dialog('烹饪锅',html,'pot')
   for(const b of $('content').querySelectorAll('[data-add]'))b.onclick=()=>kitchen(o,[...slots,b.dataset.add])
   for(const b of $('content').querySelectorAll('[data-slot]'))b.onclick=()=>kitchen(o,slots.filter((_,i)=>i!==+b.dataset.slot))
   on('book',()=>book(o,slots));$('brew').disabled=!out||!inv.wood
-  on('brew',()=>{sim.brew(o,slots);close()});on('recover',()=>{sim.recover(o);close()})
+  on('brew',()=>{sim.brew(o,slots);close()})
  }
  function book(o,slots=[]){
   let items=Object.keys(dishes).filter(k=>dishes[k].cost)
@@ -71,7 +69,7 @@ export function campUI({dialog,close,choice,button,cost,on,setMode,sim}){
  function forecast(){
   const sky=sim.sky,now=sim.data.time,until=PERIOD-now%PERIOD
   const next=climate(sim.data,now+until+.1)
-  const label=sky.cold?'生火或喝热汤御寒，雪萝卜耐寒。':sky.hot?'树荫下能避暑。留意冒烟的草木，及时浇水灭火。':sky.wet?'雨水滋养作物、加速燃料消耗。淋湿会失温、滑手，靠火烤干。':'采种、建菜圃，准备食物和木材。'
+  const label=sky.cold?'生火或喝热汤御寒，雪萝卜耐寒。':sky.hot?'树荫下能避暑。留意冒烟的草木，及时浇水灭火。':sky.wet?'雨水滋养作物、加速燃料消耗。淋湿会失温、滑手，靠火烤干。':'割草取种，锄地播种。记得给田浇水。'
   const inSeason=Object.values(crops).filter(c=>c.likes.includes(sky.season)).map(c=>c.name).join('、')
   dialog('四季历','<div class="dish">'+pic(sky.weather==='sun'?'day':sky.weather)+'<div>'+seasonNames[sky.season]+'季 · 第 '+sky.seasonDay+' 天　'+weatherNames[sky.weather]+'<small>约 '+Math.ceil(until)+' 秒后 · '+weatherNames[next.weather]+'</small></div></div><p>'+label+'</p><p>当季作物　'+inSeason+'</p><p>一季 '+DAYS_PER_SEASON+' 天。夏季晴天留心酷热，冬季随身带好火把。夜里离开光源会招来夜魇。</p><div class="row">'+button('继续游戏','back',true)+'</div>','calendar')
   on('back',close)

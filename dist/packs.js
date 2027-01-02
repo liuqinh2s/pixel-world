@@ -1,11 +1,11 @@
 import {pull,changeTemp,datesFor,stock} from './pantry.js'
 import {treeSeeds} from './seasons.js'
-import {life,take,storeItem,placeable} from './gear.js'
+import {life,take,storeItem,placeable,putAwayTorch} from './gear.js'
 import {armor,boxSize} from './arsenal.js'
 import {at,pass,cell,key} from './world.js'
 export const baseSize=15
 export const capacity=d=>baseSize+(armor[d.p?.worn?.body?.id]?.space||0)
-export const limit=id=>life(id)||boxSize[id]||['pigHouse','hareHouse','rack','altar','lab','tent','fire','campfire','cage','sprinkler','pot','apiary'].includes(id)?1:
+export const limit=id=>life(id)||boxSize[id]||['pump','rotor','sprayer','reaper','pigHouse','hareHouse','rack','altar','lab','tent','fire','campfire','cage','sprinkler','pot','apiary'].includes(id)?1:
  ['meat','darkMeat','roast','bird','bee','butterfly','firefly','fish','perch','carp','moonfish'].includes(id)?8:
  ['wood','stone','flint','gold','arrow','stick','fiber'].includes(id)?30:16
 export const used=inv=>Object.keys(inv).reduce((n,id)=>n+Math.ceil((inv[id]||0)/limit(id)),0)
@@ -80,7 +80,6 @@ export function organize(d){
  const cap=d.p?capacity(d):Math.max(a.length,baseSize)
  if(occupied(d)>cap&&d.p)delete d.p.stacks
  for(const k in d.inv)if(d.inv[k])need[k]=countFor(d,k)
- if(d.p?.torch>0&&!need.torch&&Object.values(need).reduce((n,v)=>n+v,0)<cap)need.torch=1
  for(let i=0;i<a.length;i++){
   if(need[a[i]]>0&&i<cap)need[a[i]]--
   else a[i]=''
@@ -104,6 +103,7 @@ function remove(d,id,n,index=0){
  const r={id,n}
  if(life(id)){
   if(id==='can')d.kit.can[0].water=d.p.water
+  if(id==='torch'&&index){d.inv.torch--;r.unit=d.kit.torch.splice(index,1)[0];return r}
   if(index)d.kit[id].unshift(...d.kit[id].splice(index,1))
   r.unit=take(d,id)
  }else{
@@ -144,7 +144,6 @@ function bagGrid(d){
 }
 function writeBag(d,bag){
  const inv={},kit={},pantry={},parts={}
- const torch=d.p.torch>0?d.slots.indexOf('torch'):-1
  d.slots.length=0
  for(const row of bag){
   d.slots.push(row?.id||'')
@@ -155,8 +154,6 @@ function writeBag(d,bag){
   if(fresh)(pantry[id]??=[]).push(...fresh)
   if(limit(id)>1)(parts[id]??=[]).push({n,...(fresh?{fresh} :{})})
  }
- // An already lit torch occupies a shortcut, but cannot be stored twice.
- if(torch>=0&&!inv.torch&&!bag[torch])d.slots[torch]='torch'
  for(const id of Object.keys(d.inv)){
   d.inv[id]=0
   if(d.kit[id])d.kit[id]=[]
@@ -198,6 +195,7 @@ function arrangeRows(d,o,op,from,to,qty){
   return copy
  }):[]
  if(o&&box.filter(Boolean).length!==(o.contents?.length||0))return 0
+ const burning=d.p.torchHeld&&bag.find(a=>a?.id==='torch')?.unit
  const grid=i=>i>=BOX?box:bag
  const index=i=>i>=BOX?i-BOX:i
  const valid=i=>Number.isInteger(i)&&i>=0&&index(i)<grid(i).length
@@ -254,6 +252,7 @@ function arrangeRows(d,o,op,from,to,qty){
   for(const partial of [true,false])for(let i=0;i<bag.length;i++)if(matches(bag[i]))moved+=quick(i,Infinity,partial)
  }
  if(!moved)return 0
+ if(burning&&burning!==bag.find(a=>a?.id==='torch')?.unit)putAwayTorch(d)
  writeBag(d,bag)
  if(o)o.contents=box.flatMap((r,cell)=>r?[{...r,cell}]:[])
  return moved
@@ -447,7 +446,7 @@ export function storageTag(d,o){
  // Their changing wear is not a slot change. Move the current host unit.
  const items=[...new Set(d.slots)].map(id=>{
   const kit=d.kit[id]
-  const units=id==='lantern'||id==='umbrella'?kit?.slice(1):kit
+  const units=id==='lantern'||id==='umbrella'||id==='torch'?kit?.slice(1):kit
   return [d.inv[id],units,d.log.pantry?.[id]]
  })
  const state=JSON.stringify([d.slots,d.p.water,d.p.stacks,items,o?.contents])

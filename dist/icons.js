@@ -42,6 +42,10 @@ export function inventoryCanvas(id){
   ellipse(11,11,5,5,'#e88823');ellipse(11,10,5,4,'#ffe46c');line(8,10,10,8,'#fff9bd',2);break
  case 'night':ellipse(11,11,8,9,'#ffc86c');ellipse(10,10,7,8,'#fff0a7');c.globalCompositeOperation='destination-out';ellipse(15,7,7,7,dark);c.globalCompositeOperation='source-over';box(17,4,2,6,cream);box(15,6,6,2,cream);break
  case 'perch':case 'carp':case 'moonfish':case 'fish':fishIcon(paint(c),11,12,id);break
+ case 'hoe':
+  line(4,20,15,4,dark,4);line(4,20,15,4,B[4],3);line(4,20,15,4,cream)
+  poly([6,3,13,4,16,6,21,7,21,14,15,13,14,8,7,6],R[2],dark)
+  line(15,11,20,12,R[4],2);line(16,12,20,13,cream);line(12,7,14,4,'#fba337',2);break
  case 'hammer':
   line(4,20,14,7,'#593249',5);line(4,20,14,7,'#ce6f34',3);line(3,19,13,6,'#ffcb66')
   line(5,16,8,18,'#693233');line(7,14,10,16,'#693233')
@@ -312,7 +316,7 @@ export function inventoryCanvas(id){
    poly([2,10,12,5,21,10,21,15,12,20,2,15],B[3],dark);poly([2,10,12,5,21,10,12,15],mapColors[+id[3]||1],dark);box(7,8,4,1,cream);box(13,10,3,1,G[1]);box(5,14,3,1,B[4]);break
   }
   const type=id==='herb'?'flower':id,o=sprite(type)
-  const [w,h]=({campfire:[29,31],sprinkler:[32,41],lab:[36,43],trap:[27,18],cage:[24,35],pot:[35,31],tent:[56,53],lamp:[22,29],fire:[30,28],ashes:[30,20],bed:[44,24],stone:[17,12],grass:[27,21],reed:[26,38],flower:[17,17],mush:[18,15]})[type]||(treeSeeds[id]?[14,15]:[22,22])
+  const [w,h]=({pump:[29,32],pipe:[18,11],sprayer:[20,21],rotor:[26,21],reaper:[30,30],campfire:[29,31],sprinkler:[32,41],lab:[36,43],trap:[27,18],cage:[24,35],pot:[35,31],tent:[56,53],lamp:[22,29],fire:[30,28],ashes:[30,20],bed:[44,24],stone:[17,12],grass:[27,21],reed:[26,38],flower:[17,17],mush:[18,15]})[type]||(treeSeeds[id]?[14,15]:[22,22])
   const a=20/Math.max(w,h)
   c.drawImage(o.img,o.cx-w/2,o.cy-h+(type==='bed'?12:type==='tent'?12:type==='fire'||type==='ashes'||type==='pot'?7:3),w,h,Math.round(12-w*a*.5),Math.round(12-h*a*.5),Math.round(w*a),Math.round(h*a))
  }

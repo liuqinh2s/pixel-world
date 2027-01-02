@@ -34,16 +34,16 @@ test('reachable starting resources and six habitats across 64 seeds',()=>{
 })
 test('food, campsite, lighting, cooking, sleep, save',()=>{
  let d=newGame(731),s=session(d),{inv,w,p}=d
- act(s,-1,1);assert.equal(inv.fruit,3);s.eat('fruit');run(s,1.2);assert.ok(p.hunger>86)
+ act(s,-1,1);assert.equal(inv.fruit,1);act(s,1,4);s.eat('fruit');run(s,1.2);assert.ok(p.hunger>86)
  act(s,2,0);act(s,1,-1);act(s,0,-2)
- assert.deepEqual(inv,{fruit:2,stick:3,flint:2,stone:2,fiber:3})
+ assert.deepEqual(inv,{fruit:1,stick:3,flint:2,stone:2,fiber:3,carrotSeed:2})
  assert.ok(s.craft('axe'));act(s,-2,-1,'axe');assert.equal(d.falls.length,1)
  run(s,1.6);assert.equal(d.loot.filter(o=>!o.manual).length,5);s.collect(d.loot.find(o=>o.id==='wood'));run(s,2)
  assert.equal(inv.acorn,1);assert.equal(inv.wood,4)
  act(s,2,-3);act(s,3,1);assert.ok(s.craft('pick'))
  for(const [x,y] of [[0,3],[3,-2]]){act(s,x,y,'pick');s.collect(d.loot.find(o=>o.id==='gold'));run(s,2)}
  assert.ok(s.craft('fire'));act(s,0,0,'fire');assert.equal(at(w,0,0).t,'fire');assert.ok(s.lit)
- act(s,0,0,'fruit');assert.equal(inv.meal,1);assert.equal(inv.fruit,1)
+ act(s,0,0,'fruit');assert.equal(inv.meal,1);assert.equal(inv.fruit,0)
  inv.tent=1;act(s,1,0,'tent');assert.equal(at(w,1,0)?.t,'tent');assert.ok(pass(w,p.x,p.y))
  d.time=NIGHT;run(s,5);assert.equal(s.shades.length,0)
  s.sleep();assert.equal(s.day(),2);assert.ok(p.hp>90)
@@ -60,16 +60,16 @@ test('transplanting conserves turf and never targets occupied tiles',()=>{
 })
 test('occupied ground, delayed harvest and recovery',()=>{
  let d=newGame(144),s=session(d),w=d.w
- Object.assign(d.inv,{fruit:2,fiber:3,wood:4,carrotSeed:2});assert.ok(s.craft('bed'));act(s,1,0,'bed');assert.equal(at(w,1,0).t,'bed')
- assert.ok(s.check(1,0,'dig'));s.plant(at(w,1,0),'veg');run(s,97);assert.equal(at(w,1,0).t,'ripe');act(s,1,0);assert.equal(d.inv.veg,3)
- assert.equal(at(w,1,0).t,'bed');s.plant(at(w,1,0),'veg');act(s,1,0,'can');assert.equal(d.p.water,0)
+ Object.assign(d.inv,{fruit:2,fiber:3,wood:4,carrotSeed:2,stick:2,flint:1,stone:2});assert.ok(s.craft('hoe'));act(s,1,0,'hoe');assert.equal(at(w,1,0).t,'bed')
+ assert.ok(s.check(1,0,'dig'));s.plant(at(w,1,0),'veg');assert.ok(s.craft('can'));act(s,-3,1,'can');act(s,1,0,'can');run(s,97);assert.equal(at(w,1,0).t,'ripe');act(s,1,0);assert.equal(d.inv.veg,3)
+ assert.equal(at(w,1,0).t,'bed');s.plant(at(w,1,0),'veg');act(s,1,0,'can');assert.equal(d.p.water,1)
  run(s,NIGHT-d.time+50);assert.ok(d.dead);let before=d.inv.veg
  s.revive();assert.ok(!d.dead&&d.p.hp>0&&d.inv.veg===before);assert.equal(at(w,1,0).t,'ripe')
  assert.throws(()=>loadData('{"v":1}'))
 })
 test('cancel before contact, no duplication after contact',()=>{
  let d=newGame(2233),s=session(d);s.order(-1,1);run(s,.12);s.stop();assert.ok(!d.inv.fruit)
- act(s,-1,1);act(s,-1,1);assert.equal(d.inv.fruit,3)
+ act(s,-1,1);act(s,-1,1);assert.equal(d.inv.fruit,1)
  Object.assign(d.inv,{wood:2,fiber:1,stone:12})
  assert.ok(s.craft('fire'));s.order(0,0,'fire');run(s,.12);s.stop();assert.equal(d.inv.fire,1);assert.ok(!at(d.w,0,0))
 })
@@ -85,7 +85,7 @@ test('low frame rate does not slow down harvesting or skip movement collisions',
  for(let i=0;i<100;i++)advance(a,.02)
  for(let i=0;i<4;i++)advance(b,.5)
  assert.deepEqual(fast,slow)
- assert.equal(slow.inv.fruit,3)
+ assert.equal(slow.inv.fruit,1)
  // A stalled frame cannot walk through a rock or simulate a full offline day.
  fast.p.x=0;fast.p.y=1.8
  assert.equal(advance(a,210,[0,1]),.5)
@@ -104,9 +104,9 @@ test('dig in two biomes, exchange turf, reload and farm on transplanted meadow',
  const e=loadData(saveData(d)),a=session(e)
  assert.equal(cell(e.w,1,0),1);assert.equal(cell(e.w,0,1),4)
  assert.equal(e.inv.sod1+e.inv.sod4,0)
- Object.assign(e.inv,{wood:2,fiber:2,fruit:1})
- assert.ok(a.craft('bed'));assert.ok(a.check(0,1,'bed'))
- act(a,1,0,'bed')
+ Object.assign(e.inv,{stick:2,flint:1,fruit:1})
+ assert.ok(a.craft('hoe'));assert.ok(a.check(0,1,'hoe'))
+ act(a,1,0,'hoe')
  assert.equal(at(e.w,1,0).t,'bed')
 })
 test('a partly visible flower can be tapped beside a struck tree without picking through a trunk',async()=>{

@@ -8,6 +8,7 @@ const variants={axe:4,ore:2,dig:2,grass:3,path:3,snow:3,wade:2,board:3,pluck:2,r
 // trim in seconds, length, delay, playback ratio]. Schedule the grip and
 // release on one clock, even on a slow frame. Never use timers across saves.
 export const actions={
+ bruise:[['fold',.39,.07,.18,0,.86],['drop',.53,.04,.19,.018,.72]],
  blow:[['hammer',.65,.045,.17,0,.8],['axe',.48,.056,.18,.035,1.24]],
  fell:[['fold',.58,.02,.33,0,.72],['drop',.65,.035,.5,.13,.77]],
  loose:[['snap',.52,.02,.12,0,1.23],['swoosh',.48,.03,.26,.035,1.42]],
@@ -80,7 +81,7 @@ export function makeSound(pref,env=globalThis){
    return r.arrayBuffer()
   }).catch(()=>null)
  }
- if(Context)for(const bank of new Set(Object.values(cues).map(x=>x[0])))clips[bank]=download(bank)
+ if(Context)for(const bank of new Set(Object.values(cues).map(x=>x[0])))if(bank!=='reaction')clips[bank]=download(bank)
  function unlock(){
   if(!Context)return
   focused=true
@@ -135,6 +136,9 @@ export function makeSound(pref,env=globalThis){
  }
  function play(id,priority=false){
   if(!ctx||!focused||!pref.sound||env.document?.hidden)return
+  // Dialog has its own murmur bank. World actions never play vocal takes.
+  if(id==='ouch'||id==='oof')id='bruise'
+  if(cues[id]?.[0]==='reaction')return
   if(actions[id]){
    const now=ctx.currentTime,version=epoch
    if(now-(played[id]??-100)<.066)return
@@ -225,7 +229,7 @@ export function makeSound(pref,env=globalThis){
   if(state.freezing&&!prior?.freezing){play('frozen');nextPain=time+9}
   else if(state.chill>0&&!prior?.chill)play('cold')
   if(state.cold>.6)thaw=true
-  if(thaw&&state.cold<.47){play('thaw');play('relief');thaw=false}
+  if(thaw&&state.cold<.47){play('thaw');thaw=false}
   if(state.scorching&&!prior?.scorching)play('oof')
   if(state.danger||state.low>.08){
    const pulse=Math.floor(time/beatLength)

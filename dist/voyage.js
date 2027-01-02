@@ -10,7 +10,7 @@ export const challenges={
 }
 export const forecast=(d,n)=>n<13?'den':[n>=25?'flood':'den','kite','fog','frost'][climate(d,(n-1)*DAY).season]
 export const milestones=[
- {id:'den',name:'引水筑基',need:'无损守住一场獾群袭营，任一机芯达三阶，台边 5 格内引水',cost:{stone:5,wood:4},reward:'塔基供水，6 格内菜圃保持湿润'},
+ {id:'den',name:'引水筑基',need:'无损守住一场獾群袭营，任一机芯达三阶，台边 5 格内引水',cost:{stone:5,wood:4},reward:'接水管到塔基，灌溉 6 格内的农田'},
  {id:'kite',name:'赤翎灯室',need:'击倒赤翎鸢',cost:{feather:1,gold:2},reward:'四季长明，照亮 5 格'},
  {id:'fog',name:'雾海星环',need:'在秋雾中守住营地，不能有损失',cost:{gear:1,wood:4},reward:'8 格内冬季供暖、夏季遮阳'},
  {id:'frost',name:'极光主镜',need:'击倒霜背兽，三种机芯都达三阶',cost:{ice:2,gold:3},reward:'开通三条航路，塔灯扩至 8 格'}

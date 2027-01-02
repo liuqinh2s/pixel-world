@@ -1,3 +1,4 @@
+import {demolish} from './hammer-helper.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newGame,session,saveData,loadData} from '../dist/game.js'
@@ -92,7 +93,7 @@ test('a crystal lamp supports daylight fireflies and watered crops, can be switc
  assert.equal(at(reload(d).w,1,0).prism,true)
  s.turnLamp(lamp,'off');run(2.1);assert.ok(!s.eco.moonlit(0,0))
  assert.ok(!w.eco.visitors.some(a=>a.kind==='flies'&&!a.leaving))
- s.recover(lamp);assert.equal(d.inv.star,1)
+ demolish(s,lamp);assert.equal(d.loot.filter(a=>a.id==='star').length,1)
 })
 test('shading a portable torch keeps a small safe spot, leaving the water dark',()=>{
  const {s,p}=setup()
@@ -191,16 +192,16 @@ test('a box struck by fire can be recovered in place without cloning items or to
  assert.equal(b.loot.length,1);assert.equal(b.loot[0].id,'gold')
  const restored=at(reload(b).w,1,0)
  assert.equal(restored.contents[1].unit.left,9);assert.equal(restored.contents[0].n,5)
- s.recover(o);assert.equal(at(b.w,1,0),o)
+ assert.ok(!s.recover);assert.equal(at(b.w,1,0),o)
 })
-test('old charred machines keep their site, require every ingredient and return only their repair cost',()=>{
+test('old charred machines keep their site, require every ingredient and salvage a fraction of their repair cost',()=>{
  const {s,d,w,supply}=setup()
  const o=put(w,1,1,'stump',{tree:'lab',charred:true})
  supply({wood:4,stone:3});s.repair(o)
  assert.equal(o.t,'stump');assert.equal(d.inv.wood,4)
  supply({gold:1});s.repair(o)
  assert.equal(o.t,'lab');assert.equal(d.inv.stone,0)
- s.recover(o);assert.equal(d.inv.wood,4);assert.equal(d.inv.gold,1)
+ demolish(s,o);assert.equal(d.loot.filter(a=>a.id==='wood').length,2);assert.ok(!d.inv.gold)
  assert.ok(!d.inv.circuit);assert.equal(at(w,1,1),undefined)
 })
 test('frozen cuts do not put out a fire and an unrelated fire cannot divert rescue away from camp',()=>{

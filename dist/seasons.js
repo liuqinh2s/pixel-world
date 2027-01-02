@@ -20,7 +20,7 @@ export function climate(data,when=data.time){
 }
 
 export const crops={
- veg:{name:'胡萝卜',seed:'carrotSeed',time:74,likes:[0,2],yield:3,source:'用杂种子试种或喂笼中鸟'},
+ veg:{name:'胡萝卜',seed:'carrotSeed',time:74,likes:[0,2],yield:3,source:'割草得到，收获时也会留种'},
  tomato:{name:'番茄',seed:'tomatoSeed',time:90,likes:[0,1],yield:4,source:'用杂种子试种或喂笼中鸟'},
  corn:{name:'玉米',seed:'cornSeed',time:112,likes:[1,2],yield:4,source:'用杂种子试种或喂笼中鸟'},
  pumpkin:{name:'南瓜',seed:'pumpkinSeed',time:128,likes:[2],yield:3,source:'用杂种子试种或喂笼中鸟'},
@@ -29,7 +29,7 @@ export const crops={
 // The field panel and inventory use the same harvest, including pollination.
 export function harvestFor(bed){
  const crop=crops[bed.crop],bonus=bed.pollinated?1:0
- return {count:crop.yield+bonus,seeds:bonus}
+ return {count:crop.yield+bonus,seeds:1+bonus}
 }
 export const treeSeeds={acorn:'oak',cone:'pine',wing:'maple',catkin:'birch'}
 export const seedNames={acorn:'橡实',cone:'杉果',wing:'枫翅果',catkin:'桦树种'}

@@ -1,3 +1,4 @@
+import {demolish} from './hammer-helper.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {session,newGame,loadData,saveData} from '../dist/game.js'
@@ -87,16 +88,17 @@ test('one seed, no cheats: workbench, rod, can, umbrella and boat from gathering
  assert.ok(!d.inv.bench)
  const item=d.loot.find(a=>a.id==='bench'&&a.spill)
  assert.equal(item.unit.left,24)
- for(const id of ['daisy','reedRoot','wing'])assert.ok(s.discard(id,0,0))
+ for(const id of ['daisy','reedRoot','carrotSeed'])assert.ok(s.discard(id,0,0))
  s.collect(item);run(3)
  assert.equal(d.inv.bench,1)
  act(1,0,'bench')
  const b=at(d.w,1,0)
  assert.equal(b.t,'bench')
  for(const id of ['can','umbrella','rod','boat'])assert.ok(s.craft(id),id)
- assert.equal(b.unit.left,24);s.recover(b)
- assert.equal(condition(d,'bench'),24);assert.equal(d.inv.bench,1)
- act(1,0,'bench');assert.equal(at(d.w,1,0).unit.left,24)
+ assert.equal(b.unit.left,24);assert.ok(!s.recover)
+ assert.equal(at(d.w,1,0).unit.left,24)
+ demolish(s,b);assert.ok(!d.inv.bench)
+ assert.ok(d.loot.some(o=>o.id==='stone'))
  assert.ok(saveData(d).length<150000)
 })
 test('a worn legacy bench remains usable after both successful and rejected crafts',()=>{
@@ -125,12 +127,12 @@ test('a can starts dry, water and wear stay on the dropped can',()=>{
 })
 test('eating commits only on bite, cancellation, repeat tap and save are safe',()=>{
  const {s,d,run,act}=play()
- act(-1,1);s.eat('fruit');run(.38);assert.equal(d.inv.fruit,3)
+ act(-1,1);s.eat('fruit');run(.38);assert.equal(d.inv.fruit,1)
  run(.05,[1,0]);assert.equal(s.job,null)
  s.eat('fruit');s.eat('fruit');assert.equal(s.job.mode,'eat')
- run(.74);assert.equal(d.inv.fruit,2);assert.equal(d.stats.eaten,1)
- const a=play(resume(d));a.run(1.2);assert.equal(a.d.inv.fruit,2)
- run(.5);assert.equal(s.job,null);assert.equal(d.inv.fruit,2)
+ run(.74);assert.equal(d.inv.fruit,0);assert.equal(d.stats.eaten,1)
+ const a=play(resume(d));a.run(1.2);assert.equal(a.d.inv.fruit,0)
+ run(.5);assert.equal(s.job,null);assert.equal(d.inv.fruit,0)
 })
 test('umbrella shields rain, wears outdoors, can be put down and persists on reload',()=>{
  const d=newGame(731);d.inv.umbrella=1;d.time=85;d.started=true

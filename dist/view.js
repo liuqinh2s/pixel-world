@@ -1,3 +1,5 @@
+import {till,plumbing,machineMotion} from './farm-art.js'
+import {sprinklerRange,farmNames} from './farm.js'
 import {localAnimal,interpolate,housing,homeTips,durability} from './wilds.js'
 import {ruin} from './relief.js'
 import {drawSieve,hasPan,radius,starGlow} from './tide.js'
@@ -25,7 +27,7 @@ import {DUSK,NIGHT,DAY} from './game.js'
 import {feedback,drawDrop,bounce,drawTreeFall,fallPose,farm,kettle,atmosphere} from './effects.js'
 import {afloat} from './lake.js'
 import {skiff} from './inlet.js'
-import {placeable} from './gear.js'
+import {placeable,hammerable} from './gear.js'
 import {lure,fishIcon} from './harbor.js'
 import {birds,groundLife,daylight} from './meadow.js'
 import {treeSeeds} from './seasons.js'
@@ -96,7 +98,14 @@ export function createView(canvas,sim,overlay){
   if(o.t==='rock'||o.t==='plug'||treeTypes.includes(o.t))
    for(const a of w.eco.visitors)if(a.kind==='rabbit'&&Math.hypot(a.x-o.x,a.y-o.y)<4)a.wait=sim.data.time
  }
- const screen=(x,y)=>{let [a,b]=project(x,y);return [offset[0]+Math.round(a),offset[1]+Math.round(b)]}
+ // Round the moving character relative to the camera once. Rounding both
+ // independently made the body hop one pixel backwards at constant speed.
+ const subpixel=[0,0]
+ const screen=(x,y)=>{
+  const [a,b]=project(x,y)
+  if(x===p.x&&y===p.y)return [offset[0]+Math.round(a+subpixel[0]),offset[1]+Math.round(b+subpixel[1])]
+  return [offset[0]+Math.round(a),offset[1]+Math.round(b)]
+ }
  function resize(width,height,zoom){
   const base=Math.max(1,Math.round(Math.min(Math.max(width,height)/400,Math.min(width,height)/240)))
   rim?.resize(width,height)
@@ -167,7 +176,7 @@ export function createView(canvas,sim,overlay){
     const hit=pickSprite(items,u,v)
     if(hit&&(tool==='can'?hit.burn:isHearth(hit.t)||hit.t==='sprinkler'))return hit
    }
-   if(placeable.includes(tool)||tool.startsWith('sod')||treeSeeds[tool]||['shovel','boat','rod','cube','can','daisy','butterfly','logBed','reedRoot','berrySeed'].includes(tool)){
+   if(placeable.includes(tool)||tool.startsWith('sod')||treeSeeds[tool]||['hoe','shovel','boat','rod','cube','can','daisy','butterfly','logBed','reedRoot','berrySeed'].includes(tool)){
     const [x,y]=unproject(u-offset[0],v-offset[1]).map(Math.round)
     const node=at(w,x,y)
     if(!node&&['shovel','can'].includes(tool)){
@@ -220,7 +229,10 @@ export function createView(canvas,sim,overlay){
    if(x<-52||y<-17||x>W+52||y>H+(o.burn?145:108))continue
    // Keep the bed under the boots when the player crosses its centre.
    const underfoot=['bed','ripe','burrow','moleHole','mudVent','pond','cave','shellBed'].includes(o.t)&&key(p.x,p.y)===k
-   shadow(g,x,y,o.t);objects.push({x,y,obj:o,v,big,k,underfoot})
+   if(o.t==='bed'||o.t==='ripe')till(g,w,x,y,o)
+   else if(o.mask)plumbing(g,o,x,y,reduce?0:t)
+   else shadow(g,x,y,o.t)
+   objects.push({x,y,obj:o,v,big,k,underfoot})
   }
   if(rangeCheck&&(rangeCheck.until<=t||at(w,rangeCheck.o.x,rangeCheck.o.y)!==rangeCheck.o))rangeCheck=null
   const tower=rangeCheck?.o||(mode==='sprinkler'&&pointer?pick(...pointer,'tile'):focus?.t==='sprinkler'&&!focus.drop?focus:sim.target?.mode==='sprinkler'?sim.target:null)
@@ -229,6 +241,20 @@ export function createView(canvas,sim,overlay){
    const [u,v]=screen(tower.x+i,tower.y+j)
    diamond(c,u,v,rangeCheck?'#12addf58':'#78edff4d',true)
    if(rangeCheck)diamond(c,u,v,Math.hypot(i,j)>reach-1?'#ccffffde':'#75dffe76')
+  }
+  const probe=sim.target||focus
+  const radiusTiles=sprinklerRange[mode]||sprinklerRange[probe?.t]||((mode==='reaper'||probe?.t==='reaper')?2:0)
+  if(probe&&radiusTiles)for(let i=-radiusTiles;i<=radiusTiles;i++)for(let j=-radiusTiles;j<=radiusTiles;j++){
+   const [x,y]=screen(probe.x+i,probe.y+j)
+   diamond(c,x,y,at(w,probe.x+i,probe.y+j)?.t==='bed'?'#79fff4a0':'#5dd8ff55',true)
+  }
+  if(['hoe','can','pipe','seed'].includes(mode)||mode.endsWith('Seed')){
+   let left=mode==='can'?p.water:mode==='hoe'?Infinity:sim.data.inv[mode]
+   for(const a of preview.length?preview:sim.furrow){
+    const [x,y]=screen(a.x,a.y)
+    const ok=!sim.check(a.x,a.y,mode)&&(mode!=='can'||at(w,a.x,a.y)?.t==='bed')&&left-->0
+    diamond(c,x,y,ok?'#87fff6b0':'#f36c6670',true)
+   }
   }
   if(treeSeeds[mode]){
    let left=sim.data.inv[mode]||0
@@ -247,7 +273,7 @@ export function createView(canvas,sim,overlay){
    const ok=!w.tiles[key(a.x,a.y)]||w.eco.cuts[key(a.x,a.y)]||!sim.check(a.x,a.y,'channel')
    diamond(c,x,y,ok?'#51f9ffff':'#f04655aa',true)
   }
-  const laying=placeable.includes(mode)||mode.startsWith('sod')||treeSeeds[mode]||['shovel','cube','can','boat','daisy','butterfly','reedRoot','logBed','berrySeed','spore'].includes(mode)
+  const laying=placeable.includes(mode)||mode.startsWith('sod')||treeSeeds[mode]||['hoe','shovel','cube','can','boat','daisy','butterfly','reedRoot','logBed','berrySeed','spore'].includes(mode)
   if(laying&&!p.aboard){
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
     let i=Math.round(p.x)+a,j=Math.round(p.y)+b,[x,y]=screen(i,j)
@@ -435,11 +461,12 @@ export function createView(canvas,sim,overlay){
    if(o.t==='shoot')v=clamp(Math.floor(o.age/5),0,2)
    if(o.t==='sapling')v=Math.min(2,Math.floor((sim.data.time-o.planted)/98))
    const kind=o.charred?'charred':o.t==='fire'&&o.fuel<=0?'ashes':o.t
+   if(farmNames[kind])v=reduce||!o.flow?0:kind==='pump'?Math.floor(t*9)%5:sprinklerRange[kind]?Math.floor(t*8)%8:0
    const isBeacon=kind==='altar'&&lightship?.x===o.x&&lightship?.y===o.y
    const art=it.art=isBeacon?beaconSprite(stage,reduce?0:t,sim.timeOfDay()>=DUSK):sprite(kind,isHearth(kind)?fireLevel(o.fuel)*8+Math.floor(t*10)%8:v,season)
-   const dx=big||kind==='rock'||kind==='plug'||durability[kind]?recoil(k,big):0
+   const dx=big||kind==='rock'||kind==='plug'||durability[kind]||hammerable(kind)?recoil(k,big):0
    const tall=big||structures.includes(o.t)||o.t==='cellar'||o.t==='vault'||o.t==='altar'||o.t==='lab'||o.t==='sprinkler'
-   it.fade=y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(tall?25:10)&&(tall||y-py<14)
+   it.fade=!['bed','ripe','pipe'].includes(o.t)&&y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(tall?25:10)&&(tall||y-py<14)
    it.split=big?-15:-4
    it.shift=dx
    const covers=tall&&visibleHarvest.length&&coversHarvest(it,visibleHarvest)
@@ -453,10 +480,11 @@ export function createView(canvas,sim,overlay){
     const h=art.cy+it.split
     c.drawImage(img,0,0,img.width,h,ax+it.shift,ay,img.width,h)
     c.drawImage(img,0,h,img.width,img.height-h,ax,ay+h,img.width,img.height-h)
-   }else c.drawImage(img,ax,ay)
+   }else if(!['bed','ripe'].includes(o.t))c.drawImage(img,ax,ay)
+   if(farmNames[kind])machineMotion(g,o,x,y,reduce?0:t)
    c.globalAlpha=1;if(o===focus||onFire(o))c.filter='none'
-   if(o.integrity&&durability[kind]&&!it.fade){
-    const h=y-(housing.includes(kind)?49:kind==='hive'?36:22),v=o.integrity/durability[kind]
+   if(o.integrity&&(durability[kind]||hammerable(kind))&&!it.fade){
+    const h=y-(housing.includes(kind)?49:kind==='hive'?36:22),v=o.integrity/(durability[kind]||3)
     g.box(x-12,h,25,5,'#201933');g.box(x-11,h+1,23,3,'#492b42')
     g.box(x-11,h+1,Math.max(1,Math.round(23*v)),3,v>.35?'#ffbf4d':'#ff6847')
     g.box(x-11,h+1,Math.max(1,Math.round(23*v)),1,'#ffe79b')
@@ -662,7 +690,9 @@ export function createView(canvas,sim,overlay){
   const q=project(p.x,p.y)
   for(let j=0;j<2;j++)cam[j]+=Math.abs(cam[j]-q[j])>110?q[j]-cam[j]:(q[j]-cam[j])*(1-Math.exp(-dt*19))
   fx.step(dt,reduced)
-  offset=[Math.round(W*.5-cam[0]),Math.round(H*(H<268?.48:.505)-cam[1])]
+  const cx=W*.5-cam[0],cy=H*(H<268?.48:.505)-cam[1]
+  offset=[Math.round(cx),Math.round(cy)]
+  subpixel[0]=cx-offset[0];subpixel[1]=cy-offset[1]
   if(!reduce&&speech.impact){
    const hit=speech.impact,f=clamp((speech.now-hit.until)/99,0,1)
    const k=Math.cos(f*7)*(1-f)

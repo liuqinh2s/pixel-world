@@ -14,7 +14,7 @@ export const boxSize={cellar:12,chest:10,vault:20}
 export const newNames={hide:'兽皮',fang:'獠牙',barb:'触手刺',chitin:'甲壳',gland:'腺体',meat:'生肉',roast:'烤肉',darkMeat:'异兽肉',splint:'骨片',hand:'空手'}
 export const origins={
  hide:'野兔、猪人或牦牛',fang:'洞蝠、猪人或牦牛',barb:'击败湿地触手',chitin:'击败林蛛或鱼人',gland:'击败林蛛',meat:'野兔、火鸡或牦牛',darkMeat:'林蛛、洞蝠或触手',splint:'火鸡、鼹鼠或野兔',roast:'用石灶烤肉',
- bench:'随身制作，放在陆地',lab:'在齿轮研究台研制',altar:'在蒸汽炼金炉研制',mush:'采蘑菇',honey:'蜂巢或蜂箱',veg:'收获胡萝卜',seed:'小雀起飞有时留下种子',bird:'捕鸟陷阱',carrotSeed:'兔人房或鸟笼',lure:'用彩贝制作'
+ bench:'随身制作，放在陆地',lab:'在齿轮研究台研制',altar:'在蒸汽炼金炉研制',mush:'采蘑菇',honey:'蜂巢或蜂箱',veg:'收获胡萝卜',seed:'小雀起飞有时留下种子',bird:'捕鸟陷阱',carrotSeed:'割草、收获、兔人房或鸟笼',lure:'用彩贝制作'
 }
 const item=(label,cost,table,desc,life)=>({label,cost,table,desc,...(life?{life}:{})})
 export const arms={

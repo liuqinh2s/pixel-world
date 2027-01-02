@@ -2,10 +2,10 @@ import {sets,parts,colors,skins,dyes,hairs,irises,preset,shuffleLook,maxLooks,sa
 import {swatch,fitting} from './fitting.js'
 
 const tabs=['套装','捏脸','发型','换装','染色','收藏'],actions=['站立','走路','挥斧','撑伞','采摘']
-const labels={skin:'肤色',jaw:'脸型',eyes:'眼型',iris:'瞳色',cheek:'脸部',hat:'头饰',hair:'发型',hairColor:'发色',shirt:'上衣',bag:'背包',scarf:'领巾',legs:'下装',shoes:'鞋子',glasses:'眼镜'}
-const wear=['hat','glasses','shirt','legs','shoes','scarf','bag']
-const dyeTypes=['topColor','legColor','hatColor','shoeColor','bagColor','scarfColor','hairColor','iris']
-const dyeNames=['上衣','下装','头饰','鞋子','背包','领巾','头发','眼睛']
+const labels={skin:'肤色',jaw:'脸型',eyes:'眼型',iris:'瞳色',cheek:'脸部',hair:'发型',hairColor:'发色',shirt:'上衣',bag:'背包',scarf:'领巾',legs:'下装',shoes:'鞋子',glasses:'眼镜'}
+const wear=['glasses','shirt','legs','shoes','scarf','bag']
+const dyeTypes=['topColor','legColor','shoeColor','bagColor','scarfColor','hairColor','iris']
+const dyeNames=['上衣','下装','鞋子','背包','领巾','头发','眼睛']
 const palettes={iris:irises,skin:skins.map(s=>s[2]),hairColor:hairs.map(h=>h[3])}
 const btn=(key,title,on=false,extra='')=>'<button type="button" data-id="'+key+'" aria-pressed="'+on+'" '+extra+'>'+title+'</button>'
 const label=(title,extra='')=>'<div class="wl"><strong>'+title+'</strong>'+extra+'</div>'
@@ -35,7 +35,6 @@ export function wardrobeUI({finish,rotated,reduced}){
  const others=[...root.parentElement.children].filter(n=>n!==root)
  let current,draft,list,history,tab,action,side,withHair=true,part,dye,frame,prev,focusBefore,slot,tipUntil,drag,clock,replacing=false
  const near=()=>!action&&(tab===1||tab===2||tab===4&&dye>=6)
- const bare=()=>tab===2||tab===4&&dye===6
  const status=text=>{$('statusLook').textContent=text;tipUntil=performance.now()+3000}
  const message=()=>{
   const count=list.filter(Boolean).length
@@ -44,7 +43,6 @@ export function wardrobeUI({finish,rotated,reduced}){
  }
  const snip=(v,k,i)=>{
   const next={...v,[k]:i}
-  if(k==='hat'&&v.hat!==i&&i)next.hatColor=[0,6,2,6,0,3,1,11][i]
   return next
  }
  const choose=(k,i)=>change(snip(draft,k,i))
@@ -57,7 +55,7 @@ export function wardrobeUI({finish,rotated,reduced}){
   snapshot();draft=next;draw()
  }
  function paint(now=performance.now()){
-  const look=bare()?{...draft,hat:0}:draft
+  const look=draft
   render(look,side,action,near(),reduced()&&!action?0:Math.max(0,(drag?.time??now)-clock)*.001)
   prev=now
  }
@@ -89,7 +87,7 @@ export function wardrobeUI({finish,rotated,reduced}){
   $('pinLook').textContent=replacing?'取消替换':$('pinLook').disabled?'已收藏':'收藏造型'
   $('lookTabs').innerHTML=tabs.map((s,i)=>btn('tab-'+i,s,tab===i)).join('')
   $('poses').innerHTML=actions.map((s,i)=>btn('pose-'+i,s,action===i)).join('')
-  $('viewHint').textContent=bare()&&draft.hat?'试发型 · 暂时摘帽':['正面','右侧','背面','左侧'][side]
+  $('viewHint').textContent=['正面','右侧','背面','左侧'][side]
   if(tab===0){
    samples.innerHTML=label('湖畔衣橱',btn('mode',withHair?'含发型':'只换衣服',withHair,'title="切换是否同时换发型"'))
    const rows=sets.map(({label},i)=>({name:label,look:preset(draft,i,withHair)}))
@@ -107,8 +105,8 @@ export function wardrobeUI({finish,rotated,reduced}){
   }
   if(tab===4){
    const k=dyeTypes[dye]
-   const inactive=['','',!draft.hat&&'头饰','',!draft.bag&&'背包',!draft.scarf&&'领巾',draft.hair===8&&'头发'][dye]
-   samples.innerHTML=row(dyeNames.map((s,i)=>btn('dye-'+i,s,dye===i)).join(''),'parts')+(inactive?label(inactive==='头发'?'先挑一款有头发的造型':'先在换装里选一件'+inactive,btn(inactive==='头发'?'tab-2':'find-'+[0,0,0,0,6,5][dye],'去挑选')):palette(k))
+   const inactive=['','','',!draft.bag&&'背包',!draft.scarf&&'领巾',draft.hair===8&&'头发'][dye]
+   samples.innerHTML=row(dyeNames.map((s,i)=>btn('dye-'+i,s,dye===i)).join(''),'parts')+(inactive?label(inactive==='头发'?'先挑一款有头发的造型':'先在换装里选一件'+inactive,btn(inactive==='头发'?'tab-2':'find-'+[0,0,0,5,4][dye],'去挑选')):palette(k))
   }
   if(tab===5){
    const hint=list.every(Boolean)?'选中搭配可移除':'点空位收藏当前造型'
@@ -151,9 +149,9 @@ export function wardrobeUI({finish,rotated,reduced}){
    case 'save':return leave(true)
    case 'pose':action=i;clock=performance.now();if((i===2||i===4)&&side%2===0)side=1;return draw()
    case 'mode':withHair=!withHair;draw();return status(withHair?'套装同时换发型':'保留当前发型')
-   case 'tab':tab=i;slot=-1;action=0;replacing=false;side=tab===3&&part===6||tab===4&&dye===4?2:0;return draw(true)
-   case 'part':case 'find':part=i;tab=3;side=part===6?2:0;return draw(true)
-   case 'dye':dye=i;side=i===4?2:0;action=0;return draw(true)
+   case 'tab':tab=i;slot=-1;action=0;replacing=false;side=tab===3&&part===5||tab===4&&dye===3?2:0;return draw(true)
+   case 'part':case 'find':part=i;tab=3;side=part===5?2:0;return draw(true)
+   case 'dye':dye=i;side=i===3?2:0;action=0;return draw(true)
    case 'setlist':return change(preset(draft,i,withHair))
    case 'wear':return choose(wear[part],i)
    case 'hair':return choose('hair',i)

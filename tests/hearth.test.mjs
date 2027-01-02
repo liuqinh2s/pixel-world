@@ -1,3 +1,4 @@
+import {demolish} from './hammer-helper.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newGame,session,saveData,loadData} from '../dist/game.js'
@@ -68,7 +69,7 @@ test('fuel cap, reuse after cooling, durability and non-fuel rejection are atomi
  const left=d.inv.wood
  assert.ok(!s.fuel(o));assert.equal(d.inv.wood,left)
  assert.equal(at(reload(d).w,0,-1).fuel,capacity)
- s.recover(o)
+ demolish(s,o)
  assert.ok(!s.fuel(o));assert.equal(s.byFire,false)
 })
 test('near the cap, the reported fuel gain matches the displayed whole seconds',()=>{
@@ -96,9 +97,9 @@ test('the last torch still has a usable slot; multiple ignitions, reload, rain a
  s.order(1,0,'torch');run(.18);s.stop()
  assert.equal(d.inv.torch,1);assert.ok(!at(w,1,0).burn)
  act(1,0,'torch')
- assert.ok(onFire(at(w,1,0)));assert.equal(d.inv.torch,0)
+ assert.ok(onFire(at(w,1,0)));assert.equal(d.inv.torch,1);assert.equal(d.p.torch,d.kit.torch[0].left)
  organize(d);assert.ok(d.slots.includes('torch'))
- act(-1,0,'torch');assert.ok(onFire(at(w,-1,0)));assert.equal(d.inv.torch,0)
+ act(-1,0,'torch');assert.ok(onFire(at(w,-1,0)));assert.equal(d.inv.torch,1);assert.equal(d.p.torch,d.kit.torch[0].left)
  const newD=reload(d),next=play(newD)
  assert.ok(onFire(at(newD.w,-1,0)))
  assert.ok(next.s.eco.bright(-3,0,false))

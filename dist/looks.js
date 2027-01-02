@@ -24,22 +24,23 @@ export const dyes=[
 export const skins=['f2a188 ffd7b1 fff0cf ffaaa1','e99465 ffd197 ffe4b1 ffa075','cc7551 f1aa71 ffd394 f88065','b46046 de9056 f5b671 e86e51','944537 bf6845 e5935b d05842','773636 9d4d38 c87448 cb4a38','572b36 783b32 a65840 b3483c','3c2430 5a3233 7e453a ab4637'].map(a=>a.split(' '))
 export const hairs=['532c36 74373a 9e4933 c36137 ee8b47','211d32 252235 2b2e40 34394e 48566a','825039 af7240 d7984d f0bc5f ffda8c','472537 633139 823d31 a55734 c27a4d','484052 685967 948790 bfb3ac fde2b6','451f38 67233c 8d2b46 bd4048 ef694f','7d3848 a84c5e d36572 f79791 ffc3a6','253049 36405e 475880 677da9 9fb1d8','1a3742 214954 2b6465 4b8b78 79b890','43264a 5c3661 7b4a81 a06fa2 cb8cc0','9a533e b86c34 e19f30 ffc949 fff08e','645060 88747b b5a7a2 e6d9cf fff7da'].map(a=>a.split(' '))
 export const irises=['301f2c','8d4b24','25528b','1e6150','663373','7f2930']
-export const keys=Object.keys({...parts,...colors})
+export const keys=Object.keys({...parts,...colors}).filter(k=>k!=='hat'&&k!=='hatColor')
 export const maxLooks=6
 export const count=k=>(parts[k]||colors[k]).length
-export const baseLook=Object.freeze({jaw:0,eyes:0,skin:1,iris:0,cheek:1,hair:0,hairColor:0,hat:1,hatColor:6,glasses:0,shirt:0,topColor:0,legs:0,legColor:7,shoes:0,shoeColor:10,scarf:1,scarfColor:3,bag:1,bagColor:10})
+export const baseLook=Object.freeze({jaw:0,eyes:0,skin:1,iris:0,cheek:1,hair:0,hairColor:0,hat:0,hatColor:6,glasses:0,shirt:0,topColor:0,legs:0,legColor:7,shoes:0,shoeColor:10,scarf:1,scarfColor:3,bag:1,bagColor:10})
 const themes=[
- ['雏菊发夹',{}],
- ['湖畔草帽',{hair:1,hairColor:1,hat:2,hatColor:2,shirt:1,topColor:1,legs:1,bag:2,shoes:1}],
- ['兔耳兜帽',{hat:3,hatColor:6,shirt:2,topColor:2,scarf:3}],
- ['林间信使',{hair:3,hairColor:3,hat:6,hatColor:1,shirt:3,topColor:11,legs:1,legColor:10,shoes:3,scarfColor:2,bag:4}],
- ['海边水手',{hair:2,hairColor:7,hat:4,hatColor:0,shirt:4,topColor:6,scarfColor:0,shoes:2,shoeColor:0,bag:0}],
- ['莓果花匠',{hair:5,hairColor:2,hat:5,hatColor:3,shirt:5,topColor:9,legs:3,scarf:2,scarfColor:3,bag:3,bagColor:15}]
+ ['林间旅人',{}],
+ ['湖畔短发',{hair:1,hairColor:1,shirt:1,topColor:1,legs:1,bag:2,shoes:1}],
+ ['冬日围巾',{shirt:2,topColor:2,scarf:3}],
+ ['林间信使',{hair:3,hairColor:3,shirt:3,topColor:11,legs:1,legColor:10,shoes:3,scarfColor:2,bag:4}],
+ ['海边水手',{hair:2,hairColor:7,shirt:4,topColor:6,scarfColor:0,shoes:2,shoeColor:0,bag:0}],
+ ['莓果花匠',{hair:5,hairColor:2,shirt:5,topColor:9,legs:3,scarf:2,scarfColor:3,bag:3,bagColor:15}]
 ]
-export const sets=themes.map(([label,values])=>({label,look:{...baseLook,...values}}))
+export const sets=themes.map(([label,values])=>({label,look:{...baseLook,...values,hat:0}}))
 export function readLook(value){
  const look={...baseLook}
  for(const k of keys)if(Number.isInteger(value?.[k])&&value[k]>=0&&value[k]<count(k))look[k]=value[k]
+ look.hat=0
  return look
 }
 export const sameLook=(a,b)=>keys.every(k=>a[k]===b[k])
@@ -50,12 +51,12 @@ export function preset(value,index,withHair=true){
  return next
 }
 export function shuffleLook(value,tab,withHair=true){
- const keysToRoll=[['hat','shirt','legs','bag','scarf','shoes','glasses',...withHair?['hair','hairColor']:[]],['jaw','skin','cheek','eyes','iris'],['hair','hairColor'],['shirt','legs','bag','scarf','shoes','hat','glasses'],Object.keys(colors).slice(2)][tab]
- const next={...value}
+ const keysToRoll=[['shirt','legs','bag','scarf','shoes','glasses',...withHair?['hair','hairColor']:[]],['jaw','skin','cheek','eyes','iris'],['hair','hairColor'],['shirt','legs','bag','scarf','shoes','glasses'],Object.keys(colors).slice(2).filter(k=>k!=='hatColor')][tab]
+ const next={...value,hat:0}
  for(const k of keysToRoll)next[k]=Math.floor(Math.random()*count(k))
  if(tab===0||tab===3){
   const color=Math.floor(Math.random()*dyes.length),accent=[2,3,5,6,10,15][Math.floor(Math.random()*6)]
-  Object.assign(next,{topColor:color,scarfColor:accent,hatColor:next.hat===2?2:next.hat===3?6:accent,shoeColor:10,bagColor:10,legColor:7})
+  Object.assign(next,{topColor:color,scarfColor:accent,shoeColor:10,bagColor:10,legColor:7})
   if(Math.random()<.65)next.glasses=0
  }
  return next

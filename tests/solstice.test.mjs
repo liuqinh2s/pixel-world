@@ -1,3 +1,4 @@
+import {demolish} from './hammer-helper.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newGame,session,saveData,loadData,DAY} from '../dist/game.js'
@@ -139,7 +140,7 @@ test('Beacon construction consumes once, protects tech access, can be moved, shi
  const z=resume(d),v=z.data,t=z.watch.tower
  v.time+=DAY;assert.ok(t.send('snow'));assert.equal(v.inv.star,1)
  assert.equal(z.watch.cost(true),25)
- z.recover(at(v.w,0,1));assert.ok(!inLight(v,0,0));assert.ok(!t.send('snow'))
+ demolish(z,at(v.w,0,1));assert.ok(!inLight(v,0,0));assert.ok(!t.send('snow'))
  put(v.w,1,0,'altar');assert.ok(t.build());assert.equal(t.log.stage,4)
  for(const route of routes)while(t.rank(route.id)<2){
   Object.assign(v.inv,route.cost);assert.ok(t.send(route.id))
@@ -174,7 +175,7 @@ test('A ship follows a rebuilt tower and a return can only be claimed at the new
  t.log.ship={id:'forge',back:23}
  for(const x of [-1,10])d.w.tiles[key(x,2)]=0
  assert.deepEqual(t.berth(),{x:-1,y:2})
- s.recover(o);assert.equal(t.berth(),undefined)
+ demolish(s,o);assert.equal(t.berth(),undefined)
  d.p.x=10;put(d.w,10,1,'altar')
  assert.ok(t.build())
  assert.deepEqual(t.berth(),{x:10,y:2})

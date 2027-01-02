@@ -65,6 +65,10 @@ export function farm(g,x,y,o,sky){
  if(!o.crop)return
  const stage=o.t==='ripe'?3:o.growth>.52?2:o.growth>.13?1:0
  for(const [a,b] of [[0,-5],[-6,5],[6,5]])vegetable(g,x+a,y+b,o.crop,stage)
+ if(!o.moist&&!sky.wet&&stage<3){
+  const h=y-(stage===2?21:14)
+  g.grid(x-3,h,['...k...','..kbk..','.kbwbk.','kbwbbbk','kbbaabk','.kaaak.','..kkk..'],{k:'#32203b',b:'#63dfff',w:'#f6fffc',a:'#3280c5'})
+ }
  if(stage===3){
   g.box(x+8,y-20,1,5,'#ffeb72');g.box(x+6,y-18,5,1,'#fff8bd')
  }

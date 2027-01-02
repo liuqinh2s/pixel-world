@@ -95,15 +95,15 @@ test('bees require actual visits to flowers, then deposit and refill honey',()=>
  act(1,0);assert.ok(inv.honey);assert.ok(!h.honey)
  run(7);assert.ok(h.honey>0)
 })
-test('catch a bee, build a new apiary, harvest and move it without duplicates',()=>{
- const {w,s,item,run,act,find,inv}=setup()
+test('catch a bee, build a new apiary, harvest and dismantle it without duplicates',()=>{
+ const {w,s,item,run,act,find,inv,d}=setup()
  put(w,1,0,'hive');put(w,0,1,'flower');item('net');item('board',2);item('comb');item('shovel');put(w,1,1,'lab')
  run(2.1);s.catchBug(find('bee'));run(1);assert.equal(inv.bee,1)
  assert.ok(!s.craft('apiary'))
  for(let i=0;i<3;i++){run(5);s.catchBug(find('bee'));run(1)}
  assert.ok(s.craft('apiary'));act(-1,0,'apiary');run(11)
  assert.equal(at(w,-1,0).t,'apiary');assert.ok(at(w,-1,0).honey)
- act(-1,0,'shovel');assert.ok(!at(w,-1,0));assert.equal(inv.apiary,1);assert.ok(inv.honey)
+ assert.ok(s.check(-1,0,'shovel'));item('hammer');act(-1,0,'hammer');assert.ok(!at(w,-1,0));assert.ok(!inv.apiary);assert.ok(s.data.loot.some(a=>a.id==='honey'))
  assert.ok(!find('bee'))
 })
 test('flower visitors pollinate a planted bed',()=>{
@@ -121,7 +121,7 @@ test('a burrow cannot produce a second copy of the companion after feeding',()=>
 test('maple berry harvest drops a feather once and the shrub survives',()=>{
  const {w,run,act,find,inv}=setup(0,3)
  put(w,1,0,'berry');run(2.1);assert.ok(find('turkey'));act(1,0)
- assert.equal(inv.feather,1);assert.equal(inv.fruit,3);assert.equal(at(w,1,0).t,'bush')
+ assert.equal(inv.feather,1);assert.equal(inv.fruit,1);assert.equal(at(w,1,0).t,'bush')
  assert.ok(!find('turkey'));act(1,0);assert.equal(inv.feather,1)
 })
 test('social yaks roam the meadow without a home and only sleeping yaks can be shorn',()=>{

@@ -24,7 +24,7 @@ export function noise(x,y,s){
  return (hash(a,b,s)*(1-u)+hash(a+1,b,s)*u)*(1-v)+(hash(a,b+1,s)*(1-u)+hash(a+1,b+1,s)*u)*v
 }
 export const treeTypes=['oak','pine','maple','birch']
-export const solid=t=>treeTypes.includes(t)||['rack','altar','chest','cellar','vault','plug','pigHouse','hareHouse','fishHouse','hive','apiary','rock','tent','fire','lamp','pot','bench','campfire','cage','lab','sprinkler'].includes(t)
+export const solid=t=>treeTypes.includes(t)||['pump','reaper','rack','altar','chest','cellar','vault','plug','pigHouse','hareHouse','fishHouse','hive','apiary','rock','tent','fire','lamp','pot','bench','campfire','cage','lab','sprinkler'].includes(t)
 export const cell=(w,x,y)=>Math.abs(x)>R+.49||Math.abs(y)>R+.49?0:w.tiles[key(x,y)]
 export const at=(w,x,y)=>w.nodes[key(x,y)]
 export const pass=(w,x,y)=>Math.abs(x)<R+.49&&Math.abs(y)<R+.49&&(!!cell(w,x,y)||!!w.eco?.cuts[key(x,y)]||!!w.eco?.ice&&Math.abs(x)<R-.5&&Math.abs(y)<R-.5)&&!solid(at(w,x,y)?.t)
@@ -265,6 +265,33 @@ export function pathTo(w,p,tx,ty,adj=false){
   }
  }
  return null
+}
+// For a player travelling between centres, test the same body as walk().
+// A small clearance margin absorbs rounding on the two edges of a corner.
+export function walkLine(w,x,y,a,b){
+ const n=Math.ceil(Math.hypot(a-x,b-y)*18),r=foot+.015
+ for(let i=1;i<=n;i++){
+  const u=x+(a-x)*i/n,v=y+(b-y)*i/n
+  if(!pass(w,u-r,v-r)||!pass(w,u+r,v-r)||!pass(w,u-r,v+r)||!pass(w,u+r,v+r))return false
+ }
+ return true
+}
+export function walkingPath(w,p,x,y,adj=false){
+ const distance=Math.hypot(x-p.x,y-p.y)
+ if(adj&&distance<1.5&&Math.abs(Math.round(p.x)-x)+Math.abs(Math.round(p.y)-y)<=1)return []
+ if(!adj&&distance<25&&walkLine(w,p.x,p.y,x,y))return [[x,y]]
+ const points=pathTo(w,p,x,y,adj)
+ if(!points?.length)return points
+ const list=[]
+ let u=p.x,v=p.y
+ // String-pull only a visible portion at once. Retain every necessary bend.
+ for(let i=0;i<points.length;i++){
+  let j=Math.min(i+15,points.length-1)
+  while(j>i&&!walkLine(w,u,v,...points[j]))j--
+  ;[u,v]=points[j]
+  list.push(points[j]);i=j
+ }
+ return list
 }
 export function reveal(w,p){
  for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++)if(i*i+j*j<=38&&Math.abs(p.x+i)<R+.5&&Math.abs(p.y+j)<R+.5)w.seen[key(p.x+i,p.y+j)]=1

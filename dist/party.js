@@ -1,6 +1,7 @@
 import {DAY,NIGHT,newGame,session,saveData,loadData} from './game.js'
 import {actors,applyOrder} from './orders.js'
 import {pass,cell,at,pathTo} from './world.js'
+import {restoreTools} from './gear.js'
 import {organize} from './packs.js'
 import {readLook,sets} from './looks.js'
 import {available} from './backpack.js'
@@ -36,9 +37,10 @@ function companion(d,who,n,old){
  if(!rec){
   const a=d.p
   const p={...limitKeys(a,['x','y','heat']),look:readLook(sets[n%sets.length]?.look),worn:{},hp:100,hunger:76,mind:92,
-   wet:0,warm:0,cool:0,water:0,torch:d.time%DAY>=NIGHT?30:0,face:0,step:0,flip:false,walking:false}
+   wet:0,warm:0,cool:0,water:0,torch:d.time%DAY>=NIGHT?30:0,rescueLight:d.time%DAY>=NIGHT,face:0,step:0,flip:false,walking:false}
   rec={p,inv:{},kit:{},slots:[],log:{record:{},best:0,landed:0},home:d.home,dead:false,stats:{eaten:0,laid:0,digs:0,fires:0}}
  }
+ if(old){restoreTools(rec);rec.p.look=readLook(rec.p.look)}
  const p=rec.p,w=d.w
  if(!rec.dead&&!p.aboard&&(!old||!pass(w,p.x,p.y))){
   const x=Math.round(p.x),y=Math.round(p.y)
