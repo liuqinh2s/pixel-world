@@ -273,8 +273,8 @@ export function warfare(d,{hitHome,watch,fx,msg,sound,eco,scatter,damage,stop,wa
   const pos=here(a),dist=gap(p,pos),arm=k==='arm'
   const provoked=j.angry>now()&&(j.foe===p||alive(j.foe))
   let victim=provoked?j.foe:null
-  if(victim===p&&p.aboard)victim=null
-  const canSee=hostile.includes(k)&&!p.aboard&&(arm?cell(w,p.x,p.y)===4:!eco.bright(p.x,p.y))
+  if(victim===p&&(p.aboard||p.inside))victim=null
+  const canSee=hostile.includes(k)&&!p.inside&&!p.aboard&&(arm?cell(w,p.x,p.y)===4:!eco.bright(p.x,p.y))
   if(!victim&&canSee&&dist<(arm?reach:3.6))victim=p
   let closest=victim?gap(pos,here(victim)):(arm?reach:2.6)
   if(!provoked)for(const b of all){
@@ -348,6 +348,6 @@ export function warfare(d,{hitHome,watch,fx,msg,sound,eco,scatter,damage,stop,wa
    think(a,all)
   }
  }
- function reset(){for(const [a,s] of tells)if(!crew||s.victim===p){delete brain(a).attack;delete a.warn;tells.delete(a)}cancel();swing=lock=null;shots.length=marks.length=0;ready=0}
+ function reset(){for(const [a,s] of tells)if(!crew||s.victim===p){delete brain(a).attack;delete a.warn;tells.delete(a)}cancel();swing=lock=null;shots.length=0;if(!crew)marks.length=0;ready=0}
  return {tells,attack,player,tick,cancel,pose,reset,shots,marks,get swing(){return swing},get target(){return chosen?.a},get chasing(){return !!chosen},engaged(a){const j=brains.get(a);return !!j&&(beasts[a.kind]?.[1]&&j.angry>now()||!!j.attack||j.stun>now())},alive}
 }

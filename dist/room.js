@@ -238,7 +238,7 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
    labels.append(el)
   }
   const {p,n}=peer,[w,h]=size
-  const [sx,y,scale]=screen(p.x,p.y),x=sx+(peer.shift||0)*scale
+  const [sx,y,scale]=screen(p.x,p.y,p.inside),x=sx+(peer.shift||0)*scale
   const u=Math.max(west+71+(w>h?44:0),Math.min(w-east-71,x))
   let top=66
   for(const b of occupied)if(u+71>b.left&&u-71<b.right)top=Math.max(top,b.bottom+18)
@@ -254,7 +254,7 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
    arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(j,i)*4/Math.PI)+8)%8]
    distance=' '+Math.ceil(Math.hypot(dx,dy))+'格'
   }
-  const label=arrow+nick(peer.name)+distance
+  const label=arrow+nick(peer.name)+(p.inside&&!current().p.inside?' · 屋内':'')+distance
   if(el.textContent!==label)el.textContent=label
   el.style.cssText='left:'+Math.round(u)+'px;top:'+Math.round(v)+'px;--tint:'+palette[n]+';--life:'+Math.max(0,p.hp)+'%'
   el.title='前往 '+nick(peer.name)
@@ -269,7 +269,7 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
   const r=room
   if(!r?.ready)return
   let i=0
-  for(const a of current().friends||[])moveTag(a,r,i++,size,screen)
+  for(const a of current().friends||[])if(!current().p.inside||current().p.inside.site===a.p.inside?.site)moveTag(a,r,i++,size,screen)
   while(labels.children.length>i)labels.lastChild.remove()
  }
  function update(){
@@ -298,11 +298,15 @@ export function roomUI({store,current,blocked,enter,exit,handle,dialog,button,on
    const old=prev.find(o=>o.id===a.id)?.p
    if(!old||r.owner||r.paused||Math.hypot(old.x-a.p.x,old.y-a.p.y)>3)return a
    const k=1-Math.exp(-dt*17),p={...a.p},goal=alongPath(d.w,a.p,a.leg,r.client.age)
-   for(const key of ['x','y','step'])p[key]=old[key]+(goal[key]-old[key])*k
+   if(p.inside&&p.inside.serial===old.inside?.serial){
+    p.inside={...p.inside}
+    for(const key of ['x','y'])p.inside[key]=old.inside[key]+(a.p.inside[key]-old.inside[key])*k
+   }
+   if(!p.inside&&!old.inside)for(const key of ['x','y','step'])p[key]=old[key]+(goal[key]-old[key])*k
    return {...a,p}
   })
   for(const a of d.friends){
-   const dx=a.p.x-d.p.x,dy=a.p.y-d.p.y
+   const u=a.p.inside||a.p,v=d.p.inside||d.p,dx=u.x-v.x,dy=u.y-v.y
    if(Math.hypot(dx,dy)<.76)a.shift=Math.round((a.n%2?17:-17)*Math.max(0,1-Math.hypot(dx,dy)/.76))
    else a.shift=0
   }

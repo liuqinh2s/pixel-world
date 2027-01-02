@@ -1,3 +1,4 @@
+import {iconHouse} from './lodge-art.js'
 import {solsticeIcon} from './solstice-art.js'
 import {beaconIcon,cellarIcon} from './beacon-art.js'
 import {badgerIcon} from './badger-art.js'
@@ -19,6 +20,7 @@ export function inventoryCanvas(id){
  if(cache.has(id))return cache.get(id)
  const c=surface(24,24),{poly,box,line,ellipse,dot,grid}=paint(c),cream='#fff0bf'
  if(!fieldIcon(paint(c),id)&&!newIcon(paint(c),id)&&!inventoryArt(paint(c),id))switch(id){
+ case 'lodge':iconHouse(paint(c));break
  case 'frost':case 'kite':solsticeIcon(paint(c),12,12,id);break
  case 'beacon':beaconIcon(paint(c),12,12);break
  case 'cellar':cellarIcon(paint(c),12,12);break

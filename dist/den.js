@@ -255,7 +255,7 @@ export function frontier(d,{benchNear,msg,fx,sound,eco,stow,burning,fireNearby})
   if(boss(a.kind)){
    if(a.stun>d.time){j.open=a.stun;return}
    if(a.kind==='frost'&&a.stop>d.time)return
-   if(!p.aboard&&!d.dead)return p
+   if(!p.inside&&!p.aboard&&!d.dead)return p
    return
   }
   if(covers(a)&&signal()&&r.charges>0&&r.repelled<level('ward')){
@@ -267,7 +267,7 @@ export function frontier(d,{benchNear,msg,fx,sound,eco,stow,burning,fireNearby})
   const plot=o?.crop&&!o.burn&&o.raided!==r.wave&&['bed','ripe'].includes(o.t)?o:null
   const tent=w.nodes[d.home]?.t==='tent'&&!w.nodes[d.home].torn&&!w.nodes[d.home].burn?w.nodes[d.home]:null
   const angry=j.angry>d.time
-  const chase=!p.aboard&&(angry||!bait&&(gap(a,p)<4.5||!plot&&!tent))
+  const chase=!p.inside&&!p.aboard&&(angry||!bait&&(gap(a,p)<4.5||!plot&&!tent))
   a.claim=!angry&&bait?.serial
   const goal=chase?p:bait||plot||tent
   if(!goal)return
@@ -307,7 +307,7 @@ export function frontier(d,{benchNear,msg,fx,sound,eco,stow,burning,fireNearby})
  }
  function tick(dt){
   dawn()
-  if(fog()&&!eco.bright(p.x,p.y))p.mind=Math.max(0,p.mind-1.55*dt)
+  if(!p.inside&&fog()&&!eco.bright(p.x,p.y))p.mind=Math.max(0,p.mind-1.55*dt)
   if(d.time>=r.next*DAY){r.next+=3*Math.ceil((day()-r.next)/3);r.warned=false}
   if(due()&&seconds()<=16&&!r.warned){r.warned=true;msg(forecastType()==='den'?'有爪印 · 兽袭将至，点兽踪准备诱饵':challenges[forecastType()].name+'将至 · 点兽踪查看应对');sound('bell')}
   if(due()&&seconds()<=0)spawn()

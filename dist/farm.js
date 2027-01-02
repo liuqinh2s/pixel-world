@@ -1,5 +1,6 @@
 // Farm machines use the same integer world cells as irrigation ditches. The
 // simulation owns the entire harvest transaction, including full-box checks.
+import {footprint} from './homestead.js'
 import {at,cell,dirs,key,hash} from './world.js'
 import {running} from './tide.js'
 import {boxSize} from './arsenal.js'
@@ -24,7 +25,8 @@ export const shore=(w,x,y)=>sides.some(([i,j])=>{
 })
 // A late-game ward or lighthouse can distribute water only if an actual
 // pressurised line reaches a side of its base.
-export const supplied=(w,pos)=>!!pos&&sides.some(([i,j])=>{
+export const supplied=(w,pos)=>!!pos&&(pos.t==='lodge'?footprint.slice(0,6).some(([x,y])=>fed(w,{x:pos.x+x,y:pos.y+y})):fed(w,pos))
+const fed=(w,pos)=>sides.some(([i,j])=>{
  const a=at(w,pos.x+i,pos.y+j)
  return (a?.t==='pipe'||a?.t==='pump')&&a.flow&&!a.burn
 })
@@ -54,7 +56,7 @@ export function plumb(w,devices=Object.values(w.nodes).filter(o=>port(o.t))){
   if(o.burn)continue
   sides.forEach(([i,j],b)=>{
    const a=at(w,o.x+i,o.y+j)
-   if((port(a?.t)||['bench','lab','altar','pot','sprinkler','cage','pigHouse','hareHouse','fishHouse'].includes(a?.t))&&!a.burn)o.mask|=1<<b
+   if((port(a?.t)||['lodge','masonry','bench','lab','altar','pot','sprinkler','cage','pigHouse','hareHouse','fishHouse'].includes(a?.t))&&!a.burn)o.mask|=1<<b
   })
   if(o.t==='pump'&&!w.eco.ice&&sides.some(([i,j])=>{
    const c=w.eco.cuts[key(o.x+i,o.y+j)]
@@ -100,7 +102,7 @@ function deposit(d,box,goods){
  return true
 }
 function reap(d,o,fx){
- const w=d.w,boxes=sides.map(([i,j])=>at(w,o.x+i,o.y+j)).filter(a=>boxSize[a?.t]&&!a.burn)
+ const w=d.w,boxes=sides.map(([i,j])=>at(w,o.x+i,o.y+j)).filter(a=>boxSize[a?.t]&&a.t!=='lodge'&&!a.burn)
  o.state=boxes.length?'wait':'box'
  if(!boxes.length)return
  around(w,o,2,a=>{

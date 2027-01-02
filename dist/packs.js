@@ -1,3 +1,4 @@
+import {beside} from './homestead.js'
 import {pull,changeTemp,datesFor,stock} from './pantry.js'
 import {treeSeeds} from './seasons.js'
 import {life,take,storeItem,placeable,putAwayTorch} from './gear.js'
@@ -383,6 +384,7 @@ export function inventory(d,{msg,fx,sound,stop,name}){
   stop();removeWear(slot);commit()
  }
  function arrange(o,op,from=-1,to=-1,qty=0){
+  if(o&&(p.inside||o.t==='lodge')&&!beside(d,o,'cupboard'))return 0
   if(d.dead||o&&(p.aboard||!boxSize[o.t]||o.burn||at(w,o.x,o.y)!==o||Math.hypot(o.x-p.x,o.y-p.y)>1.6))return 0
   const moved=arrangeRows(d,o,op,from,to,qty)
   if(moved)commit()

@@ -45,14 +45,14 @@ export function mirror(first,id,handle,send){
  const start=first.states[id],f=first.world
  const d=loadData(JSON.stringify({...f,...start,log:{...start.log,...f.log}}))
  d.member=id;d.follower=true;d.guide=9;d.started=true
- let moving=0,players=[],self={},state={},pose=new Map(),destination,lag=0,block=0,applied=0
+ let indoorGoal=null,moving=0,players=[],self={},state={},pose=new Map(),destination,lag=0,block=0,applied=0
  d.group={others:p=>players.filter(a=>a.id!==id).map(a=>a.p)}
  const {w,p}=d,base=session(d,(t,o)=>{if(t==='note')handle(t,o)})
  let keys=new Set(Object.keys(f.nodes)),edits=JSON.stringify(f.edits)
  function order(op,args,run){
   const n=send(encode(d,op,args))
   if(!n)return false
-  if(['order','approach','collect','grove','stalk','cast','catchBug','shear','attack'].includes(op))moving=n
+  if(['indoor','order','approach','collect','grove','stalk','cast','catchBug','shear','attack'].includes(op))moving=n
   if(op==='stop')moving=0
   if(run){block=n;return run()}
   return true
@@ -75,7 +75,7 @@ export function mirror(first,id,handle,send){
   if(k==='watch')return watch
   if(k==='combat')return combat
   if(k==='warning')return ()=>state.warning
-  if(['job','fishing','hurt','repel'].includes(k))return self[k]
+  if(['indoorGoal','job','fishing','hurt','repel'].includes(k))return self[k]
   if(['target','counter','shades'].includes(k))return state[k]
   if(intents.has(k))return (...args)=>{
    if(k==='assembly'&&!args[2])return base.assembly(...args)
@@ -95,11 +95,15 @@ export function mirror(first,id,handle,send){
   const full=s.ack>=block
   if(full){
    const closet=p.closet
-   const prev={x:p.x,y:p.y,step:p.step}
+   const prev={x:p.x,y:p.y,step:p.step},lastRoom=p.inside
    replace(p,s.p)
    p.closet=closet
    destination={x:p.x,y:p.y,step:p.step,walking:p.walking}
-   if(!initial&&!packet.paused&&dist(prev,p)<2.4&&!p.spirit&&!wasDead)Object.assign(p,prev)
+   indoorGoal=p.inside&&{...p.inside,step:p.step}
+   if(!initial&&!packet.paused&&dist(prev,p)<2.4&&!p.spirit&&!wasDead){
+    if(!p.inside&&!lastRoom)Object.assign(p,prev)
+    else if(p.walking&&lastRoom&&p.inside?.serial===lastRoom.serial&&dist(lastRoom,p.inside)<2){p.inside=lastRoom;p.step=prev.step}
+   }
    replace(d.inv,s.inv);replace(d.kit,s.kit);replace(d.stats,s.stats)
    d.slots.splice(0,d.slots.length,...s.slots);d.home=s.home;d.dead=s.dead
    syncLog(d.log,world,s)
@@ -156,7 +160,7 @@ export function mirror(first,id,handle,send){
     const obj=at(w,o.x,o.y)
     if(obj&&dist(p,obj)<2.5)handle(type,obj)
     else if(o.t==='pan')handle(type,o)
-   }else if(['note','gain','say','terrain','catch','broken','sound','resetMode','burst','impact'].includes(type))handle(type,o)
+   }else if(['fixture','note','gain','say','terrain','catch','broken','sound','resetMode','burst','impact'].includes(type))handle(type,o)
   }
  }
  function smooth(dt,dir){
@@ -164,6 +168,11 @@ export function mirror(first,id,handle,send){
   const k=1-Math.exp(-dt*17)
   lag+=dt
   d.time+=Math.max(0,Math.min(dt,.28-lag+dt))
+  if(p.inside){
+   if(indoorGoal)for(const a of ['x','y'])p.inside[a]+=(indoorGoal[a]-p.inside[a])*k
+   if(indoorGoal)p.step+=(indoorGoal.step-p.step)*k
+   return
+  }
   const goal=dir?destination:alongPath(w,destination,self.leg,lag)
   let dx=goal.x-p.x,dy=goal.y-p.y
   if(dir&&lag<.35&&!p.aboard){

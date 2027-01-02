@@ -17,6 +17,11 @@ function personal(d){
 // Meet on a free neighbouring tile. Leave the destination player's own
 // square free so a tap on their name never hides either character.
 export function meet(sim,friend){
+ if(sim.data.p.inside){
+  if(friend.inside?.site!==sim.data.p.inside.site)return false
+  sim.indoor('go',Math.round(friend.inside.x),Math.round(friend.inside.y));return true
+ }
+ if(friend.inside){const o=sim.data.w.nodes[friend.inside.site];if(o?.t!=='lodge')return false;sim.order(o.x,o.y,'hand');return true}
  const {p,w}=sim.data,x=Math.round(friend.x),y=Math.round(friend.y)
  const busy=sim.data.group.others(p)
  const choices=[]
@@ -67,7 +72,7 @@ function actorState(s){
  const d=s.data,p=d.p
  const j=s.job&&limitKeys(s.job,['x','y','mode','item','tool','progress','dx','dy','count','length','perfect','hit','filling'])
  const swing=s.combat.swing&&limitKeys(s.combat.swing,['id','start','progress','dx','dy','x','y'])
- return {p:limitKeys(p,['x','y','look','flip','walking','step','face','worn','hand','umbrella','lantern','torch','aboard','spirit','hp','heat','wet','veil']),
+ return {indoorGoal:s.indoorGoal,p:limitKeys(p,['x','y','look','flip','walking','step','face','worn','hand','umbrella','lantern','torch','aboard','inside','spirit','hp','heat','wet','veil']),
   leg:s.leg,job:j,swing,repel:s.repel,fishing:s.fishing,hurt:s.hurt}
 }
 export function hostParty(save,name,handle,changed=()=>{}){
@@ -77,8 +82,8 @@ export function hostParty(save,name,handle,changed=()=>{}){
   driver(a,j){
    const all=[...roster.values()].map(r=>r.sim.data.p).filter(p=>!p.spirit&&!p.aboard)
    const locked=j.attack?.victim||j.angry>d.time&&j.foe
-   if(all.includes(locked))return locked
-   return all.sort((p,q)=>gap(a,p)-gap(a,q))[0]
+   if(all.includes(locked)&&!locked.inside)return locked
+   return all.sort((p,q)=>Number(!!p.inside)-Number(!!q.inside)||gap(a,p)-gap(a,q))[0]
   }
  }
  Object.assign(d,{group:hub,member:'host',guide:9,started:true})
@@ -95,7 +100,7 @@ export function hostParty(save,name,handle,changed=()=>{}){
  }
  function notify(r,type,o){
   if(type==='save'){changed();return}
-  if(!['use','note','gain','say','terrain','catch','broken','sound','resetMode','burst','impact'].includes(type))return
+  if(!['fixture','use','note','gain','say','terrain','catch','broken','sound','resetMode','burst','impact'].includes(type))return
   if(type==='use')o={x:o.x,y:o.y,t:o.t}
   if(type==='burst')o=limitKeys(o,['x','y','t','dx','dy','perfect','mode','last','n'])
   if(type==='terrain')handle(type,o)

@@ -7,7 +7,7 @@ import {recipes} from './game.js'
 
 // The wire format consists of intents. References are resolved against the
 // authoritative world, never accepted as player/item objects from a guest.
-export const intents=new Set(('trackQuest claimQuest order approach stop equip unequip discard transfer arrange craft assembly attack collect shear catchBug stalk cast reel accent dodge useWild lightTorch eat repelNight feed takeBird withdraw rush inlay turnLamp toggleMachine repair clearRuin fuel brew serve trace grove').split(' '))
+export const intents=new Set(('indoor trackQuest claimQuest order approach stop equip unequip discard transfer arrange craft assembly attack collect shear catchBug stalk cast reel accent dodge useWild lightTorch eat repelNight feed takeBird withdraw rush inlay turnLamp toggleMachine repair clearRuin fuel brew serve trace grove').split(' '))
 export const chores=new Set('lure install call windUp stew reclaim build send'.split(' '))
 const point=a=>a&&[a.x,a.y]
 const ref=a=>a?.source?.linkId??a?.linkId
@@ -45,13 +45,18 @@ export function applyOrder(sim,line){
   if(op==='revive'&&p.spirit?.age>=2.3)p.spirit.returning=true
   return
  }
+ if(op==='indoor'){
+  if(p.inside&&typeof a==='string')return sim.indoor(a,b,c,e,id)
+  return
+ }
+ if(p.inside&&!['hand','look','arrange','transfer','swap','promote','equip','unequip','brew','serve','craft','assembly','stop','eat','useWild','trackQuest','claimQuest','lightTorch'].includes(op))return
  if(boxes.has(op)){
   const o=node(a)
   if(!o||op!=='stalk'&&distance(p,o)>1.85)return
   if(op==='turnLamp'&&o.t==='lamp'&&(b==='off'||b==='all'||Array.isArray(b)&&b.length===2&&b.every(n=>Number.isFinite(n)&&Math.abs(n)<=1)))return sim.turnLamp(o,b)
   if(op==='fuel'&&item(b))return sim.fuel(o,b)
   if(op==='brew'&&Array.isArray(b)&&b.length>=2&&b.length<=4&&b.every(item))return sim.brew(o,b)
-  if(op==='stalk'&&o.t==='web'||op==='takeBird'&&['trap','cage'].includes(o.t)||op==='serve'&&o.t==='pot'||op==='toggleMachine'&&o.t==='sprinkler'||op==='inlay'&&o.t==='lamp'||['repair','clearRuin'].includes(op))return sim[op](o)
+  if(op==='stalk'&&o.t==='web'||op==='takeBird'&&['trap','cage'].includes(o.t)||op==='serve'&&(o.t==='pot'||o.t==='lodge')||op==='toggleMachine'&&o.t==='sprinkler'||op==='inlay'&&o.t==='lamp'||['repair','clearRuin'].includes(op))return sim[op](o)
   return
  }
  const w=sim.watch

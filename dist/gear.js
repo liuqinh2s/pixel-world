@@ -18,7 +18,7 @@ export const tools={
  umbrella:{label:'雨伞',life:180,cost:{wood:2,fiber:4,herb:1},table:true,desc:'选中撑伞，挡雨、遮阳。仅在雨中或酷暑消耗耐久。'},
  boat:{label:'木舟',life:20,cost:{wood:8,fiber:4},table:true,desc:'点岸边的水下水，点水面划行，点岸上收船。每次上岸消耗一次耐久。'}
 }
-export const placeable=['pump','pipe','sprayer','rotor','reaper','pigHouse','hareHouse','cellar','chest','vault','rack','altar','bench','lab','sprinkler','trap','cage','campfire','apiary','fire','tent','pot','bridge','lamp']
+export const placeable=['lodge','pump','pipe','sprayer','rotor','reaper','pigHouse','hareHouse','cellar','chest','vault','rack','altar','bench','lab','sprinkler','trap','cage','campfire','apiary','fire','tent','pot','bridge','lamp']
 export const hammerable=t=>placeable.includes(t)||t==='fishHouse'
 export const life=id=>tools[id]?.life
 export const condition=(d,id)=>d.kit[id]?.[0]?.left??life(id)

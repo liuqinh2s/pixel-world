@@ -48,8 +48,8 @@ export function campUI({dialog,close,choice,button,cost,on,setMode,sim}){
    '<p>'+(out?name(out)+'　'+benefit(out):'照谱放入 2 至 4 份食材。点格子可取回。')+'</p>'+
    '<div class="row cookActions">'+button('翻菜谱','book')+button(out?(steam?'水轮驱动 · 免柴':inv.wood?'生火 · 木材 ×1':'缺少木材'):'继续加料','brew',!!out&&!!fuel)+'</div>'+
    (available.length?'<div class="pantry">'+available.map(k=>'<button data-add="'+k+'" '+(!free(k)||slots.length===4?'disabled':'')+'>'+pic(k)+'<span>'+name(k)+' ×'+free(k)+'</span></button>').join('')+'</div>':'<p>去湖边钓鱼，或采些浆果、蘑菇和蔬菜。</p>')+
-   '<small>接水免柴，省时三成 · 石锤拆炉只返部分材料</small>'
-  dialog('焖煮炉',html,'pot')
+   (o.t==='lodge'?'<small>把水管接在大屋外墙旁，做饭免柴，省时三成。</small>':'<small>接水免柴，省时三成 · 石锤拆炉只返部分材料</small>')
+  dialog(o.t==='lodge'?'家用灶台':'焖煮炉',html,'pot')
   for(const b of $('content').querySelectorAll('[data-add]'))b.onclick=()=>kitchen(o,[...slots,b.dataset.add])
   for(const b of $('content').querySelectorAll('[data-slot]'))b.onclick=()=>kitchen(o,slots.filter((_,i)=>i!==+b.dataset.slot))
   on('book',()=>book(o,slots));$('brew').disabled=!out||!fuel

@@ -16,7 +16,7 @@ const bearing=(x,y)=>{
  const [u,v]=project(x,y)
  return Math.hypot(u,v)<10?'脚下':['右','右下','下','左下','左','左上','上','右上'][(Math.round(Math.atan2(v,u)*4/Math.PI)+8)%8]
 }
-const camp=['tent','fire','campfire','lamp','chest','cellar','vault','bench','lab','altar','pot','bed','pump','sprayer','rotor','reaper','sprinkler','cage','trap','rack']
+const camp=['lodge','tent','fire','campfire','lamp','chest','cellar','vault','bench','lab','altar','pot','bed','pump','sprayer','rotor','reaper','sprinkler','cage','trap','rack']
 const homes=['web','mudVent','pigHouse','plug','cave','hareHouse','fishHouse','moleHole','hive','pond','shellBed']
 const artwork={bank:'firefly',mudVent:'barb',web:'silk',cave:'fang',plug:'gear',pigHouse:'board',hareHouse:'carrotSeed',fishHouse:'perch',moleHole:'stone',hive:'honey',pond:'reedRoot',shellBed:'shell'}
 export function landmarks(sim){

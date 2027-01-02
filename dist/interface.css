@@ -380,3 +380,35 @@
 .nightHelp{display:flex;align-items:center;gap:8px;padding-bottom:8px;color:#ffdf91;font-size:13px;line-height:1.5}
 .nightHelp button{flex-shrink:0}
 .nightHelp img{width:22px;vertical-align:middle}
+
+/* House controls replace combat controls and never cover the inventory. */
+#game.indoors #top :is(#questBtn,#watchBtn:not(.danger)),
+#game.indoors :is(#strike,#finger,#guide,#pathsBtn,#mapBtn,#evade),
+#game #foot:has(#housingBar:not([hidden])) :is(#strike,#guide,#active){display:none}
+#game #housingBar{
+ pointer-events:none;position:absolute;bottom:calc(var(--south) + 64px);max-width:calc(100% - 12px);
+ display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap;z-index:2
+}
+#game .landscape #housingBar{bottom:calc(var(--south) + 8px);right:calc(var(--east) + 10px)}
+#game #housingBar button,#game #housingBar span{
+ background:#162756ea;border:1px solid #819fce;box-shadow:inset 0 2px #829dda82,inset 0 -3px #0d1945;
+ color:#fff7da;font-size:15px;padding:7px 11px;min-height:39px;text-shadow:var(--outline);white-space:nowrap;clip-path:var(--cut)
+}
+#game #housingBar span{display:grid;place-content:center;white-space:normal;text-align:center;font-size:14px}
+#game #housingBar button.primary{background:#247567;border-color:#ffe78b;color:#fff6bd}
+#game #housingBar #eatInside{background:#85451b}
+#game #housingBar button:disabled{opacity:.6}
+#game #housingBar button:active{transform:translateY(2px)}
+#game #overlay[data-menu=house] #panel{width:min(540px,100%)}
+#game .roomList{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:6px;margin:8px 0 14px}
+#game .roomList button{display:grid;place-items:center;padding:3px 1px 8px;font-size:14px;gap:2px}
+#game .roomList canvas{width:39px;height:48px}
+#game .finishes{align-items:center;font-size:14px;flex-wrap:wrap;justify-content:center}
+#game .finishes button{display:flex;gap:5px;align-items:center;justify-content:center;padding-inline:5px}
+#game .finishes button[aria-pressed=true]{color:#ffda64;box-shadow:inset 0 0 0 2px #ffda64}
+#game .finishes i{width:14px;height:14px;box-shadow:0 0 0 2px #161b3e}
+@container (width < 470px){
+ #game #housingBar button,#game #housingBar span{padding:6px;font-size:14px}
+ #game .roomList{grid-template-columns:repeat(4,1fr)}
+ #game #overlay[data-menu=house] .row button{padding-inline:5px;font-size:14px}
+}

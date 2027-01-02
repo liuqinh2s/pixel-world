@@ -58,8 +58,9 @@ export function nature(data,lights,event){
  }
  function bright(x,y,portable=true,quiet=false){
   if(inLight(data,x,y))return true
+  if(p.inside)portable=false
   if(portable&&data.group)for(const friend of data.group.others(p)){
-   if(friend.spirit)continue
+   if(friend.spirit||friend.inside)continue
    const light=Math.max(lampRadius(friend)||0,friend.lantern?2.8:0,friend.torch>0?1.82:0)
    const radius=light&&friend.hand==='net'?.86:light
    if(radius>Math.hypot(friend.x-x,friend.y-y))return true

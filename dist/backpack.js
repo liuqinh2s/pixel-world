@@ -16,7 +16,7 @@ export function hint(id,data){
  const raw=data.log?.dens?.raw
  if(data.time>=630&&raw?.id===id&&raw.n>=2)return remaining(data,id)+' · 已吃腻 · 饱食只加 '+Math.floor(food[id][0]/3)+'，换种食物即可恢复'
  const info={
-  poultice:'点自己包扎 · 生命 +24',flask:'点自己饮用 · 生命 +70',rack:'点空地摆放 · 用石锤拆除',
+  lodge:'点地选址 · 横三格、纵两格，门前留一格',poultice:'点自己包扎 · 生命 +24',flask:'点自己饮用 · 生命 +70',rack:'点空地摆放 · 用石锤拆除',
   seed:'点空田试种，或到水选槽筛种',bird:'拿到风籽网或水选槽旁放飞',manure:'点菜圃施肥，也能灭火',ice:'灭火或制作水雾塔',stick:'做工具、火把或添柴',flint:'石器的刃口',rush:'压滤纸，或拿两根去码头收鱼',gold:'制作营造台与控水芯',gear:'用在收种机或水雾塔',comb:'可作燃料 · 石灶添柴 30 秒',veil:'点自己戴上',razor:'白天走近鹿群，点地上落绒',
   net:'持网遮住随身灯火 · 点击飞虫捕捉',butterfly:'点生长中的庄稼放飞授粉',bee:'搭配花瓣制作蜂箱',lantern:'再点收起，节省灯光',firefly:'可做提灯',
   apiary:'摆在花和菜圃旁',fruit:'点自己吃，喂兔或制作浆果苗',silk:'制作钓竿或蜂帽',wool:'与潮羽做披肩',feather:'与鹿绒做披肩',

@@ -16,13 +16,13 @@ export function storage({sim,o,dialog,button,on,coords,close,refresh}){
  const ghost=$('dragItem'),root=$('content')
  let single=false,pick=false,chosen=null,drag,signature,box,bag,view,holds,note,qty,raf
  const row=i=>i>=BOX?box[i-BOX]:bag[i]
- const label=i=>i>=BOX?name(o.t):'背包'
+ const label=i=>i>=BOX?(o.t==='lodge'?'储物柜':name(o.t)):'背包'
  const stamp=()=>legacy?JSON.stringify([o,d.inv]):storageTag(d,o)
  const hint=()=>legacy?'点物品取回':pick?'先选物品，再点目标格。再点原格取消。':'点按存取 · 拖动换格 · 长按拆分'
  function tile(r,i){
   const {id,n,unit}=r||{},inBag=i<BOX,ext=inBag&&i>=baseSize
   const attr='data-cell="'+i+'" data-dir="'+Number(inBag)+'" data-index="'+(inBag?i:i-BOX)+'"'
-  const scope=(ext?'背包扩展':inBag?'背包':legacy?'寄存':name(o.t))+' 第 '+((inBag?i:i-BOX)+1)+' 格'
+  const scope=(ext?'背包扩展':inBag?'背包':legacy?'寄存':(o.t==='lodge'?'储物柜':name(o.t)))+' 第 '+((inBag?i:i-BOX)+1)+' 格'
   const cls='bin'+(ext?' extended':'')
   if(!id||!n)return '<button class="'+cls+' vacant" '+attr+' aria-label="'+scope+' 空格"></button>'
   const expires=inBag?r.expires:datesFor(d,r,cold)?.[0]
@@ -34,10 +34,10 @@ export function storage({sim,o,dialog,button,on,coords,close,refresh}){
    (n>1?'<b>'+n+'</b>':'')+(wear?'<i class="dur"><em style="width:'+wear+'%"></em></i>':'')+'</button>'
  }
  function group(rows,bagSide){
-  const id=bagSide?'bag':legacy?'bag':o.t,txt=bagSide?'背包':legacy?'寄存物品':name(id)
+  const id=bagSide?'bag':legacy?'bag':o.t,txt=bagSide?'背包':legacy?'寄存物品':id==='lodge'?'储物柜':name(id)
   const amount=bagSide?occupied(d):rows.filter(Boolean).length
   return '<section class="hold '+(bagSide?'personal':cold?'chilled':'shared')+'"><h3>'+pic(id)+txt+
-   '<b>'+amount+' / '+rows.length+'</b>'+(legacy?'':!bagSide&&!amount?'<small>石锤拆除</small>':button('整理',bagSide?'sortBag':'sortBox'))+'</h3>'+
+   '<b>'+amount+' / '+rows.length+'</b>'+(legacy?'':!bagSide&&!amount&&id!=='lodge'?'<small>石锤拆除</small>':button('整理',bagSide?'sortBag':'sortBox'))+'</h3>'+
    '<div class="crates" style="--cols:'+(bagSide&&rows.length>20?7:rows.length===12?4:5)+'">'+
    rows.map((r,i)=>tile(r,(bagSide?0:BOX)+i)).join('')+'</div></section>'
  }
@@ -77,7 +77,10 @@ export function storage({sim,o,dialog,button,on,coords,close,refresh}){
   $('match').disabled=!bag.some(r=>r.n&&types.has(r.id))
   $('match').title='优先补满已有堆叠，有空格再放同类物品'
   $('sortBag').setAttribute('aria-label','整理背包')
-  if(count)$('sortBox').setAttribute('aria-label','整理'+name(o.t))
+  if($('sortBox')){
+   $('sortBox').setAttribute('aria-label',o.t==='lodge'?'整理储物柜':'整理'+name(o.t))
+   $('sortBox').disabled=!count
+  }
   $('sortBag').disabled=!bag.some(r=>r.n)
   $('pickCell').setAttribute('aria-pressed',pick)
   on('match',()=>apply('match'))

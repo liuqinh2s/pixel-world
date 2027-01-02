@@ -11,7 +11,7 @@ export const shelf={
  tech:['科技',['bench','lab','altar','rope','board','cut','paper','circuit','star']],
  arms:['武器',['club','sling','spear','bow','arrow','sabre','thorn','ember','rack']],
  suit:['装备',['pack','bark','hauler','helm','scale','miner','cowl','hood','ward','veil','lining']],
- camp:['营地',['chest','cellar','fire','tent','pot','pigHouse','hareHouse','lamp','bridge','logBed','berrySeed','vault','sprinkler','campfire']],
+ camp:['营地',['lodge','chest','cellar','fire','tent','pot','pigHouse','hareHouse','lamp','bridge','logBed','berrySeed','vault','sprinkler','campfire']],
  farm:['农耕',['hoe','can','pump','pipe','sprayer','rotor','reaper','trap','cage','hareHouse','berrySeed','logBed','apiary']],
  tools:['工具',['axe','pick','hammer','shovel','can','umbrella','net','rod','boat','lantern','razor','study','torch']],
  wild:['野外',['poultice','salve','lure','apiary','flask']]

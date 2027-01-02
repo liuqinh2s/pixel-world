@@ -11,6 +11,7 @@ export function fall(data,reason){
  if(data.dead)return
  const serial=data.stats.deaths=(data.stats.deaths||0)+1
  const grave=data.group?data.member+'-'+serial:serial
+ delete p.inside
  const {x,y}=p,ox=Math.round(x),oy=Math.round(y)
  const nearBank=(a,b)=>cell(w,a,b)&&pass(w,a,b)
  let center
@@ -50,6 +51,7 @@ export function landing(d){
  const lamp=d.w.nodes[d.p.spirit?.beacon]
  if(lamp?.t==='lamp'&&lamp.prism&&!lamp.off&&!lamp.burn)return lamp
  const tent=d.w.nodes[d.home]
+ if(tent?.t==='lodge')return {x:tent.x,y:tent.y+1,t:'lodge'}
  return tent?.t==='tent'&&!tent.burn?tent:{x:0,y:0}
 }
 export function drift(data,dt,input,revive,sound){

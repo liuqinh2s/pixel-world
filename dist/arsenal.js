@@ -10,7 +10,7 @@ export const armor={
  scale:{slot:'body',guard:.78},ward:{slot:'body',guard:.72},helm:{slot:'head',guard:.54},
  miner:{slot:'head',light:3.2},cowl:{slot:'head',winter:true},hood:{slot:'head',light:4.6,guard:.3}
 }
-export const boxSize={cellar:12,chest:10,vault:20}
+export const boxSize={lodge:15,cellar:12,chest:10,vault:20}
 export const newNames={hide:'兽皮',fang:'獠牙',barb:'螯刺',chitin:'甲壳',gland:'腺体',meat:'生肉',roast:'烤肉',darkMeat:'异兽肉',splint:'骨片',hand:'空手'}
 export const origins={
  hide:'野兔或帆角鹿',fang:'洞蝠或帆角鹿',barb:'用水壶冷却沸泉，或击退沸泉蟹',chitin:'击败林蛛或沸泉蟹',gland:'击败林蛛',meat:'野兔、潮羽鸥或帆角鹿',darkMeat:'林蛛、洞蝠或沸泉蟹',splint:'潮羽鸥、鼹鼠或野兔',roast:'用石灶烤肉',

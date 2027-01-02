@@ -1,3 +1,5 @@
+import {roomScene} from './interior.js'
+import {footprint} from './homestead.js'
 import {till,waterRing,plumbing,machineMotion} from './farm-art.js'
 import {supplied,sprinklerRange,farmNames} from './farm.js'
 import {localAnimal,interpolate,housing,homeTips,durability} from './wilds.js'
@@ -56,7 +58,7 @@ export function pickSprite(items,u,v){
    const it=items[i]
    if(!it.art||it.fade)continue
    const x=a-it.x,y=b-it.y
-   if(Math.abs(x)>48||y>13||y< -105)continue
+   if(it.obj?.t!=='lodge'&&(Math.abs(x)>48||y>13||y< -105))continue
    const shift=y<it.split?it.shift:0
    if(it.art.opaque(x-shift,y))return it
   }
@@ -88,7 +90,8 @@ export function createView(canvas,sim,overlay){
  const rim=overlay&&screenRim(overlay)
  const c=canvas.getContext('2d',{alpha:false}),g=paint(c),land=terrain(),veil=surface(2,2),{w,p}=sim.data
  let t=0,offset=[0,0],cam=project(p.x,p.y),items=[],animals=[],pointer,mode='hand',reduce=false
- let preview=[],insects=[],rangeCheck
+ const home=roomScene(c)
+ let preview=[],insects=[],rangeCheck,site,move
  let W=0,H=0,caught=null
  const fx=feedback(g,sim),effects=makeExposure()
  let speech={},state=exposure(p)
@@ -97,7 +100,8 @@ export function createView(canvas,sim,overlay){
  // Round the moving character relative to the camera once. Rounding both
  // independently made the body hop one pixel backwards at constant speed.
  const subpixel=[0,0]
- const screen=(x,y)=>{
+ const screen=(x,y,inside)=>{
+  if(p.inside)return home.screen(inside||p.inside)
   const [a,b]=project(x,y)
   if(x===p.x&&y===p.y)return [offset[0]+Math.round(a+subpixel[0]),offset[1]+Math.round(b+subpixel[1])]
   return [offset[0]+Math.round(a),offset[1]+Math.round(b)]
@@ -116,6 +120,11 @@ export function createView(canvas,sim,overlay){
   return a.pile?.length>1?Math.abs(dx)<=12&&dy>=-18&&dy<=3:Math.hypot(dx,dy+5)<10
  }
  function pick(u,v,tool=mode){
+  if(p.inside)return home.hit(u,v,!!move)
+  if(tool==='lodge'){
+   const [x,y]=unproject(u-offset[0],v-offset[1]).map(Math.round)
+   return {x,y}
+  }
   if(tool==='dropSite'){
    const item=items.find(a=>a.d?.manual&&hitDrop(a,u,v))
    if(item)return {x:item.d.x,y:item.d.y}
@@ -225,7 +234,14 @@ export function createView(canvas,sim,overlay){
    if(x>=-30&&x<=W+30&&y>=-16&&y<=H+25){groundLife(g,w,i,j,x,y,t,sky);signs(g,w,i,j,x,y,sky,t)}
    const cPan=w.eco.cuts[key(i,j)]
    if(hasPan(cPan))drawSieve(g,x,y,cPan,t,reduce)
-   const o=at(w,i,j);if(!o)continue
+   const o=at(w,i,j);if(!o||o.t==='masonry'||o.t==='stoop')continue
+   if(o.t==='lodge'){
+    if(x< -82||x>W+82||y< -30||y>H+120)continue
+    objects.push({x,y,obj:o,k:key(i,j),v:(o.style||0)+(o.level===2?3:0)+(sim.timeOfDay()>=DUSK?6:0)})
+    g.ellipse(x+(iso?12:0),y-(iso?7:4),iso?58:45,iso?18:13,'#2d1c3652')
+    if(sim.timeOfDay()>=DUSK)lights.push([x,y-12,71,null,true])
+    continue
+   }
    let k=key(i,j),v=variety(i,j,o.t,w.seed),big=treeTypes.includes(o.t)
    if((o.t==='pipe'||o.t==='pump')&&o.flow&&!o.burn)flows.push([x,y])
    if(isHearth(o.t)&&o.fuel>0||onFire(o))lights.push([x,y-4,Math.round(fireRadius(o)*TILE),null,true])
@@ -287,23 +303,29 @@ export function createView(canvas,sim,overlay){
   }
   const laying=placeable.includes(mode)||mode.startsWith('sod')||treeSeeds[mode]||['hoe','shovel','cube','can','boat','daisy','butterfly','reedRoot','logBed','berrySeed','spore'].includes(mode)
   // The drops above thirsty plants already identify watering targets.
-  if(laying&&!p.aboard&&mode!=='can'){
+  if(laying&&!p.aboard&&mode!=='can'&&mode!=='lodge'){
    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
     let i=Math.round(p.x)+a,j=Math.round(p.y)+b,[x,y]=screen(i,j)
     if(!(treeSeeds[mode]&&at(w,i,j))&&!sim.check(i,j,mode))diamond(c,x,y,'#fffad370')
    }
   }
-  let aim=sim.target||focus
+  let aim=sim.target||(mode==='lodge'&&site)||focus
   if(aim?.bob||aim?.rabbit||aim?.drop)aim=null
   if(aim&&(laying||sim.target||mode==='hand'||mode==='torch'&&aim.t)){
    const [x,y]=screen(aim.x,aim.y)
    const no=sim.target?false:p.aboard?!(afloat(w,aim.x,aim.y)||pass(w,aim.x,aim.y)):sim.check(aim.x,aim.y,mode)
-   if(mode==='can'){
+   if(mode==='lodge'){
+    for(const [i,j] of footprint){
+     const [a,b]=screen(aim.x+i,aim.y+j)
+     diamond(c,a,b,no?'#ff4d50a0':j===1?'#ffca4bb9':'#61ffb199',true)
+     diamond(c,a,b,no?'#fe9790':j===1?'#ffd576':'#f9ffe4')
+    }
+   }else if(mode==='can'){
     if(!preview.length)waterRing(g,x,y,!no)
    }else if(mode!=='hand'||!aim.t||sim.target){
     diamond(c,x,y,no?'#ff453650':'#fff7b83a',true);diamond(c,x,y,no?'#ff7451':'#fff8bf')
    }
-   if(!no&&!p.aboard&&!at(w,aim.x,aim.y)&&(placeable.includes(mode)&&mode!=='bridge'||treeSeeds[mode])){
+   if(!no&&mode!=='lodge'&&!p.aboard&&!at(w,aim.x,aim.y)&&(placeable.includes(mode)&&mode!=='bridge'||treeSeeds[mode])){
     let art=sprite(treeSeeds[mode]?'sapling':mode);c.globalAlpha=.6;c.drawImage(art.img,x-art.cx,y-art.cy);c.globalAlpha=1
    }
   }
@@ -352,6 +374,7 @@ export function createView(canvas,sim,overlay){
   const toolPath=[]
   for(let dx of [-7,0,7])visibleHarvest.push({x:px+dx,y:py-23,base:py+1})
   for(const peer of sim.data.friends||[]){
+   if(peer.p.inside)continue
    const a=peer.p,[sx,y]=screen(a.x,a.y),x=sx+(peer.shift||0)
    if(x< -90||x>W+90||y< -90||y>H+90)continue
    objects.push({x,y,peer})
@@ -485,11 +508,12 @@ export function createView(canvas,sim,overlay){
    const isBeacon=kind==='altar'&&lightship?.x===o.x&&lightship?.y===o.y
    const art=it.art=isBeacon?beaconSprite(stage,reduce?0:t,sim.timeOfDay()>=DUSK):sprite(kind,isHearth(kind)?fireLevel(o.fuel)*8+Math.floor(t*10)%8:v,season)
    const dx=big||kind==='rock'||kind==='plug'||durability[kind]||hammerable(kind)?recoil(k,big):0
-   const tall=big||structures.includes(o.t)||o.t==='cellar'||o.t==='vault'||o.t==='altar'||o.t==='lab'||o.t==='sprinkler'
+   const tall=kind==='lodge'||big||structures.includes(o.t)||o.t==='cellar'||o.t==='vault'||o.t==='altar'||o.t==='lab'||o.t==='sprinkler'
    it.fade=!['bed','ripe','pipe'].includes(o.t)&&y>py+1&&y-py<art.cy-3&&Math.abs(x-px)<(tall?25:10)&&(tall||y-py<14)
+   if(kind==='lodge')it.fade=y>py&&art.opaque(px-x,py-y-12)
    it.split=big?-15:-4
    it.shift=dx
-   const covers=tall&&visibleHarvest.length&&coversHarvest(it,visibleHarvest)
+   const covers=kind!=='lodge'&&tall&&visibleHarvest.length&&coversHarvest(it,visibleHarvest)
    if(covers)it.fade=true
    const toolCovered=big&&toolPath.length&&coversHarvest(it,toolPath)
    if(it.fade||toolCovered)c.globalAlpha=onFire(o)?.57:covers||toolCovered?.24:.36
@@ -725,6 +749,15 @@ export function createView(canvas,sim,overlay){
   speech=expression;state=exposure(p.spirit?{heat:50,hunger:100,hp:100,mind:100}:p)
   mode=m;reduce=reduced;t+=dt
   const q=project(p.x,p.y)
+  // Leave the camera still for nearby taps. For a recommended lot near the
+  // edge, include the whole roof, doorstep and the controls below them.
+  if(mode==='lodge'&&site&&!p.inside&&!p.aboard&&!sim.target){
+   const [u,v]=project(site.x,site.y)
+   const marginX=Math.min(W*.5,iso?99:78),top=Math.min(H*.56,iso?136:110)
+   const bottom=Math.max(top,H-64)
+   q[0]=clamp(q[0],u-W*.5+marginX,u+W*.5-marginX)
+   q[1]=clamp(q[1],v+H*(H<268?.48:.505)-bottom,v+H*(H<268?.48:.505)-top)
+  }
   for(let j=0;j<2;j++)cam[j]+=Math.abs(cam[j]-q[j])>110?q[j]-cam[j]:(q[j]-cam[j])*(1-Math.exp(-dt*19))
   fx.step(dt,reduced)
   const cx=W*.5-cam[0],cy=H*(H<268?.48:.505)-cam[1]
@@ -735,9 +768,19 @@ export function createView(canvas,sim,overlay){
    const k=Math.cos(f*7)*(1-f)
    offset[0]+=Math.round(hit.x*k);offset[1]+=Math.round(hit.y*k)
   }
+  if(p.inside){
+   home.draw(sim,W,H,t,move,pointer,reduced)
+   if(rim)rim.paint(effects,state,sim.hurt,sim.data.time,reduce)
+   return
+  }
   land.draw(c,w,offset[0],offset[1],t,sim.sky.season)
   fx.ground(offset)
   drawWorld(dt)
+  if(mode==='lodge'&&site&&!sim.target&&!p.aboard){
+   const [x,y]=screen(site.x,site.y),art=sprite('lodge',0,sim.sky.season)
+   c.globalAlpha=sim.check(site.x,site.y,'lodge')?.27:.68
+   c.drawImage(art.img,x-art.cx,y-art.cy);c.globalAlpha=1
+  }
   if(rim)rim.paint(effects,state,sim.hurt,sim.data.time,reduce)
   else effects.edges(c,W,H,state,sim.hurt,sim.data.time,reduce)
  }
@@ -749,6 +792,6 @@ export function createView(canvas,sim,overlay){
   }
   return nearest
  }
- return {frame,showRange:o=>{rangeCheck={o,until:t+6}},preview:a=>preview=a,nearbyRabbit,befriend:o=>{animals=animals.filter(b=>b!==o.b)},catchFish:o=>{caught={...o,start:t}},resize,screen,pick,burst,recenter,reset:land.reset,hover:a=>pointer=a,
+ return {frame,plot:a=>site=a,relocate:a=>move=a,showRange:o=>{rangeCheck={o,until:t+6}},preview:a=>preview=a,nearbyRabbit,befriend:o=>{animals=animals.filter(b=>b!==o.b)},catchFish:o=>{caught={...o,start:t}},resize,screen,pick,burst,recenter,reset:land.reset,hover:a=>pointer=a,
   get focus(){return pointer?pick(...pointer):null}}
 }

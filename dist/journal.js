@@ -26,6 +26,7 @@ export const badges=[
  ['basket','不空手回家','gathered',12,'bag','采集 12 处野外资源'],
  ['timber','林间回声','chopped',10,'axe','亲手砍倒 10 棵树'],
  ['maker','工匠学徒','made',20,'hammer','制作 20 件物品'],
+ ['housewarming','灯下有家','lodge',1,'lodge','建成一座溪木大屋'],
  ['dawn','第一缕晨光','days',1,'day','世界迎来第二天'],
  ['meal','自给自足','eaten',8,'meal','吃下 8 份食物'],
  ['hort','田埂成行','tilled',9,'hoe','累计开垦 9 格田'],
@@ -46,7 +47,7 @@ export const badges=[
  ['veteran','岁月有痕','days',24,'tent','世界度过两年'],
  ['complete','荒野开拓者','finished',quests.length,'star','完成全部任务']
 ]
-const shared=new Set(['supplies','firstTree','lit','tilled','sown','wetCrop','picked','storage','bench','pump','heads','irrigated','pot','cooked','lab','automated','variety','village','altar','days'])
+const shared=new Set(['lodge','supplies','firstTree','lit','tilled','sown','wetCrop','picked','storage','bench','pump','heads','irrigated','pot','cooked','lab','automated','variety','village','altar','days'])
 export const teamGoal=q=>shared.has(q[2])
 export function tracked(d){
  const b=d.stats.book

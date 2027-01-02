@@ -24,7 +24,7 @@ export function noise(x,y,s){
  return (hash(a,b,s)*(1-u)+hash(a+1,b,s)*u)*(1-v)+(hash(a,b+1,s)*(1-u)+hash(a+1,b+1,s)*u)*v
 }
 export const treeTypes=['oak','pine','maple','birch']
-export const solid=t=>treeTypes.includes(t)||['pump','reaper','rack','altar','chest','cellar','vault','plug','pigHouse','hareHouse','fishHouse','hive','apiary','rock','tent','fire','lamp','pot','bench','campfire','cage','lab','sprinkler'].includes(t)
+export const solid=t=>treeTypes.includes(t)||['lodge','masonry','pump','reaper','rack','altar','chest','cellar','vault','plug','pigHouse','hareHouse','fishHouse','hive','apiary','rock','tent','fire','lamp','pot','bench','campfire','cage','lab','sprinkler'].includes(t)
 export const cell=(w,x,y)=>Math.abs(x)>R+.49||Math.abs(y)>R+.49?0:w.tiles[key(x,y)]
 export const at=(w,x,y)=>w.nodes[key(x,y)]
 export const pass=(w,x,y)=>Math.abs(x)<R+.49&&Math.abs(y)<R+.49&&(!!cell(w,x,y)||!!w.eco?.cuts[key(x,y)]||!!w.eco?.ice&&Math.abs(x)<R-.5&&Math.abs(y)<R-.5)&&!solid(at(w,x,y)?.t)

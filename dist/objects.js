@@ -1,3 +1,4 @@
+import {lodgeArt} from './lodge-art.js'
 import {device} from './farm-art.js'
 import {settlement} from './settlement.js'
 import {outdoorArt} from './frontier-art.js'
@@ -177,6 +178,7 @@ function draw(d,r,t,v,season){
 }
 export function sprite(t,v=0,season=0){
  const id=t+v+':'+season+':'+iso;if(cache.has(id))return cache.get(id)
+ if(t==='lodge'){const o=lodgeArt(v,season);cache.set(id,o);return o}
  const wild=fieldArt(t,v,season)
  if(wild){cache.set(id,wild);return wild}
  const big=false,w=60,h=62
